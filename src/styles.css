@@ -7,6 +7,7 @@
         --muted: #707070;
         --line: #d9d9d9;
         --line-dark: #bcbcbc;
+        --card-hover-shadow: rgb(0 0 0 / 11%);
         --accent: #bc002d;
         --accent-soft: #f8e6ea;
         --radius: 16px;
@@ -28,6 +29,7 @@
         --muted: #b3b3b3;
         --line: #333;
         --line-dark: #555;
+        --card-hover-shadow: rgb(0 0 0 / 45%);
         --accent: #bc002d;
         --accent-fill: #bc002d;
         --accent-soft: #1f1f1f;
@@ -1152,15 +1154,34 @@
         display: flex;
         flex-direction: column;
         min-width: 0;
-        overflow: hidden;
         border: 1px solid var(--line);
         border-radius: var(--control-radius-xl);
         background: var(--paper);
         color: var(--ink);
         text-decoration: none;
       }
-      @media (hover: hover) {
-        .quiz-tile:hover { border-color: var(--accent); }
+      @media (hover: hover) and (pointer: fine) {
+        :is(.directory-grid > a, .quiz-tile):hover {
+          box-shadow: 0 4px 10px var(--card-hover-shadow);
+        }
+
+        @media (prefers-reduced-motion: no-preference) {
+          .directory-grid { --card-lift: 2px; }
+          .quiz-tile { --card-lift: 3px; }
+          :is(.directory-grid > a, .quiz-tile) {
+            transition: transform 160ms ease-out, box-shadow 160ms ease-out;
+          }
+          :is(.directory-grid > a, .quiz-tile):hover {
+            transform: translateY(calc(-1 * var(--card-lift)));
+          }
+          /* Keep the original bottom edge clickable while the card is raised. */
+          :is(.directory-grid > a, .quiz-tile):hover::after {
+            content: "";
+            position: absolute;
+            inset: 100% 0 auto;
+            height: calc(var(--card-lift) + 1px);
+          }
+        }
       }
       .quiz-tile:focus-visible {
         outline: 2px solid var(--ink);
@@ -1170,6 +1191,8 @@
         display: grid;
         place-items: center;
         aspect-ratio: 16 / 9;
+        overflow: hidden;
+        border-radius: calc(var(--control-radius-xl) - 1px) calc(var(--control-radius-xl) - 1px) 0 0;
         background: var(--paper);
       }
       .quiz-cover img {

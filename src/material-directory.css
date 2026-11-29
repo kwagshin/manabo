@@ -12,7 +12,6 @@
 .study-directory .directory-grid { margin-top: 12px; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 5.5rem), 1fr)); }
 .study-directory .directory-grid a { position: relative; border-radius: var(--control-radius-xl); display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 5px; min-width: 0; padding: 21px 4px 8px; text-align: center; }
 .directory-grid .directory-book-number { position: absolute; inset-block-start: 5px; inset-inline: 0; color: var(--muted); font-size: .6875rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
-.study-directory .directory-grid a:hover { color: var(--ink); }
 .directory-grid a > [lang="ja"] { font-family: "Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif; font-size: 1.5rem; line-height: 1.2; }
 .directory-grid small { display: block; width: 100%; font-size: .8125rem; line-height: 1.35; color: var(--muted); white-space: pre-line; word-break: keep-all; overflow-wrap: anywhere; }
 .directory-more, [data-directory-retry] { display: block; margin: 24px auto 0; padding: 9px 24px; border: 1px solid var(--line-dark); border-radius: var(--control-radius); background: var(--paper); color: var(--ink); font: inherit; cursor: pointer; }
