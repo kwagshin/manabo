@@ -34,6 +34,9 @@ import { isHistoryReturn, trackHistoryScroll } from "./scroll-history.js";
         gameQuestion: document.getElementById("gameQuestion"),
         gameQuestionNumber: document.getElementById("gameQuestionNumber"),
         gameGlyph: document.getElementById("gameGlyph"),
+        gameArt: document.getElementById("gameArt"),
+        gameArtStatus: document.getElementById("gameArtStatus"),
+        gameArtZoom: document.getElementById("gameArtZoom"),
         gamePicture: document.getElementById("gamePicture"),
         gameChoices: document.getElementById("gameChoices"),
         gameFeedback: document.getElementById("gameFeedback"),
@@ -298,7 +301,20 @@ import { isHistoryReturn, trackHistoryScroll } from "./scroll-history.js";
           return;
         hideKanjiPopover();
       }
-      async function openImageViewer(d, returnFocus) {
+      async function loadQuizPicture(row, image, isCurrent, onLoad, onUnavailable) {
+        const urls = await quizImageCandidates(row);
+        if (!isCurrent()) return;
+        let next = 0;
+        const tryNext = () => {
+          if (!isCurrent()) return;
+          if (next < urls.length) image.src = urls[next++];
+          else onUnavailable?.();
+        };
+        image.onload = () => { if (isCurrent()) onLoad(); };
+        image.onerror = tryNext;
+        tryNext();
+      }
+      function openImageViewer(d, returnFocus) {
         const id = ++imageRequestId;
         hideKanjiPopover();
         const ch = text(d["한자"]);
@@ -311,21 +327,10 @@ import { isHistoryReturn, trackHistoryScroll } from "./scroll-history.js";
         syncModalState();
         imageViewer.close.focus();
 
-        const urls = await quizImageCandidates(d);
-        if (id !== imageRequestId) return;
-        let attempt = 0;
-        imageViewer.image.onload = () => {
-          if (id !== imageRequestId) return;
+        loadQuizPicture(d, imageViewer.image, () => id === imageRequestId, () => {
           imageViewer.image.hidden = false;
           imageViewer.fallback.hidden = true;
-        };
-        imageViewer.image.onerror = () => {
-          if (id !== imageRequestId) return;
-          attempt++;
-          if (attempt < urls.length) imageViewer.image.src = urls[attempt];
-          else imageViewer.image.hidden = true;
-        };
-        if (urls.length) imageViewer.image.src = urls[0];
+        });
       }
       function closeImageViewer() {
         if (imageViewer.overlay.hidden) return;
@@ -546,6 +551,7 @@ import { isHistoryReturn, trackHistoryScroll } from "./scroll-history.js";
           shortGameGrade(text(question["학년"])) || "한자";
         els.gameQuestionNumber.textContent = "문제 " + number;
         els.gameGlyph.textContent = text(question["한자"]);
+        closeFeedbackPicture();
         els.gameProgress.textContent = `${number} / ${gameState.questions.length}`;
         els.gameProgressBar.max = gameState.questions.length;
         els.gameProgressBar.value = number;
@@ -559,21 +565,47 @@ import { isHistoryReturn, trackHistoryScroll } from "./scroll-history.js";
       }
       function gameChoice(meaning, index) {
         const label = document.createElement("label");
-        label.className = "exam-answer game-choice";
+        label.className = "game-choice";
         const input = document.createElement("input");
-        Object.assign(input, { type: "radio", name: "gameAnswer", value: meaning });
+        Object.assign(input, { type: "radio", name: "gameAnswer", value: meaning, className: "vocab-sr" });
         input.setAttribute("aria-label", `${index + 1}번 ${meaning}`);
-        const number = document.createElement("span");
-        number.className = "answer-number";
-        number.textContent = index + 1;
-        const bubble = document.createElement("span");
-        bubble.className = "answer-bubble";
-        bubble.setAttribute("aria-hidden", "true");
         const option = document.createElement("span");
         option.className = "answer-text";
         option.textContent = meaning;
-        label.append(input, number, bubble, option);
+        label.append(input, option);
         return label;
+      }
+      function closeFeedbackPicture() {
+        els.gameArt.hidden = true;
+        els.gameArtZoom.hidden = true;
+        els.gameArtZoom.replaceChildren();
+        els.gamePicture.setAttribute("aria-expanded", "false");
+        els.gamePicture.textContent = "그림 보기";
+      }
+      function toggleFeedbackPicture() {
+        if (els.gamePlay.hidden || !gameState?.answered) return;
+        if (!els.gameArt.hidden) {
+          closeFeedbackPicture();
+          return;
+        }
+        const question = gameState.questions[gameState.index];
+        const image = document.createElement("img");
+        image.alt = text(question["한자"]) + " 암기 그림";
+        image.decoding = "async";
+        image.draggable = false;
+        els.gameArtZoom.replaceChildren(image);
+        els.gameArtStatus.textContent = "그림을 불러오는 중이에요.";
+        els.gameArtStatus.hidden = false;
+        els.gameArt.hidden = false;
+        els.gamePicture.setAttribute("aria-expanded", "true");
+        els.gamePicture.textContent = "그림 접기";
+        loadQuizPicture(question, image,
+          () => image.parentNode === els.gameArtZoom && !els.gamePlay.hidden,
+          () => {
+            els.gameArtStatus.hidden = true;
+            els.gameArtZoom.hidden = false;
+          },
+          () => { els.gameArtStatus.textContent = "그림을 불러오지 못했어요. 접었다가 다시 열어 주세요."; });
       }
       function submitGameAnswer() {
         if (els.gamePlay.hidden) return;
@@ -703,9 +735,10 @@ import { isHistoryReturn, trackHistoryScroll } from "./scroll-history.js";
       }
       els.gameSetup.addEventListener("change", updateGameSummary);
       els.gameStart.addEventListener("click", startGame);
-      els.gamePicture.addEventListener("click", () => {
+      els.gamePicture.addEventListener("click", toggleFeedbackPicture);
+      els.gameArtZoom.addEventListener("click", () => {
         const question = gameState?.questions[gameState.index];
-        if (question) openImageViewer(question, els.gamePicture);
+        if (question && !els.gameArtZoom.hidden) openImageViewer(question, els.gameArtZoom);
       });
       els.gameChoices.addEventListener("change", () => { els.gameNext.disabled = false; });
       els.gameAnswer.addEventListener("submit", event => { event.preventDefault(); submitGameAnswer(); });

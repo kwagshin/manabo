@@ -175,15 +175,23 @@
               <progress id="gameProgressBar" aria-label="문제 진행"></progress>
             </div>
             <form id="gameAnswer">
-              <div class="exam-paper">
-                <p class="exam-direction"><strong id="gameQuestionNumber"></strong><span>한자의 뜻과 음으로 알맞은 것을 고르세요.</span></p>
-                <div id="gameQuestion" class="exam-word choice-prompt" tabindex="-1" role="group" aria-labelledby="gameQuestionNumber gameGlyph">
-                  <span id="gameGlyph" lang="ja"></span>
-                  <button class="vocab-secondary" id="gamePicture" type="button">그림 보기</button>
+              <div class="choice-paper">
+                <p class="choice-instruction"><strong id="gameQuestionNumber"></strong> 한자의 뜻과 음으로 알맞은 것을 고르세요.</p>
+                <div class="choice-board">
+                  <div id="gameQuestion" class="choice-prompt" tabindex="-1" role="group" aria-labelledby="gameQuestionNumber gameGlyph">
+                    <span id="gameGlyph" lang="ja"></span>
+                  </div>
+                  <fieldset id="gameChoices" class="choice-options" aria-describedby="gameShortcuts"><legend class="vocab-sr">답 선택</legend></fieldset>
                 </div>
-                <fieldset id="gameChoices" class="exam-options" aria-describedby="gameShortcuts"><legend class="vocab-sr">답 선택</legend></fieldset>
               </div>
-              <div id="gameFeedback" class="exam-feedback" hidden><strong id="gameFeedbackText"></strong></div>
+              <div id="gameFeedback" class="exam-feedback choice-feedback" hidden>
+                <strong id="gameFeedbackText"></strong>
+                <button id="gamePicture" class="vocab-secondary" type="button" aria-controls="gameArt" aria-expanded="false">그림 보기</button>
+                <div id="gameArt" class="choice-art" hidden>
+                  <p id="gameArtStatus" class="vocab-note" role="status"></p>
+                  <button id="gameArtZoom" type="button" aria-label="그림 확대" aria-haspopup="dialog" aria-controls="imageOverlay" hidden></button>
+                </div>
+              </div>
               <div class="exam-controls">
                 <p class="exam-shortcuts" id="gameShortcuts">키보드 <kbd>1</kbd>~<kbd>4</kbd>로 답을 고르고 <kbd>Enter</kbd>로 제출하거나 다음으로 넘어가세요.</p>
                 <button id="gameNext" class="vocab-primary" type="submit" disabled>확인</button>

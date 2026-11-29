@@ -46,15 +46,21 @@ async function startQuiz(page) {
   return page.locator("#gameGlyph").innerText();
 }
 
+async function gradeQuestion(page, choice = page.locator(".game-choice").first()) {
+  await choice.click();
+  await page.getByRole("button", { name: "확인", exact: true }).click();
+  await expect(page.locator("#gameFeedback")).toBeVisible();
+}
+
 async function openPicture(page, glyph) {
-  await page.locator("#gamePicture").click();
-  await expect(page.locator("#imageOverlay")).toBeVisible();
-  await expect(page.locator("#imageClose")).toBeFocused();
-  await expect(page.locator("#imageZoom")).toHaveAttribute("alt", `${glyph} 암기 이미지 크게 보기`);
+  const feedback = page.locator("#gameFeedback");
+  await feedback.getByRole("button", { name: "그림 보기", exact: true }).click();
+  await expect(feedback.getByRole("button", { name: "그림 접기" })).toHaveAttribute("aria-expanded", "true");
+  await expect(feedback.locator("#gameArt img")).toHaveAttribute("alt", `${glyph} 암기 그림`);
 }
 
 async function expectDecoded(page, url) {
-  const image = page.locator("#imageZoom");
+  const image = page.locator("#gameFeedback #gameArt img");
   await expect(image).toBeVisible();
   await expect.poll(() => image.evaluate(img => img.complete && img.naturalWidth === 960 && img.currentSrc))
     .toBe(new URL(url, page.url()).href);
@@ -85,11 +91,14 @@ test("the quiz hub and reader show their content without any picture address loo
   expect(requests).toEqual({ catalogs: [], lookups: [], images: [] });
 });
 
-test("only opening the picture fetches its generated single-glyph address and displays the matching WebP", async ({ page }) => {
+test("the picture is requested only when opened from the answer feedback", async ({ page }) => {
   const requests = await watchQuiz(page);
   const glyph = await startQuiz(page);
+  await expect(page.locator("#gamePicture")).toBeHidden();
+  await gradeQuestion(page);
   await page.waitForLoadState("networkidle");
   expect(requests).toEqual({ catalogs: [], lookups: [], images: [] });
+  await expect(page.locator("#gameArt")).toBeHidden();
   const { lookup, detail } = sources(glyph);
   const addressResponse = page.waitForResponse(r => new URL(r.url()).pathname === lookup);
   const webpResponse = page.waitForResponse(r => new URL(r.url()).pathname === detail);
@@ -101,7 +110,8 @@ test("only opening the picture fetches its generated single-glyph address and di
   expect(webp.status()).toBe(200);
   expect(await webp.headerValue("content-type")).toContain("image/webp");
   await expectDecoded(page, detail);
-  await page.locator("#imageClose").click();
+  await page.getByRole("button", { name: "그림 접기" }).click();
+  await expect(page.locator("#gameArt")).toBeHidden();
   await openPicture(page, glyph);
   await expectDecoded(page, detail);
   expect(requests.lookups).toEqual([lookup]);
@@ -109,26 +119,77 @@ test("only opening the picture fetches its generated single-glyph address and di
   expect(new Set(requests.images)).toEqual(new Set([new URL(detail, page.url()).href]));
 });
 
+for (const [width, theme] of [[1280, "light"], [375, "dark"]]) {
+  test(`the prompt stays glyph-only and the picture expands below the graded answer at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 840 });
+    await page.addInitScript(value => localStorage.setItem("manabo-theme-v1", value), theme);
+    const requests = await watchQuiz(page);
+    const glyph = await startQuiz(page);
+    const meaning = pool.find(row => row.한자 === glyph)["훈, 음"];
+    const choices = page.locator(".game-choice");
+    const correctText = page.getByText(meaning, { exact: true });
+    const pick = theme === "light" ? choices.filter({ has: correctText }) : choices.filter({ hasNot: correctText }).first();
+    const prompt = page.locator("#gameQuestion");
+    await expect(prompt).toHaveText(glyph);
+    await expect(prompt.locator("button, img")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "그림 보기" })).toHaveCount(0);
+    await gradeQuestion(page, pick);
+    await expect(page.locator("#gamePicture")).toHaveAttribute("aria-expanded", "false");
+    await expect(page.locator("#gameArt")).toBeHidden();
+    await page.waitForLoadState("networkidle");
+    expect(requests).toEqual({ catalogs: [], lookups: [], images: [] });
+
+    const { lookup, detail } = sources(glyph);
+    await openPicture(page, glyph);
+    await expectDecoded(page, detail);
+    expect(requests.lookups).toEqual([lookup]);
+    expect(requests.catalogs).toEqual([]);
+    expect(requests.images).toEqual([new URL(detail, page.url()).href]);
+    const right = page.locator(".game-choice.right");
+    await expect(right).toHaveText(meaning);
+    await expect(right).toHaveCSS("background-color", await page.locator("#gameNext").evaluate(el => getComputedStyle(el).backgroundColor));
+    await expect(right).toHaveCSS("color", "rgb(255, 255, 255)");
+    await expect(page.locator(".game-choice.wrong")).toHaveCount(theme === "dark" ? 1 : 0);
+    const picture = await page.locator("#gameFeedback #gameArt img").boundingBox();
+    const toggle = await page.locator("#gamePicture").boundingBox();
+    const promptBox = await prompt.boundingBox();
+    const [a, b, c, d] = await Promise.all((await choices.all()).map(answer => answer.boundingBox()));
+    expect(picture.y).toBeGreaterThanOrEqual(toggle.y + toggle.height);
+    expect(picture.x).toBeGreaterThanOrEqual(promptBox.x);
+    expect(picture.x + picture.width).toBeLessThanOrEqual(promptBox.x + promptBox.width + 1);
+    expect(a.y).toBeCloseTo(b.y);
+    expect(c.y).toBeCloseTo(d.y);
+    expect(c.y).toBeGreaterThan(a.y);
+    expect(a.x).toBeCloseTo(promptBox.x);
+    expect(b.x + b.width).toBeLessThanOrEqual(width);
+    await page.locator("#gameNext").click();
+    await expect(page.locator("#gameArt")).toBeHidden();
+    await expect(page.locator("#gamePicture")).toBeHidden();
+    await expect(page.locator("#gameGlyph")).not.toHaveText(glyph);
+    expect(requests.lookups).toEqual([lookup]);
+  });
+}
+
 for (const mode of ["close", "same glyph", "next glyph"]) {
   test(`a slow address lookup respects the viewer after ${mode}`, async ({ page }) => {
     const requests = await watchQuiz(page);
     const pending = new Map();
     await page.route(lookupPattern, route => { pending.set(new URL(route.request().url()).pathname, route); });
     const first = await startQuiz(page);
+    await gradeQuestion(page);
     const firstImage = sources(first);
     await openPicture(page, first);
-    await expect(page.locator("#imageFallback")).toHaveText(first);
-    await expect(page.locator("#imageFallback")).toBeVisible();
+    await expect(page.locator("#gameArtStatus")).toBeVisible();
     await expect.poll(() => pending.has(firstImage.lookup)).toBe(true);
-    await page.keyboard.press("Escape");
-    await expect(page.locator("#gamePicture")).toBeFocused();
     let current = first;
     if (mode === "next glyph") {
-      await page.locator(".game-choice").first().click();
-      await page.locator("#gameNext").click();
       await page.locator("#gameNext").click();
       current = await page.locator("#gameGlyph").innerText();
       expect(current).not.toBe(first);
+      await gradeQuestion(page);
+    } else {
+      await page.getByRole("button", { name: "그림 접기" }).click();
+      await expect(page.locator("#gamePicture")).toBeFocused();
     }
     const currentImage = sources(current);
     if (mode !== "close") await openPicture(page, current);
@@ -140,8 +201,8 @@ for (const mode of ["close", "same glyph", "next glyph"]) {
     await pending.get(firstImage.lookup).fulfill(reply(firstImage.detail));
     await page.waitForLoadState("networkidle");
     if (mode === "close") {
-      await expect(page.locator("#imageOverlay")).toBeHidden();
-      expect(await page.locator("#imageZoom").getAttribute("src")).toBeNull();
+      await expect(page.locator("#gameArt")).toBeHidden();
+      await expect(page.locator("#gameArt img")).toHaveCount(0);
       expect(requests.images).toEqual([]);
     } else {
       await expectDecoded(page, currentImage.detail);
@@ -163,6 +224,7 @@ for (const [kind, response] of [
     await page.route(googleImage, route => route.fulfill(imageStub));
     if (!response) await page.clock.install();
     const glyph = await startQuiz(page);
+    await gradeQuestion(page);
     const { lookup, detail, thumbnail } = sources(glyph);
     let count = 0;
     await page.route(lookupPattern, route => {
@@ -173,7 +235,7 @@ for (const [kind, response] of [
     await expect.poll(() => count).toBe(1);
     if (!response) await page.clock.fastForward(60_000);
     await expectDecoded(page, thumbnail);
-    await page.locator("#imageClose").click();
+    await page.getByRole("button", { name: "그림 접기" }).click();
     await openPicture(page, glyph);
     await expectDecoded(page, detail);
     expect(requests.lookups).toEqual([lookup, lookup]);
@@ -185,6 +247,7 @@ for (const [kind, response] of [
 test("a glyph without an optimized address can display its backup Drive image", async ({ page }) => {
   const requests = await watchQuiz(page);
   const glyph = await startQuiz(page);
+  await gradeQuestion(page);
   const { lookup, thumbnail, backup } = sources(glyph);
   await page.route(lookupPattern, route => route.fulfill(reply(null)));
   await page.route(googleImage, route => route.fulfill(route.request().url() === thumbnail ? { status: 404, body: "" } : imageStub));
@@ -193,25 +256,25 @@ test("a glyph without an optimized address can display its backup Drive image", 
   expect(requests).toEqual({ catalogs: [], lookups: [lookup], images: [thumbnail, backup] });
 });
 
-test("a missing WebP tries both existing Drive sources and keeps a usable glyph when none load", async ({ page }) => {
+test("a missing WebP tries both Drive sources and keeps grading usable when none load", async ({ page }) => {
   const requests = await watchQuiz(page);
   const glyph = await startQuiz(page);
+  await gradeQuestion(page);
   const { lookup, detail, thumbnail, backup } = sources(glyph);
   const fail = route => route.fulfill({ status: 404, body: "" });
   await page.route("**/media/image1/**", fail);
   await page.route(googleImage, fail);
   await openPicture(page, glyph);
   await expect.poll(() => requests.images).toEqual([new URL(detail, page.url()).href, thumbnail, backup]);
-  await expect.poll(() => page.locator("#imageZoom").evaluate(img => img.complete && img.naturalWidth === 0)).toBe(true);
-  await expect(page.locator("#imageZoom")).toBeHidden();
-  await expect(page.locator("#imageFallback")).toBeVisible();
-  await expect(page.locator("#imageFallback")).toHaveText(glyph);
-  await page.locator("#imageClose").click();
+  await expect(page.locator("#gameArtStatus")).toContainText("불러오지 못했어요");
+  await expect(page.locator("#gameArt img")).toBeHidden();
+  await expect(page.locator("#gameGlyph")).toHaveText(glyph);
+  await page.getByRole("button", { name: "그림 접기" }).click();
   await expect(page.locator("#gamePicture")).toBeFocused();
-  await page.locator(".game-choice").first().click();
   await expect(page.locator("#gameNext")).toBeEnabled();
+  await expect(page.locator("#gameArt")).toBeHidden();
   await page.locator("#gameNext").click();
-  await expect(page.locator("#gameNext")).toBeFocused();
+  await expect(page.locator("#gameGlyph")).not.toHaveText(glyph);
   expect(requests.lookups).toEqual([lookup]);
   expect(requests.catalogs).toEqual([]);
 });

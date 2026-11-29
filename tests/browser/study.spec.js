@@ -32,14 +32,21 @@ for (const path of ["/kanji/", "/learn/choice/"]) {
       await expect(page.locator("#grid .card")).toHaveCount(0);
       await page.locator("#gameStart").click();
       await expect(page.locator(".game-choice")).toHaveCount(4);
-      await page.locator("#gamePicture").click();
-      await expect(page.locator("#imageClose")).toBeFocused();
-      await page.locator("#imageClose").click();
-      await expect(page.locator("#gamePicture")).toBeFocused();
+      await expect(page.locator("#gamePicture")).toBeHidden();
       await page.locator(".game-choice").first().click();
       await expect(page.locator("#gameFeedback")).toBeHidden();
       await page.locator("#gameNext").click();
       await expect(page.locator("#gameFeedback")).toBeVisible();
+      const pictureButton = page.locator("#gameFeedback").getByRole("button", { name: "그림 보기" });
+      await pictureButton.press("Enter");
+      await expect(page.locator("#gameArtZoom")).toBeVisible();
+      await page.locator("#gameArtZoom").press("Enter");
+      await expect(page.locator("#imageClose")).toBeFocused();
+      await page.keyboard.press("Escape");
+      await expect(page.locator("#gameArtZoom")).toBeFocused();
+      await page.getByRole("button", { name: "그림 접기" }).press("Enter");
+      await expect(pictureButton).toBeFocused();
+      await expect(page.locator("#gameArt")).toBeHidden();
     }
   });
 }
