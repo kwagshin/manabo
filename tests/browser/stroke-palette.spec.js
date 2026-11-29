@@ -45,7 +45,7 @@ test("車 keeps the page's ink and guide colors when an embedded SVG prefers the
   // During the first strokes the top is written and the final vertical is still a guide.
   await expect.poll(() => colorsMatch(image, "242a2b", "e5e8e7"), { timeout: 12000 }).toBe(true);
 
-  await page.locator("[data-theme-toggle]").first().dispatchEvent("click");
+  await page.locator(".site-header [data-theme-toggle]").click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await expect.poll(() => colorsMatch(image, "e6e8e8", "3d4141"), { timeout: 12000 }).toBe(true);
 

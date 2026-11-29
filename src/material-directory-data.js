@@ -46,26 +46,39 @@ function matchesText(row, query, compactLabel) {
     .map(value => String(value ?? "").trim()).join(" ").toLowerCase().includes(query);
 }
 
-export function filterDirectory(rows, filters) {
+function matchesFilters(row, filters) {
+  return (!filters.jlpt || row["등급"] === filters.jlpt)
+    && (!filters.grade || row["학년"] === filters.grade)
+    && (!filters.strokes || Number(row["획"]) === Number(filters.strokes));
+}
+
+export function filterDirectory(rows, filters, orders = new Map()) {
   const query = (filters.q || "").trim().toLowerCase();
-  const strokeQuery = query.match(/^(\d+)\s*획?$/);
-  const expand = filters.sort === "memory" && query && !strokeQuery;
+  const bookQuery = query.normalize("NFKC").match(/^#?(\d+)(?:\s*번)?$/);
+  if (bookQuery) {
+    // A printed number identifies one entry, including reference characters outside the ministry list.
+    const number = Number(bookQuery[1]);
+    const row = rows.find(item => item.bookNumber === number);
+    return row && matchesFilters(row, filters) ? [row] : [];
+  }
+  const sort = filters.sort || defaultDirectorySort;
+  if (!orders.has(sort)) orders.set(sort, directoryRows(rows, sort));
+  const strokeQuery = query.match(/^(\d+)\s*획$/);
+  const expand = sort === "memory" && query && !strokeQuery;
   const compact = expand ? query.replace(/\s+/g, "") : "";
   const matchedCharacters = new Set();
   const direct = [];
   const related = [];
 
   // In memory order a component can lead only to later entries in the learning sequence.
-  for (const row of rows) {
+  for (const row of orders.get(sort)) {
     const matches = !query || (strokeQuery
       ? Number(row["획"]) === Number(strokeQuery[1])
       : matchesText(row, query, compact));
     if (!matches && !(expand && Array.from(row.components || "").some(ch => matchedCharacters.has(ch)))) continue;
     // A filtered-out character can still connect two entries, as in 門 → 間 → 簡.
     if (expand) matchedCharacters.add(row["한자"]);
-    if (filters.jlpt && row["등급"] !== filters.jlpt) continue;
-    if (filters.grade && row["학년"] !== filters.grade) continue;
-    if (filters.strokes && Number(row["획"]) !== Number(filters.strokes)) continue;
+    if (!matchesFilters(row, filters)) continue;
     if (matches) direct.push(row);
     else related.push(row);
   }

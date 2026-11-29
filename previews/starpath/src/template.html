@@ -454,7 +454,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <div class="star-night-guide">
           <p><strong class="learning-action">밤하늘에서 보면</strong> 별길이 더 선명해요.</p>
           <button type="button" class="theme-toggle">다크모드로 전환</button>
-          <p class="star-night-menu-tip">상단 [사이트 안내]에서 언제든 화면 모드를 바꿀 수 있어요.</p>
+          <p class="star-night-menu-tip">오른쪽 위 버튼으로 언제든 화면 모드를 바꿀 수 있어요.</p>
         </div>
       </aside>
       <div id="pick" class="board">
@@ -496,9 +496,9 @@ const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 document.querySelector('.star-night-guide .theme-toggle').addEventListener('click', event => {
   const root = document.documentElement;
   if (root.dataset.theme === 'dark') return;
-  document.querySelector('.site-info-menu [data-theme-toggle]')?.click();
+  document.querySelector('.site-header [data-theme-toggle]')?.click();
   if (root.dataset.theme !== 'dark') {
-    // The standalone file has no site menu. The shared script may also still be loading.
+    // Also support the standalone file and the first paint before the shared script loads.
     root.dataset.theme = 'dark';
     try { localStorage.setItem('manabo-theme-v1', 'dark'); } catch {}
   }

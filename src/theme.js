@@ -18,7 +18,7 @@ function applyTheme(theme) {
     source.media = dark ? "all" : "not all";
   }
   for (const button of buttons) {
-    button.textContent = dark ? "화이트모드로 전환" : "다크모드로 전환";
+    button.textContent = dark ? "라이트모드로 전환" : "다크모드로 전환";
   }
 }
 

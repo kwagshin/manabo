@@ -81,12 +81,13 @@ export default defineConfig({
         } catch (error) { next(error); }
       });
       server.watcher.on("change", (path) => {
-        if (/\/public\/data\/(kanji|media)\.json$/.test(path)) writeKanjiListData();
+        const catalogDataChanged = /\/public\/data\/(kanji|media)\.json$/.test(path) || path.endsWith("/data/textbook-kanji.md");
+        if (catalogDataChanged) writeKanjiListData();
         if (path === studyTemplatePath) writeStudyPages();
         if (path === studyTemplatePath || path.endsWith("/src/jlpt-words.html") || path.endsWith("/data/jlpt-words/counts.json") ||
             /\/src\/(materials\.html|(?:entry-art-zoom|material-directory-data|study-path|reading-groups|kanji-components|media|image-sources)\.js)$/.test(path) ||
             /\/scripts\/(material-directory|material-pages|character-pages|html)\.mjs$/.test(path) ||
-            /\/public\/data\/(kanji|media)\.json$/.test(path)) generateMaterials();
+            catalogDataChanged) generateMaterials();
         if (/\/previews\/starpath\/(?:src\/template\.html|data\/(?:shapes|overrides)\.json|scripts\/build\.mjs|preview\.py)$/.test(path)) {
           server.ws.send({ type: "full-reload" });
         }

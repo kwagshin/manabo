@@ -62,6 +62,7 @@ function wordQuizDirections(rows) {
 export function writeMaterialPages() {
   const template = readFileSync(materialTemplatePath, "utf8");
   const media = JSON.parse(readFileSync(new URL("public/data/media.json", root), "utf8"));
+  const index = JSON.parse(readFileSync(new URL("public/data/kanji-index.json", root), "utf8"));
   const wordCounts = JSON.parse(readFileSync(new URL("public/data/jlpt-words/counts.json", root), "utf8"));
   const wordQuiz = {
     path: "learn/words", title: "단어",
@@ -72,7 +73,7 @@ export function writeMaterialPages() {
       .replace(/\[\[(N[1-5])\]\]/g, (_, level) => wordCounts[level].toLocaleString("ko-KR")),
   };
   const textbook = { path: "book", title: "한자 교재", description: "준비중", body: "<h1>준비중</h1>" };
-  const pages = [materialDirectory(kanji, levels, grades), textbook, wordQuiz, ...characterPages(kanji, media)];
+  const pages = [materialDirectory(index.rows, levels, grades), textbook, wordQuiz, ...characterPages(kanji, media, index)];
   const zoomScript = readFileSync(new URL("src/entry-art-zoom.js", root), "utf8");
   const entryTemplate = template.replace("</head>", '<link rel="stylesheet" href="/src/character-pages.css">\n</head>')
     .replace("</body>", '<script type="module" src="/src/character-page.js"></script>\n</body>');

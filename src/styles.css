@@ -192,15 +192,13 @@
         appearance: none;
         padding-inline-end: calc(var(--control-chevron-inset) + var(--control-chevron-size) + 8px);
       }
-      .select-field::after, .site-info-menu summary::after {
+      .select-field::after {
         content: "";
         width: var(--control-chevron-size);
         height: var(--control-chevron-size);
         background: var(--muted);
         mask: var(--control-chevron) center / contain no-repeat;
         pointer-events: none;
-      }
-      .select-field::after {
         position: absolute;
         inset-inline-end: calc(var(--control-chevron-inset) + 1px);
         top: 50%;
@@ -213,7 +211,6 @@
       @media (forced-colors: active) {
         .select-field > select { appearance: auto; }
         .select-field::after { display: none; }
-        .site-info-menu summary::after { forced-color-adjust: none; background: ButtonText; }
       }
       .reset {
         height: 44px;

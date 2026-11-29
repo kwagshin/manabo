@@ -271,7 +271,7 @@ for (const width of [390, 820, 1440]) test(`switching study tabs keeps the catal
     const layout = await page.evaluate(selector => {
       const panel = document.querySelector(selector);
       const elements = [
-        document.querySelector(".brand-icon"), document.querySelector(".site-info-menu summary"),
+        document.querySelector(".brand-icon"), document.querySelector(".site-header [data-theme-toggle]"),
         ...document.querySelectorAll(".site-tab"), panel,
       ];
       const boxes = elements.map(element => {

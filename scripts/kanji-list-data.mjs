@@ -15,6 +15,24 @@ const numeric = (value) => {
   return raw && Number.isFinite(number) ? number : Infinity;
 };
 
+function readBookNumbers() {
+  const source = readFileSync(new URL("../data/textbook-kanji.md", import.meta.url), "utf8");
+  const numbers = new Map();
+  const assigned = new Set();
+  for (const line of source.trim().split(/\r?\n/)) {
+    const entry = /^([1-9]\d*)\.\s+(\p{Script=Han})\s+\S.*$/u.exec(line);
+    if (!entry) throw Error("교재 번호표 형식 오류: " + line);
+    const number = Number(entry[1]);
+    const ch = entry[2];
+    if (!Number.isSafeInteger(number) || assigned.has(number) || numbers.has(ch)) {
+      throw Error("유효하지 않거나 중복된 교재 번호 또는 한자: " + line);
+    }
+    assigned.add(number);
+    numbers.set(ch, number);
+  }
+  return numbers;
+}
+
 function writeQuizImageLinks(directory, rows, media) {
   const dir = resolve(directory, "quiz-image");
   mkdirSync(dir, { recursive: true });
@@ -35,6 +53,7 @@ export function writeKanjiListData(directory = resolve("public/data")) {
   const mediaBytes = readFileSync(resolve(directory, "media.json"));
   const rows = JSON.parse(kanjiBytes);
   const media = JSON.parse(mediaBytes);
+  const bookNumbers = readBookNumbers();
   writeQuizImageLinks(directory, rows, media);
   const blockSize = 16;
   const version = createHash("sha256").update(`kanji-detail-v1:${blockSize}\0`)
@@ -75,6 +94,7 @@ export function writeKanjiListData(directory = resolve("public/data")) {
   }
   const list = rows.map((row, i) => ({
     ...Object.fromEntries(fields.map(field => [field, row[field]])),
+    bookNumber: bookNumbers.get(row["한자"]),
     components: mnemonicComponents(row["풀이"]).filter(ch => ch !== row["한자"]).join(""),
     detailBlock: Math.floor(i / blockSize),
   }));

@@ -29,7 +29,7 @@
     <link rel="stylesheet" href="/src/styles.css" />
     <style>
       @media (scripting: none) {
-        #storyView, #choiceBack, #gameView, [data-analytics-settings], [data-theme-toggle] { display: none; }
+        #storyView, #choiceBack, #gameView, [data-analytics-settings] { display: none; }
       }
     </style>
     <link rel="stylesheet" href="/src/site-info.css" />
@@ -45,20 +45,7 @@
     <div class="wrap info-wrap">
       <header class="site-header">
         <a class="brand-link" href="/"><img class="brand-icon" src="/favicon.svg?v=stick-accent-20261007" alt="" width="36" height="36" /><span class="brand-text"><span class="brand-name">마나보</span><span class="brand-subtitle">그림으로 배우는 일본어 한자</span></span></a>
-      
-        <div class="header-actions">
-        <details class="site-info-menu">
-          <summary>사이트 안내</summary>
-          <nav class="header-info-links" aria-label="상단 사이트 안내">
-            <button class="theme-toggle" type="button" data-theme-toggle>다크모드로 전환</button>
-            <a href="/about/">사이트 소개</a>
-            <a href="/privacy-policy/">개인정보처리방침</a>
-            <a href="/copyright/">저작권 및 이용 안내</a>
-            <a href="/contact/">문의하기</a>
-            <a href="https://litt.ly/no.type.shin" target="_blank" rel="noopener noreferrer" aria-label="마나보 후원하기">후원하기</a>
-          </nav>
-        </details>
-        </div>
+        <button class="theme-toggle" type="button" data-theme-toggle>다크모드로 전환</button>
       </header>
       {{STUDY_NAV}}
 

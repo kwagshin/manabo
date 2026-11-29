@@ -71,6 +71,37 @@ test("recommended search follows later mnemonic components through intermediate 
   await expect(page.locator("[data-directory-count]")).toHaveText(totalLabel(rows.filter(row => Number(row.획) === 8)));
 });
 
+test("book numbers find one printed entry across sorts and carry through detail navigation", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/kanji/?q=61");
+  const search = page.locator("#directory-q");
+  const result = page.locator(links);
+  await expect(result).toHaveAccessibleName("木 나무 목");
+  await expect(result).toHaveAccessibleDescription("교재 번호 61");
+  await expect(result.locator("data")).toHaveText("61");
+  await result.click();
+  await expect(page.locator(".entry-book-number")).toHaveText("교재 번호 61");
+  await page.locator("[data-entry-catalog]").click();
+  await expect(search).toHaveValue("61");
+  for (const [q, ch, number] of [["1", "父", 1], ["2", "校", 2], ["0008", "魚", 8], ["#2318", "𠂢", 2318], ["2324번", "疒", 2324]]) {
+    await search.fill(q);
+    await expect(result.locator("[lang=ja]")).toHaveText([ch]);
+    await expect(result.locator("data")).toHaveText(String(number));
+  }
+  await page.locator("#directory-sort").selectOption("memory");
+  await search.fill("281");
+  await expect(result.locator("[lang=ja]")).toHaveText(["門"]);
+  await page.locator("#directory-jlpt").selectOption("JLPT N5");
+  await expect(result).toHaveCount(0);
+  await page.locator("#directory-jlpt").selectOption("");
+  for (const q of ["0", "2325"]) {
+    await search.fill(q);
+    await expect(page.locator("[data-directory-count]")).toHaveText("0자");
+  }
+  await search.fill("8획");
+  await expect(page.locator("[data-directory-count]")).toHaveText(totalLabel(rows.filter(row => Number(row.획) === 8)));
+});
+
 test.describe("server-rendered study content", () => {
   test.use({ javaScriptEnabled: false });
   test("the initial list and each character's mnemonic, reading and examples work without JavaScript", async ({ page }) => {
@@ -78,12 +109,14 @@ test.describe("server-rendered study content", () => {
     await expect(page.locator(links)).toHaveCount(96);
     await expect(page.locator("[data-directory-count]")).toHaveText(totalLabel(ministryRows));
     const link = page.locator(links).first();
+    await expect(link.locator("data")).toHaveText("106");
     const ch = await link.locator("[lang=ja]").textContent();
     const row = rows.find(item => item.한자 === ch);
     await expect(link.locator("small")).toHaveText(row["훈, 음"]);
     await link.click();
     const entry = page.locator("[data-entry-kanji]");
     await expect(entry).toHaveAttribute("data-entry-kanji", ch);
+    await expect(entry.locator(".entry-book-number")).toHaveText("교재 번호 106");
     await expect(entry.locator("h1")).toContainText(row["훈, 음"]);
     await expect(entry).toContainText(row.풀이.trim());
     for (const title of ["일본어 읽기", "예시 단어"]) await expect(entry.getByRole("heading", { name: title })).toBeVisible();

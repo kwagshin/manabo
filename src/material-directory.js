@@ -1,7 +1,7 @@
 import { characterDetailPath, studyDetailHref } from "./study-path.js";
 import { getStudyIndex } from "./study-index.js";
 import { isHistoryReturn, trackHistoryScroll } from "./scroll-history.js";
-import { defaultDirectorySort, directoryFields, directoryHref, directoryMeaning, directoryPageSize, directoryRows, filterDirectory } from "./material-directory-data.js";
+import { defaultDirectorySort, directoryFields, directoryHref, directoryMeaning, directoryPageSize, filterDirectory } from "./material-directory-data.js";
 
 const directory = document.querySelector("[data-study-directory]");
 const form = directory.querySelector("form");
@@ -81,6 +81,14 @@ function resultLink(row, params) {
   const ch = row["한자"];
   const link = document.createElement("a");
   link.href = directoryHref(ch, params);
+  if (row.bookNumber) {
+    const badge = document.createElement("data");
+    badge.className = "directory-book-number";
+    badge.value = row.bookNumber;
+    badge.textContent = String(row.bookNumber);
+    link.append(badge);
+    link.setAttribute("aria-description", `교재 번호 ${row.bookNumber}`);
+  }
   const glyph = document.createElement("span");
   glyph.lang = "ja";
   glyph.textContent = ch;
@@ -98,13 +106,9 @@ async function render(limit, append = false) {
   const ticket = ++requested;
   if (signature === lastRendered) return;
   try {
-    const sort = params.get("sort") || defaultDirectorySort;
-    if (!orders.has(sort)) {
-      const index = await getStudyIndex();
-      orders.set(sort, directoryRows(index.rows, sort));
-    }
+    const index = await getStudyIndex();
     if (ticket !== requested) return;
-    const matches = filterDirectory(orders.get(sort), Object.fromEntries(params));
+    const matches = filterDirectory(index.rows, Object.fromEntries(params), orders);
     const start = append ? grid.childElementCount : 0;
     const links = matches.slice(start, limit).map(row => resultLink(row, params));
     if (append) grid.append(...links);

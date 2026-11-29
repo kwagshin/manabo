@@ -50,13 +50,16 @@ test("retired collection routes are missing and stories still open in the reader
   await expect(page.locator("#storyTitle")).toHaveText(stories.find((story) => story.category === "JLPT").title);
 });
 
-test("the site menu contains neither the collection nor a duplicate catalog link", async ({ page }) => {
+test("only the theme switch sits beside the brand and the site information remains in the footer", async ({ page }) => {
   await page.route("**/*", route => new URL(route.request().url()).hostname === "127.0.0.1" ? route.continue() : route.abort());
   for (const path of ["/", "/kanji/", "/kanji/木/", "/learn/", "/learn/words/", "/learn/game/", "/about/", "/copyright/", "/contact/", "/privacy-policy/"]) {
     await page.goto(path);
-    const menu = page.locator(".site-info-menu");
-    await expect(menu.locator('a[href^="/materials"], a[href="/kanji/"]')).toHaveCount(0);
-    await expect(menu.locator('a[href="/about/"]')).toHaveCount(1);
+    const header = page.locator(".site-header");
+    await expect(header.getByRole("button", { name: "다크모드로 전환", exact: true })).toBeVisible();
+    await expect(header.locator("details, nav")).toHaveCount(0);
+    await expect(header.locator("a")).toHaveCount(1);
+    await expect(header.locator("a")).toHaveAttribute("href", "/");
+    await expect(page.locator("footer").getByRole("link", { name: "사이트 소개" })).toHaveAttribute("href", "/about/");
   }
 });
 

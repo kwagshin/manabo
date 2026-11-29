@@ -1,6 +1,7 @@
 .info-page.entry-detail { margin-top: 0; }
 .entry-page { word-break: keep-all; }
 .entry-page figure { margin: 0; }
+.entry-page .entry-book-number { margin: 0 0 .25rem; color: var(--muted); font-size: .8125rem; line-height: 1.25rem; font-variant-numeric: tabular-nums; }
 .info-back:has(> [data-previous-kanji]:not([hidden])) { margin-bottom: 16px; }
 .entry-header { --entry-glyph-size: clamp(1.875rem, 3.2vw, 2.25rem); display: grid; grid-template-columns: minmax(0, 1fr) max-content; align-items: start; column-gap: 8px; margin-bottom: 22px; }
 .entry-page .entry-header h1 { margin: 0; display: flex; align-items: baseline; gap: .5em; line-height: 1.35; }

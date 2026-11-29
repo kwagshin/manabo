@@ -97,7 +97,7 @@ function categoryLinks(row) {
   }).join("");
 }
 
-function characterEntry(row, media, block, known) {
+function characterEntry(row, media, block, known, bookNumber) {
   const ch = row["한자"];
   const ko = row["훈, 음"];
   const linkText = text => linkedText(text, known, ch);
@@ -105,12 +105,13 @@ function characterEntry(row, media, block, known) {
     `<dt>${e(part.label)}</dt><dd lang="ja">${linkText(part.value)}</dd>`).join("");
   const exampleGroups = words(row, block, linkText);
   const title = `${ch} · ${ko}`;
+  const bookLabel = bookNumber ? `<p class="entry-book-number">교재 번호 ${bookNumber}</p>` : "";
   const topics = ["암기 풀이", readings && "일본어 읽기", exampleGroups && "예시 단어"].filter(Boolean);
   const note = ch === "機" ? `<p>${linkText("機会와 機械는 둘 다 ")}<span lang="ja">きかい</span>${linkText("로 읽습니다. 기회를 뜻할 때는 会, 기계를 뜻할 때는 械를 씁니다.")}</p>` : "";
   return {
     path: characterPath(ch).slice(1,-1), title, description: `${title}의 ${row["획"]}획 획순을 따라 쓰고 ${topics.join(" · ")}를 확인하세요.`,
     back: '<a data-previous-kanji hidden>← 이전 한자</a>',
-    body: `<article class="entry-page" data-entry-kanji="${e(ch)}"><div class="entry-header"><h1><strong lang="ja">${e(ch)}</strong> <span class="entry-meaning">${e(ko)}</span></h1><nav class="entry-meta" aria-label="학습 범위">${categoryLinks(row)}</nav></div>
+    body: `<article class="entry-page" data-entry-kanji="${e(ch)}">${bookLabel}<div class="entry-header"><h1><strong lang="ja">${e(ch)}</strong> <span class="entry-meaning">${e(ko)}</span></h1><nav class="entry-meta" aria-label="학습 범위">${categoryLinks(row)}</nav></div>
       <div class="entry-pair"><figure>${art(row, media, false)}</figure><figure>${stroke(row, media)}<figcaption>획순 · ${e(row["획"])}획</figcaption></figure></div>
       <section class="entry-section"><h2>암기 풀이</h2><p class="entry-explanation">${linkText(row["풀이"])}</p></section>
       ${readings && `<section class="entry-section"><h2>일본어 읽기</h2><dl class="entry-readings">${readings}</dl></section>`}
@@ -122,12 +123,12 @@ function characterEntry(row, media, block, known) {
   };
 }
 
-export function characterPages(kanji, media) {
+export function characterPages(kanji, media, index) {
   // The catalog build generates these blocks first. Reuse its reviewed ruby and
   // ordered component lists exactly as the interactive catalog does.
   const data = new URL("../public/data/", import.meta.url);
   const readData = name => JSON.parse(readFileSync(new URL(name, data), "utf8"));
-  const index = readData("kanji-index.json");
+  const bookNumbers = new Map(index.rows.map(row => [row["한자"], row.bookNumber]));
   const known = new Map(kanji.map(row => [row["한자"], row]));
   if (known.size !== kanji.length) throw Error("도감 원본에 한자가 중복되어 있습니다.");
   const remaining = new Set(known.keys());
@@ -137,7 +138,7 @@ export function characterPages(kanji, media) {
     for (const row of block.rows) {
       const ch = row["한자"];
       if (!remaining.delete(ch)) throw Error("상세 데이터에 없거나 중복된 원본 한자: " + ch);
-      pages.push(characterEntry(row, media, block, known));
+      pages.push(characterEntry(row, media, block, known, bookNumbers.get(ch)));
     }
   }
   if (remaining.size) throw Error("상세 데이터 누락: " + [...remaining].join(" "));
