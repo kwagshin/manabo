@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>한자 별길 · 마나보</title>
   <link rel="canonical" href="https://kanjimanabo.com/learn/game/">
-  <meta name="description" content="부수와 관련 한자를 연결해 탐험하는 마나보 한자 별길">
+  <meta name="description" content="한자를 이루는 조각과 그 조각이 들어간 다른 한자를 따라가는 마나보 한자 별길">
   <link rel="icon" href="data:,">
   <style data-standalone-theme>/*THEME_TOGGLE_CSS*/</style>
   <script>
@@ -264,6 +264,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 .board-key { margin-top: 15px; border-top: 1px solid var(--line); padding-top: 13px; color: var(--muted); }
 .board-key .location, .board-key li { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
 .board-key .location { color: var(--ink); font-weight: 600; }
+.board-key h2 { margin: 0; color: var(--ink); font: inherit; font-weight: 600; }
 .board-key ul { list-style: none; padding: 0; margin: 9px 0 0; display: grid; gap: 8px; }
 .board-key i { position: relative; display: inline-block; width: 16px; flex: none; }
 .piece-notes { color: var(--muted); font-size: 12px; line-height: 1.55; word-break: keep-all; }
@@ -452,8 +453,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <div class="board-key">
           <span class="location"><i class="key-current" aria-hidden="true"></i><span>현재 별: <span id="map-location" lang="ja" aria-live="polite">門</span></span></span>
           <ul aria-label="지도 범례">
-            <li><i class="key-relation" aria-hidden="true"></i>이 조각이 들어간 한자</li>
-            <li><i class="key-cell" aria-hidden="true"></i>이 한자를 이루는 조각</li>
+            <li><i class="key-cell" aria-hidden="true"></i><h2 id="map-heading">이 한자를 이루는 조각</h2></li>
+            <li><i class="key-relation" aria-hidden="true"></i><span id="map-other-key">이 조각이 들어간 한자</span></li>
           </ul>
         </div>
         <div id="piece-notes" class="piece-notes"></div>
@@ -717,11 +718,24 @@ function draw(fade = true, focus = false) {
  document.title = cur + ' · 한자 별길';
 }
 
-function remember(k) {
-  try { history.pushState(null, '', '#' + encodeURIComponent(k)); } catch { /* Sandboxed previews may deny history writes. */ }
+const mapHeading = document.getElementById("map-heading");
+const otherKey = document.getElementById("map-other-key");
+const piecesTitle = mapHeading.textContent, containingTitle = otherKey.textContent;
+function showMapHeading(fromPiece) {
+  mapHeading.textContent = fromPiece ? containingTitle : piecesTitle;
+  mapHeading.previousElementSibling.className = fromPiece ? "key-relation" : "key-cell";
+  otherKey.textContent = fromPiece ? piecesTitle : containingTitle;
+  otherKey.previousElementSibling.className = fromPiece ? "key-cell" : "key-relation";
+}
+function remember(k, fromPiece) {
+  try {
+    const state = { starpathFromPiece: fromPiece };
+    if (k === cur) history.replaceState(state, '');
+    else history.pushState(state, '', '#' + encodeURIComponent(k));
+  } catch { /* Sandboxed previews may deny history writes. */ }
 }
 let arrivalTimer = 0;
-async function visit(k, focus, push = true) {
+async function visit(k, {focus = false, push = true, fromPiece = false} = {}) {
   clearTimeout(arrivalTimer);
   const generation = ++lastRequest;
   moving = true;
@@ -731,19 +745,20 @@ async function visit(k, focus, push = true) {
     const node = await neighborhood(k);
     if (generation !== lastRequest) return;
     if (!node) {
-      if (!push && k !== START) return visit(START, focus, false);
+      if (!push && k !== START) return visit(START, {focus, push: false});
       throw Error("없는 한자");
     }
-    if (push && k !== cur) remember(k);
+    if (push) remember(k, fromPiece);
     cur = k;
     activeNode = node;
+    showMapHeading(fromPiece);
     draw(true, focus);
   } catch {
     if (generation !== lastRequest) return;
     if (activeNode) draw(false);
     statusText.textContent = k + "의 별길을 불러오지 못했어요.";
     mapStatus.hidden = false;
-    retryNode.onclick = () => visit(k, focus, push);
+    retryNode.onclick = () => visit(k, {focus, push, fromPiece});
   } finally {
     if (generation === lastRequest) {
       moving = false;
@@ -755,7 +770,7 @@ async function visit(k, focus, push = true) {
 function go(k, b) {
   if (moving || k === cur) return;
   const keyboard = b.matches(':focus-visible');
-  const arrive = () => visit(k, keyboard);
+  const arrive = () => visit(k, {focus: keyboard, fromPiece: b.dataset.kind === 'component'});
   if (still.matches) { arrive(); return; }
   moving = true;
   board.setAttribute('data-moving', '');
@@ -766,7 +781,7 @@ function go(k, b) {
   arrivalTimer = setTimeout(arrive, 340);
 }
 
-const closeSearch = setupSearch(getSearchEntries, (glyph) => visit(glyph, true));
+const closeSearch = setupSearch(getSearchEntries, (glyph) => visit(glyph, {focus: true}));
 
 let press = null, dragged = false;
 map.addEventListener('pointerdown', e => { dragged = false; press = [e.clientX, e.clientY]; });
@@ -898,7 +913,7 @@ function fromHash() {
   if (dlg.open) { resetCard(); dlg.close(); }
   let glyph = '';
   try { glyph = decodeURIComponent(location.hash.slice(1)); } catch { /* Use the starting glyph. */ }
-  visit(/^\p{Script=Han}$/u.test(glyph) ? glyph : START, false, false);
+  visit(/^\p{Script=Han}$/u.test(glyph) ? glyph : START, {push: false, fromPiece: history.state?.starpathFromPiece === true});
 }
 addEventListener('popstate', fromHash);
 function resizeMap() {
@@ -908,7 +923,7 @@ function resizeMap() {
 new ResizeObserver(resizeMap).observe(map);
 dlg.addEventListener('close', resizeMap);
 if (location.hash === '#test' || window.TEST) {
-  window.T = {D, card, dlg, draw, set(k) { return visit(k, false, false); }};
+  window.T = {D, card, dlg, draw, set(k) { return visit(k, {push: false}); }};
 }
 fromHash();
 }

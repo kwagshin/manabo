@@ -8,6 +8,8 @@ for (const width of [390, 1280]) {
     await page.goto("/learn/game/#門");
     await page.getByRole("button", {name: "거부", exact: true}).click();
     const map = page.locator("#map");
+    const heading = page.locator(".board-key").getByRole("heading", {level: 2});
+    await expect(heading).toHaveText("이 한자를 이루는 조각");
     const move = async (glyph, kind) => {
       await map.locator(`.${kind}[data-k="${glyph}"]`).first().click();
       await expect(map.locator(".cur")).toHaveAttribute("data-k", glyph);
@@ -17,10 +19,13 @@ for (const width of [390, 1280]) {
     await expect(page.locator("#piece-notes")).toContainText("竹 (죽관머리 𥫗)");
     await expect(page.locator("#piece-notes")).toContainText("𥫗 + 間");
     await move("𥫗","part");
+    await expect(heading).toHaveText("이 조각이 들어간 한자");
     await move("竹","part");
     await page.goBack();
     await expect(map.locator(".cur")).toHaveAttribute("data-k", "𥫗");
+    await expect(heading).toHaveText("이 조각이 들어간 한자");
     await move("等","rel");
+    await expect(heading).toHaveText("이 한자를 이루는 조각");
     expect(paths.filter(p => p.startsWith("/kanji/"))).toEqual([...new Set(["/kanji/門/", "/kanji/間/", "/kanji/簡/", "/kanji/𥫗/", "/kanji/竹/", "/kanji/等/"])]);
     expect(paths.some(p => /search\.json|kanji-index|quiz-image|\/media\//.test(p))).toBe(false);
     await page.goto("/learn/game/#森");
