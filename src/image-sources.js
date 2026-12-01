@@ -27,24 +27,6 @@ export function mediaSourceId(source) {
   return key ? key[1] : driveFileId(source);
 }
 
-export function imageCandidates(...sources) {
-  const urls = [];
-  for (const source of sources) {
-    const value = String(source ?? "").trim();
-    if (!value) continue;
-    const id = driveFileId(value);
-    if (id) {
-      const encoded = encodeURIComponent(id);
-      urls.push(`https://drive.google.com/thumbnail?id=${encoded}&sz=w1200`);
-      urls.push(`https://lh3.googleusercontent.com/d/${encoded}=w1200`);
-    } else {
-      // Ordinary images and direct googleusercontent URLs retain their own URL.
-      urls.push(value);
-    }
-  }
-  return [...new Set(urls)];
-}
-
 // R contains the animation. Keep the previous Q diagram available if it cannot be loaded.
 export function strokeSources(row) {
   const animation = row["움직이는 획순"]?.trim();

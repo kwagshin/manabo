@@ -28,7 +28,7 @@ for (const reducedMotion of ["reduce", "no-preference"]) {
     await expect(page.getByRole("button", { name: "다시 시도" })).toBeVisible();
     await expect(page.locator("[data-entry-zoom]")).toBeHidden();
     await expect.poll(() => stroke.evaluate(img => img.complete && img.naturalWidth > 0 && new URL(img.currentSrc).pathname)).toBe(diagram);
-    await page.getByRole("button", { name: "TCG로 보기" }).click();
+    await page.getByRole("button", { name: "애니로 보기" }).click();
     await expect.poll(() => art.evaluate(img => img.naturalWidth > 0 && new URL(img.currentSrc).pathname)).toContain("/media/image1/");
     await expect(page.locator("[data-entry-zoom]")).toHaveAttribute("href", /\/media\/image1\//);
     expect(originals).toEqual([]);
@@ -49,6 +49,23 @@ test("the mnemonic, readings and related links remain usable when all media sour
   await link.click();
   await expect(page.locator("dialog.study-lookup[open] .popover-glyph")).toHaveText(await link.getAttribute("data-study-kanji"));
 });
+
+for (const reducedMotion of ["reduce", "no-preference"]) {
+  test(`stroke failure and retry restore the animated diagram with ${reducedMotion}`, async ({page}) => {
+    let blocked = true;
+    await page.emulateMedia({reducedMotion});
+    await page.route("**/media/stroke/**", route => blocked ? route.abort() : route.fulfill({contentType:"image/svg+xml", body:svg}));
+    await page.goto("/kanji/車/");
+    const error = page.locator("[data-stroke-error]"), img = page.locator("img.entry-stroke");
+    await expect(error).toBeVisible();
+    await expect(img).toBeHidden();
+    blocked = false;
+    await error.getByRole("button", {name:"다시 시도"}).click();
+    await expect(error).toBeHidden();
+    await expect.poll(() => img.evaluate(i => i.complete && i.naturalWidth && new URL(i.currentSrc).pathname)).toBe(animation);
+    await expect(img).toBeVisible();
+  });
+}
 
 
 test("a delayed detail module cannot swallow or replay the first style selection", async ({ page }) => {

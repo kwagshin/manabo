@@ -15,15 +15,15 @@
 시트 열 이름은 `scripts/sync-sheets.mjs`의 `SHEET_COLUMNS`에서 위 JSON 필드로 1:1 변환합니다.
 시트의 열 이름을 바꿀 때는 이 대응표와 테스트도 함께 바꿔야 하며, 맞지 않으면 동기화를 중단합니다.
 
-도감 상세 페이지는 이미지2(ML)를 기본으로 표시하며 TCG·ML 전환을 제공합니다. 원본이 없는 자료는 TCG를 표시합니다.
+도감 상세 페이지는 심플(이미지 2)을 기본으로 표시합니다. 애니(이미지 1)로 전환할 수 있으며 심플 그림이 등록되지 않은 글자는 애니로 시작합니다.
 R열 `움직이는 획순`에는 Drive의 `Animation SVG` 폴더에 있는 웹용 SVG를 연결합니다. Q열 `획순 이미지`는 기존 번호 획순도를 가리킵니다. 두 원본을 모두 동기화하고, 상세 화면에서는 R을 우선 표시합니다. R이 없거나 브라우저 로딩에 실패하면 Q를 표시합니다. Apps Script가 정적 자료를 `획순 SVG`로 내보내는 기존 형식도 지원합니다.
 
 SVG 원문과 애니메이션은 그대로 배포됩니다. 애니메이션 원본은 `data-stroke-theme="auto"`와 `data-stroke-views="explicit"`를 선언하고 `#light`·`#dark`·`#light-still`·`#dark-still` 보기를 제공합니다. 도감 총획수와 애니메이션의 실제 번호 개수가 다르면 상세 화면에 두 수를 함께 표시합니다.
 
 획순은 상세 화면을 열 때만 220px 고정 크기로 표시합니다. 확대 버튼은 없으며 목록 스크롤은 획순 요청을 만들지 않습니다.
 
-`Kanji_3_Stroke`는 이미 링크 공개된 폴더이므로 공유 권한을 바꾸지 않습니다.
-서비스 계정의 기본 목록에 나오지 않는 이 폴더는 `sourceFolderIds`의 명시된 ID로 페이지 끝까지
+`Kanji_3_Stroke`, TCG, 심플 원본 폴더는 일반 액세스가 제한되어 있습니다. 동기화 계정은 뷰어 권한으로 읽습니다.
+서비스 계정의 기본 목록에 나오지 않는 폴더는 Actions의 `MANABO_SOURCE_FOLDER_IDS`에 지정한 ID로 페이지 끝까지
 추가 조회합니다. 움직이는 SVG를 교체할 때 같은 파일 ID를 유지하면 R 링크를 그대로 사용합니다. 새 파일로 교체하면 R 링크를 갱신하세요.
 작은 SVG는 최대 8개, 래스터 변환은 최대 3개 동시 처리하며 변경 없는 원본은 다시 내려받지 않습니다.
 
@@ -31,10 +31,11 @@ SVG 원문과 애니메이션은 그대로 배포됩니다. 애니메이션 원�
 
 2026-11-06에 전용 Google 프로젝트 `manabo-media-sync-20261106`와 Drive API,
 프로젝트 IAM 역할이 없는 서비스 계정을 연결했습니다. `Kanji_1_TCG` 폴더에는 Viewer만 부여했습니다.
-GitHub `shin-kaku/manabo`는 PUBLIC이며 다음 4개 Secrets를 사용합니다.
+공개 저장소 `kwagshin/manabo`의 운영 동기화에는 다음 Secrets를 사용합니다.
 
 - `MANABO_SHEETS_SPREADSHEET_ID`
 - `GOOGLE_DRIVE_SERVICE_ACCOUNT_JSON`
+- `MANABO_SOURCE_FOLDER_IDS`
 - `CLOUDFLARE_API_TOKEN`
 - `CLOUDFLARE_ACCOUNT_ID`
 
@@ -84,7 +85,7 @@ master push는 Google을 조회하지 않고 게시된 카탈로그·이미지�
    도중 오류는 새 운영 배포를 만들지 않습니다. 배포 후 JSON/카탈로그만 Git에 기록합니다.
    Git push 실패 시 배포 자체는 이미 완료된 상태이므로 로그를 보고 다음 실행에서 저장소를 맞춥니다.
 6. 카드 요청은 기존 가상 스크롤의 가시성·160ms 정지·동시 2개 제한을 계속 사용합니다.
-   카드 480px, 상세·확대 960px이며 변환본 실패 시 기존 Drive 주소를 대체 경로로 사용합니다.
+   카드는 480px, 상세·확대는 최대 960px의 웹용 파일을 사용합니다. 그림을 열 수 없으면 같은 사이트에 있는 다른 크기를 시도하고, 모두 실패하면 재시도를 안내합니다. 브라우저가 요청하는 주소는 `/media/` 경로입니다.
    SVG는 썸네일로 변환하지 않습니다.
 
 스케줄은 실시간 보장이 아닙니다. GitHub 부하에 따라 늦어질 수 있고,
@@ -132,7 +133,7 @@ npm run test:browser
 npm run build
 ```
 
-`public/data/media.json`은 커밋 대상 카탈로그입니다. `public/media/`는 재생성 가능한 파일입니다.
+`data/source/media.json`은 빌드용 카탈로그입니다. 배포에는 `public/media/`의 웹용 파일과 화면별로 필요한 참조가 포함됩니다.
 `npm run build`는 누락된 파일을 마지막 운영 배포에서 복원하고 해시를 검사합니다.
 초기 운영 업로드 전 새 환경에서는 인증된 `sync-media` 또는 로컬 원본 변환을 먼저 실행해야 합니다.
 출력에 있는 SHA는 파일 이름용 무결성 값이며 Google 인증 정보가 아닙니다.

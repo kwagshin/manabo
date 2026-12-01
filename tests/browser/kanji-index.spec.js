@@ -35,7 +35,7 @@ test("search and filters share one lightweight index without loading character m
   await page.locator("[data-directory-reset]").click();
   for (const query of ["나무", "8획", "검색결과없음"]) {
     await page.locator("#directory-q").fill(query);
-    const matches = ministryRows.filter(row => query === "8획" ? Number(row.획) === 8 : [row.한자, row["훈, 음"], row.훈, row.음].join(" ").includes(query));
+    const matches = rows.filter(row => query === "8획" ? Number(row.획) === 8 : [row.한자, row["훈, 음"], row.훈, row.음].join(" ").includes(query));
     await expect(page.locator("[data-directory-count]")).toHaveText(matches.length.toLocaleString("ko-KR") + "자");
     await expect(page.locator(links)).toHaveCount(Math.min(matches.length, 96));
   }
@@ -100,6 +100,37 @@ test("book numbers find one printed entry across sorts and carry through detail 
   }
   await search.fill("8획");
   await expect(page.locator("[data-directory-count]")).toHaveText(totalLabel(rows.filter(row => Number(row.획) === 8)));
+});
+
+test("default order searches references, multiple glyphs and Japanese readings", async ({ page }) => {
+  let readingRequests = 0;
+  page.on("request", request => { if (request.url().endsWith("/kana-search.json")) readingRequests++; });
+  await page.goto("/kanji/");
+  const query = page.locator("#directory-q"), glyphs = page.locator(links + " > span");
+  const count = page.locator("[data-directory-count]");
+  await expect(count).toHaveText(totalLabel(ministryRows));
+  for (const [text, result] of [
+    ["大", "大"], ["𥫗", "𥫗"], ["대 죽", "竹𥫗"], ["疒", "疒"],
+    ["병들 역", "疒"], ["병들 역".normalize("NFD"), "疒"], ["삼수변", "氵"],
+  ]) {
+    await query.fill(text);
+    await expect(glyphs).toHaveText([...result]);
+  }
+  await query.fill("間簡");
+  await expect(count).toHaveText("2자");
+  expect((await glyphs.allTextContents()).sort()).toEqual(["間","簡"].sort());
+  await query.fill("８획");
+  await expect(count).toHaveText(totalLabel(rows.filter(row => Number(row.획) === 8)));
+  expect(readingRequests).toBe(0);
+  for (const term of ["もん", "モン", "ﾓﾝ", "かど"]) {
+    await query.fill(term);
+    await expect(page.locator(links).filter({hasText:"문 문"})).toHaveCount(1);
+  }
+  await query.fill("あいだ");
+  await expect(glyphs.filter({hasText:"間"})).toHaveCount(1);
+  expect(readingRequests).toBe(1);
+  await query.fill("");
+  await expect(count).toHaveText(totalLabel(ministryRows));
 });
 
 test.describe("server-rendered study content", () => {
@@ -177,8 +208,8 @@ test("reference grade selects an available sort across history, reset and bookma
   await page.reload();
   await expect(count).toHaveText("1자");
   await page.goto("/kanji/?" + new URLSearchParams({ q: ref.한자 }));
-  await expect(count).toHaveText("0자");
-  await expect(page.locator(links)).toHaveCount(0);
+  await expect(count).toHaveText("1자");
+  await expect(page.locator(links)).toHaveCount(1);
   await sort.selectOption("memory");
   await expect(count).toHaveText("1자");
   await expect(page.locator(links)).toHaveAccessibleName(ref.한자 + " " + ref["훈, 음"]);

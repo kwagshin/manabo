@@ -5,7 +5,8 @@ import { mediaSourceId } from "../src/image-sources.js";
 import { isQuizImageUrl, quizImagePath } from "../src/quiz-image.js";
 import { createRubyResolver } from "../src/example-ruby.js";
 import { mnemonicComponents } from "../src/kanji-components.js";
-import { examplePattern, parseExamples } from "../src/reading-groups.js";
+import { examplePattern, parseExamples, parseReadings } from "../src/reading-groups.js";
+import { readingQuery } from "../src/reading-search.js";
 import { writeGeneratedFile } from "./generated-file.mjs";
 
 const fields = ["암기순", "문부성", "한자", "훈, 음", "훈", "음", "학년", "등급", "획"];
@@ -16,7 +17,7 @@ const numeric = (value) => {
   return raw && Number.isFinite(number) ? number : Infinity;
 };
 
-function readBookNumbers() {
+export function readBookNumbers() {
   const source = readFileSync(new URL("../data/textbook-kanji.md", import.meta.url), "utf8");
   const numbers = new Map();
   const assigned = new Set();
@@ -32,6 +33,17 @@ function readBookNumbers() {
     numbers.set(ch, number);
   }
   return numbers;
+}
+
+export function makeReadingIndex(rows) {
+  const index = Object.create(null);
+  for (const row of rows) {
+    const readings = parseReadings(row["발음"]).flatMap(group => group.value.split(/[、,\s]+/));
+    for (const kana of new Set(readings.map(readingQuery).filter(Boolean))) {
+      index[kana] = (index[kana] || "") + row["한자"];
+    }
+  }
+  return index;
 }
 
 function writeQuizImageLinks(directory, rows, media) {
@@ -56,6 +68,7 @@ export function writeKanjiListData(directory = resolve("public/data"), source = 
   const rows = JSON.parse(kanjiBytes);
   const media = JSON.parse(mediaBytes);
   const bookNumbers = readBookNumbers();
+  writeGeneratedFile(resolve(directory, "kana-search.json"), JSON.stringify(makeReadingIndex(rows)));
   writeQuizImageLinks(directory, rows, media);
   const blockSize = 16;
   const version = createHash("sha256").update(`kanji-detail-fields-v2:${blockSize}\0`)

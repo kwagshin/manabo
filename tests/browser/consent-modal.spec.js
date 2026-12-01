@@ -1,6 +1,39 @@
 import { test, expect } from "@playwright/test";
 
 const consentKey = "manabo-analytics-consent-v1";
+test("a renewed refusal keeps the other tab open and a changed choice still takes effect", async ({ page, context }) => {
+  await context.route("**/*", route => new URL(route.request().url()).hostname === "127.0.0.1"
+    ? route.continue() : route.fulfill({ contentType: "application/javascript", body: "" }));
+  await page.goto("/");
+  await page.getByRole("button", { name: "거부", exact: true }).click();
+  const other = await context.newPage();
+  await other.goto("/privacy-policy/");
+  const settings = other.getByRole("button", { name: "방문 분석 설정" });
+  const documentStart = await page.evaluate(() => performance.timeOrigin);
+  await page.evaluate(key => {
+    window.consentEvent = new Promise(resolve => {
+      const listener = event => {
+        if (event.key !== key) return;
+        window.removeEventListener("storage", listener);
+        requestAnimationFrame(() => resolve(true));
+      };
+      window.addEventListener("storage", listener);
+    });
+  }, consentKey);
+  await settings.click();
+  await other.getByRole("button", { name: "거부", exact: true }).click();
+  expect(await page.evaluate(() => window.consentEvent)).toBe(true);
+  expect(await page.evaluate(() => performance.timeOrigin)).toBe(documentStart);
+
+  const collector = page.locator('script[src*="clarity.ms/tag/"]');
+  await settings.click();
+  await other.getByRole("button", { name: "동의", exact: true }).click();
+  await expect(collector).toHaveCount(1);
+  await settings.click();
+  await other.getByRole("button", { name: "거부", exact: true }).click();
+  await expect(collector).toHaveCount(0);
+});
+
 for (const entry of ["deep link", "list"]) {
   test(`pending consent stays separate from the image viewer (${entry})`, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });

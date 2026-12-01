@@ -116,6 +116,7 @@
     .artwork img{display:block;width:100%;height:100%;object-fit:contain}
     .artwork img[hidden]{display:none}
     .art-status{position:absolute;inset:50% 15% auto;transform:translateY(-50%);text-align:center;font-size:14px;color:#fff}
+    .art-status button{pointer-events:auto;min-height:44px;padding:4px 10px;border:1px solid currentColor;border-radius:7px;background:#28352e;color:white;cursor:pointer}
     .caption{
       display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;gap:4px;margin-top:12px;
       color:#fffdf8;text-align:center;pointer-events:auto;word-break:keep-all;overflow-wrap:anywhere;
@@ -270,6 +271,20 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 .piece-notes { color: var(--muted); font-size: 12px; line-height: 1.55; word-break: keep-all; }
 .piece-notes p { margin: 4px 0 0; }
 .piece-notes b { color: var(--ink); }
+.piece-links { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; }
+.piece-links button { padding: 4px 8px; min-height: 44px; border: 1px dashed var(--muted); border-radius: 7px; color: var(--ink); background: var(--paper); }
+.piece-links button:hover { background: var(--bg); }
+.piece-links small { margin-inline-start: 5px; color: var(--muted); }
+.star-touch-list { min-width: 0; margin-top: 6px; font-size: .875rem; }
+.star-touch-list summary { min-height: 44px; padding: 11px 2px; cursor: pointer; }
+.star-touch-list .touch-choices {
+  max-height: min(220px, 36svh); overflow-y: auto; overscroll-behavior-y: contain;
+  display: grid; gap: 8px; padding: 5px;
+}
+.touch-choices fieldset { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.touch-choices legend { margin-bottom: 4px; color: var(--muted); font-size: 12px; }
+.touch-choices button { min-width: 44px; min-height: 44px; border: 1px solid var(--line); border-radius: 6px; background: var(--paper); }
+.touch-choices [lang="ja"] { font: 20px/1 var(--ja); }
 #map-status:not([hidden]) { position: absolute; z-index: 4; left: 50%; top: 5%; transform: translateX(-50%); background: var(--paper); color: var(--ink); border-radius: 8px; padding: 8px 12px; text-align: center; }
 #map-status button { color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }
 #map[aria-busy="true"] { pointer-events: none; }
@@ -442,7 +457,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <form class="star-search" role="search">
           <label for="star-query">별 찾기</label>
           <div class="star-search-field">
-            <input id="star-query" type="search" role="combobox" aria-controls="star-matches" aria-expanded="false" aria-autocomplete="list" placeholder="한자 또는 훈음" autocomplete="off" enterkeyhint="search">
+            <input id="star-query" type="search" role="combobox" aria-controls="star-matches" aria-expanded="false" aria-autocomplete="list" placeholder="한자·훈음·읽기·번호" autocomplete="off" enterkeyhint="search">
             <button type="submit" aria-label="찾은 별로 이동"><span class="star-search-icon" aria-hidden="true"></span></button>
           </div>
           <div class="star-suggestions" hidden>
@@ -458,6 +473,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           </ul>
         </div>
         <div id="piece-notes" class="piece-notes"></div>
+        <details class="star-touch-list" hidden><summary>한자를 목록으로 고르기</summary><div class="touch-choices"></div></details>
         <p class="star-help">한자나 조각을 누르면 이동하고, <strong class="learning-action">가운데 별을 누르면</strong> 관측할 수 있어요.</p>
         <div class="star-night-guide">
           <p><strong class="learning-action">밤하늘에서 보면</strong> 별길이 더 선명해요.</p>
@@ -501,6 +517,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   </div>
 <script>
 "use strict";
+/*READING_SEARCH*/
 const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 document.querySelector('.star-night-guide .theme-toggle').addEventListener('click', event => {
   const root = document.documentElement;
@@ -516,15 +533,17 @@ document.querySelector('.star-night-guide .theme-toggle').addEventListener('clic
 const extras = new Set(/*EXTRA_GLYPHS*/);
 const offline = /*OFFLINE_NODES*/;
 async function boot() {
-  let local;
+  let local, readings;
   if (offline) {
     const stream = new Blob([bytes(offline)]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
-    local = new Map(JSON.parse(await new Response(stream).text()).map(node => [node.k, node]));
+    const data = JSON.parse(await new Response(stream).text());
+    local = new Map(data.nodes.map(node => [node.k, node]));
+    readings = data.readings;
   }
-  main(local);
+  main(local, readings);
 }
 boot().catch(() => { document.getElementById("cv").textContent = "별길을 열지 못했어요. 페이지를 다시 열어 주세요."; });
-function main(local) {
+function main(local, offlineReadings) {
 const START = "門";
 const D = local || new Map();
 const mapStatus = document.getElementById("map-status");
@@ -532,6 +551,7 @@ const statusText = mapStatus.querySelector("span"), retryNode = mapStatus.queryS
 let lastRequest = 0;
 async function neighborhood(k) {
   if (D.has(k)) return D.get(k);
+  if (local) return null;
   const extra = extras.has(k);
   const path = extra ? "/data/starpath/" + k.codePointAt(0).toString(16) + ".json" : "/kanji/" + encodeURIComponent(k) + "/";
   const response = await fetch(path, { signal: AbortSignal.timeout(15000) });
@@ -563,6 +583,7 @@ function getSearchEntries() {
 }
 const labels = { corrected: "별길에서 쓰는 글자꼴", form: "다른 글자꼴", game: "탐색 연결",
   similar: "닮은 한자", comparison: "모양 비교", shape: "모양으로 확인한 조각", overlap: "겹쳐 보이는 조각" };
+const sideRelations = new Set(["form", "similar", "comparison", "game"]);
 function annotate(d) {
   const box = document.getElementById("piece-notes");
   box.replaceChildren();
@@ -573,15 +594,37 @@ function annotate(d) {
     box.append(row);
   }
   if (d.radical) line("부수", d.radical);
+  if (d.k === "問" || d.k === "聞") line("門", "이 글자에서는 소리를 나타내는 조각이에요.");
+  if (d.otherRadicals) line("부수가 다른 한자", d.otherRadicals);
   const parts = d.c.filter(k => !["similar", "comparison", "game", "form", "overlap"].includes(d.downInfo[k]?.[0]));
   if (parts.length) line("한자의 조각", parts.join(" + "));
   for (const [glyph, [kind, note]] of Object.entries(d.downInfo)) {
-    if (kind === "corrected") continue;
-    line(labels[kind], glyph + (kind === "overlap" || kind === "form" ? " · " + note : ""));
+    if (kind === "corrected" || sideRelations.has(kind)) continue;
+    line(labels[kind], glyph + (kind === "overlap" ? " · " + note : ""));
   }
-  for (const [glyph, [kind]] of Object.entries(d.upInfo)) {
-    if (kind === "similar" || kind === "form") line(labels[kind], glyph);
+  const links = document.createElement("div");
+  links.className = "piece-links";
+  for (const [glyph, [kind, note]] of Object.entries({ ...d.downInfo, ...d.upInfo })) {
+    if (!sideRelations.has(kind)) continue;
+    const btn = document.createElement("button"), label = document.createElement("small");
+    btn.type = "button";
+    btn.dataset.k = glyph;
+    btn.dataset.relation = kind;
+    label.textContent = labels[kind];
+    btn.append(glyph, label);
+    btn.setAttribute("aria-label", labels[kind] + " " + glyph + ", 이 별로 이동");
+    btn.onclick = () => visit(glyph, {focus: true, fromPiece: !!d.formCounts?.[glyph]});
+    links.append(btn);
+    if (kind === "form" && d.downInfo[glyph]) line(labels[kind], note);
+    if (d.formCounts?.[glyph]) {
+      const shortcut = document.createElement("button");
+      shortcut.type = "button";
+      shortcut.textContent = glyph + " 꼴로 들어간 한자 " + d.formCounts[glyph] + "자 보기";
+      shortcut.onclick = btn.onclick;
+      links.append(shortcut);
+    }
   }
+  if (links.childElementCount) box.append(links);
   if (d.correction) line("글자꼴", "풀이에는 " + d.correction.before.join(" + ") + ", 별길에는 " + d.correction.after.join(" + ") + "을 써요. " + d.correction.why);
 }
 const map=document.getElementById("map"),dlg=document.getElementById("reveal");
@@ -640,11 +683,14 @@ function arcPoints(rx, ry, start, span, count, closed, phase = 0) {
   });
 }
 
+const touchMap = matchMedia('(any-pointer: coarse), (max-width: 680px)');
+const touchSize = 44;
 function fitMap(width, height, count, hasParts) {
   const halfW = width / 2, halfH = height / 2, margin = 6;
   const center = Math.max(1, Math.min(128, width * .26, height * .20));
+  const minTarget = touchMap.matches ? Math.min(touchSize, center) : 1;
   if (count <= 9) {
-    const size = Math.min(72, width * .13, height * .12);
+    const size = Math.max(minTarget, Math.min(72, width * .13, height * .12));
     const rx = Math.max(1, Math.min(halfW - size / 2 - margin, 330));
     const ry = Math.max(1, Math.min(halfH - size / 2 - margin, 270));
     const span = count < 4 ? Math.PI * .28 * Math.max(0, count - 1) : Math.PI * 1.06;
@@ -654,7 +700,7 @@ function fitMap(width, height, count, hasParts) {
   const full = !hasParts;
   function ringsFor(size) {
     const rx = halfW - size / 2 - margin, ry = halfH - size / 2 - margin;
-    const short = Math.min(rx, ry), inner = Math.min(center, 2.3 * size) / Math.SQRT2 + size * .56 + 3;
+    const short = Math.min(rx, ry), inner = Math.max(minTarget, Math.min(center, 2.3 * size)) / Math.SQRT2 + size * .56 + 3;
     const rings = [];
     let capacity = 0;
     for (let radius = short; radius >= inner; radius -= size * 1.08 + 2) {
@@ -680,7 +726,38 @@ function fitMap(width, height, count, hasParts) {
     points.push(...arcPoints(ring.a, ring.b, full ? -Math.PI / 2 : -Math.PI,
       full ? 2 * Math.PI : Math.PI, onRing, full, i % 2 * .5));
   }
-  return {center:Math.min(center, 2.3 * size), size, points};
+  return {center:Math.max(minTarget, Math.min(center, 2.3 * size)), size, points};
+}
+
+const touchList = document.querySelector('.star-touch-list');
+function renderTouchList(needed, related, pieces) {
+ const hidden = !touchMap.matches || !needed;
+ if (touchList.dataset.k === cur && touchList.hidden === hidden) return;
+ touchList.dataset.k = cur;
+ touchList.open = false;
+ touchList.hidden = hidden;
+ const choices = touchList.querySelector('.touch-choices');
+ choices.replaceChildren();
+ if (hidden) return;
+ for (const [title, glyphs, fromPiece] of [['이 한자를 이루는 조각', pieces, true], ['이 조각이 들어간 한자', related, false]]) {
+   if (!glyphs.length) continue;
+   const group = document.createElement('fieldset'), legend = document.createElement('legend');
+   legend.textContent = title;
+   group.append(legend);
+   for (const k of new Set(glyphs)) {
+     const target = document.createElement('button'), glyph = document.createElement('span');
+     target.type = 'button';
+     target.dataset.k = k;
+     target.setAttribute('aria-label', k + ', 이 별로 이동');
+     const text = show(k);
+     glyph.lang = text === k ? 'ja' : 'ko';
+     glyph.textContent = text;
+     target.append(glyph);
+     target.onclick = () => visit(k, {focus: true, fromPiece});
+     group.append(target);
+   }
+   choices.append(group);
+ }
 }
 
 let drawnWidth = 0, drawnHeight = 0;
@@ -689,13 +766,15 @@ function draw(fade = true, focus = false) {
  if (!activeNode || W < 40 || H < 40) return;
  drawnWidth = W;
  drawnHeight = H;
- const d = activeNode, list = d.up, ps = d.c;
+ const d = activeNode, list = d.up.filter(k => !sideRelations.has(d.upInfo[k]?.[0])),
+   ps = d.c.filter(k => !sideRelations.has(d.downInfo[k]?.[0]));
  const n = list.length, np = ps.length, cx = W / 2, cy = H / 2;
  const {center:cs, size:rs, points:pos} = fitMap(W, H, n, np > 0);
  board.toggleAttribute('data-compact', rs <= 28);
  const gapP = np > 1 ? Math.min(150, (W - 12) / np) : 0;
  const partSlot = Math.min(92, H * .16, np > 1 ? gapP - 6 : 92);
- const partSize = partSlot * .90;
+ const partSize = touchMap.matches ? Math.min(partSlot, Math.max(touchSize, partSlot * .90)) : partSlot * .90;
+ renderTouchList((n > 0 && rs < touchSize) || (np > 0 && partSize < touchSize), list, ps);
  const py = Math.min(cy - partSlot / 2 - 6, cs / 2 + partSlot / 2 + Math.min(100, H * .13));
 
  const cv = document.getElementById('cv');
@@ -703,10 +782,15 @@ function draw(fade = true, focus = false) {
  const relatives = list.map((k, i) => {
    const [x,y] = pos[i];
    const b = button(k, 'related', cx+x, cy+y, rs, (labels[d.upInfo[k]?.[0]] || '이 조각이 들어간 한자') + ' ' + k + ', 이 별로 이동');
+   b.dataset.relation = d.upInfo[k]?.[0] || 'contains';
    if (n > 9) b.classList.add('many');
    return b;
  });
- const components = ps.map((k, i) => button(k, 'component', cx+(i-(np-1)/2)*gapP, cy+py, partSize, (labels[d.downInfo[k]?.[0]] || '이 한자를 이루는 조각') + ' ' + k + ', 이 별로 이동'));
+ const components = ps.map((k, i) => {
+   const b = button(k, 'component', cx+(i-(np-1)/2)*gapP, cy+py, partSize, (labels[d.downInfo[k]?.[0]] || '이 한자를 이루는 조각') + ' ' + k + ', 이 별로 이동');
+   b.dataset.relation = d.downInfo[k]?.[0] || 'piece';
+   return b;
+ });
  const center = button(cur, 'current', cx, cy, cs, '현재 별 ' + cur + ' ' + d.h + '. 관측하기');
  cv.replaceChildren(...relatives, ...components, center);
  board.removeAttribute('data-moving');
@@ -735,7 +819,7 @@ function remember(k, fromPiece) {
   } catch { /* Sandboxed previews may deny history writes. */ }
 }
 let arrivalTimer = 0;
-async function visit(k, {focus = false, push = true, fromPiece = false} = {}) {
+async function visit(k, {focus = false, push = true, fromPiece = false, missing = ''} = {}) {
   clearTimeout(arrivalTimer);
   const generation = ++lastRequest;
   moving = true;
@@ -745,7 +829,7 @@ async function visit(k, {focus = false, push = true, fromPiece = false} = {}) {
     const node = await neighborhood(k);
     if (generation !== lastRequest) return;
     if (!node) {
-      if (!push && k !== START) return visit(START, {focus, push: false});
+      if (!push && k !== START) return visit(START, {focus, push: false, missing: k});
       throw Error("없는 한자");
     }
     if (push) remember(k, fromPiece);
@@ -753,12 +837,20 @@ async function visit(k, {focus = false, push = true, fromPiece = false} = {}) {
     activeNode = node;
     showMapHeading(fromPiece);
     draw(true, focus);
+    if (missing) {
+      history.replaceState({ ...history.state, starpathFromPiece: false }, '', '#' + encodeURIComponent(START));
+      statusText.textContent = missing + '은 별길에 없어 ' + START + '에서 시작해요.';
+      retryNode.textContent = '닫기';
+      retryNode.onclick = () => { mapStatus.hidden = true; };
+      mapStatus.hidden = false;
+    }
   } catch {
     if (generation !== lastRequest) return;
     if (activeNode) draw(false);
     statusText.textContent = k + "의 별길을 불러오지 못했어요.";
     mapStatus.hidden = false;
-    retryNode.onclick = () => visit(k, {focus, push, fromPiece});
+    retryNode.textContent = '다시 시도';
+    retryNode.onclick = () => visit(k, {focus, push, fromPiece, missing});
   } finally {
     if (generation === lastRequest) {
       moving = false;
@@ -781,7 +873,7 @@ function go(k, b) {
   arrivalTimer = setTimeout(arrive, 340);
 }
 
-const closeSearch = setupSearch(getSearchEntries, (glyph) => visit(glyph, {focus: true}));
+const closeSearch = setupSearch(getSearchEntries, () => offlineReadings || loadReadingIndex(), (glyph) => visit(glyph, {focus: true}));
 
 let press = null, dragged = false;
 map.addEventListener('pointerdown', e => { dragged = false; press = [e.clientX, e.clientY]; });
@@ -825,7 +917,12 @@ function showArtwork(d) {
     status.remove();
   };
   image.onerror = () => {
-    if (image.parentNode === artwork) status.textContent = '그림을 불러오지 못했어요. 인터넷 연결을 확인하세요.';
+    if (image.parentNode !== artwork) return;
+    status.textContent = '그림을 불러오지 못했어요. ';
+    const retry = document.createElement('button');
+    retry.type = 'button'; retry.textContent = '다시 시도';
+    retry.onclick = () => { showArtwork(d); face.focus({preventScroll:true}); };
+    status.append(retry);
   };
   // Opening the card is the only operation that requests its WebP.
   cancelAnimationFrame(artFrame);
@@ -921,13 +1018,14 @@ function resizeMap() {
   draw(false);
 }
 new ResizeObserver(resizeMap).observe(map);
+touchMap.addEventListener('change', () => draw(false));
 dlg.addEventListener('close', resizeMap);
 if (location.hash === '#test' || window.TEST) {
   window.T = {D, card, dlg, draw, set(k) { return visit(k, {push: false}); }};
 }
 fromHash();
 }
-function setupSearch(getEntries, navigate) {
+function setupSearch(getEntries, getReadings, navigate) {
   const form = document.querySelector('.star-search');
   const input = form.querySelector('input'), panel = form.querySelector('.star-suggestions');
   const list = form.querySelector('[role="listbox"]'), empty = form.querySelector('.star-empty');
@@ -950,10 +1048,16 @@ function setupSearch(getEntries, navigate) {
   async function results() {
     const version = ++revision;
     matches = [];
+    active = -1;
+    list.replaceChildren();
+    panel.hidden = true;
+    input.setAttribute('aria-expanded', 'false');
+    input.removeAttribute('aria-activedescendant');
     const raw = input.value.trim(), query = compact(raw);
     if (!query) { close(); return; }
-    let entries;
-    try { entries = await getEntries(); } catch {
+    let entries, readings;
+    const kana = readingQuery(raw), number = bookNumberQuery(raw);
+    try { [entries, readings] = await Promise.all([getEntries(), kana ? getReadings() : undefined]); } catch {
       if (version !== revision) return;
       list.replaceChildren();
       empty.textContent = '검색을 불러오지 못했어요. 다시 검색해 주세요.';
@@ -963,12 +1067,18 @@ function setupSearch(getEntries, navigate) {
     }
     if (version !== revision) return;
     empty.textContent = '아직 별길에 없는 별이에요.';
-    words ||= [...entries.values()].filter(d => !d.ext).map(entry => ({entry, names:entry.h.split(' | ').map(compact)}));
+    words ||= [...entries.values()].filter(d => !d.ext).map(entry => {
+      const names = entry.h.split(' | ').map(compact);
+      if (entry.k === '𥫗') names.push('죽관머리');
+      return {entry, names};
+    });
     if (entries.has(raw)) matches.push({entry:entries.get(raw), rank:0});
     else {
       for (const {entry, names} of words) {
         let rank = Infinity;
-        for (const name of names) {
+        if (number !== null) rank = entry.n === number ? 0 : Infinity;
+        else if (kana) rank = readings[kana]?.includes(entry.k) ? 0 : Infinity;
+        else for (const name of names) {
           if (name === query) rank = 0;
           else if (name.startsWith(query)) rank = Math.min(rank, 1);
           else if (name.includes(query)) rank = Math.min(rank, 2);
@@ -977,8 +1087,6 @@ function setupSearch(getEntries, navigate) {
       }
       matches.sort((a,b) => a.rank - b.rank || a.entry.g - b.entry.g || a.entry.o - b.entry.o);
     }
-    active = -1;
-    input.removeAttribute('aria-activedescendant');
     list.replaceChildren(...matches.map(({entry}, i) => {
       const row = document.createElement('li'), glyph = document.createElement('span');
       row.id = 'star-match-' + i;
@@ -1028,9 +1136,12 @@ function setupSearch(getEntries, navigate) {
   form.addEventListener('submit', async event => {
     event.preventDefault();
     if (composing || finishingComposition) return;
+    const submitted = input.value;
     if (panel.hidden) await results();
+    if (panel.hidden || input.value !== submitted) return;
     if (active >= 0) select(matches[active].entry.k);
     else if (matches.length === 1 || (matches[0]?.rank === 0 && matches[1]?.rank !== 0)) select(matches[0].entry.k);
+    else if (matches.length) highlight(0);
     else input.focus({preventScroll:true});
   });
   list.addEventListener('click', event => {

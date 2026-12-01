@@ -21,11 +21,12 @@ const nativeWords = ["木（き） 나무", "林（はやし） 숲", "森（も
 function stroke(row, media) {
   const ch = e(row["한자"]);
   const [url, ...fallbacks] = mediaCandidates(row, "stroke", "detail", media);
-  if (!url) return "";
+  if (!url) return "<p>등록된 획순이 없어요.</p>";
+  const recovery = '<div class="entry-art-error" data-stroke-error hidden><p role="status">획순을 불러오지 못했어요.</p><button type="button">다시 시도</button></div>';
   if (strokeMediaEntry(row, url, media)?.strokeTheme !== "explicit") {
-    return `<img class="entry-stroke entry-static-stroke" data-media-fallbacks="${e(JSON.stringify(fallbacks))}" src="${e(url)}" alt="${ch} 획순" width="192" height="192">`;
+    return `<img class="entry-stroke entry-static-stroke" data-media-fallbacks="${e(JSON.stringify(fallbacks))}" src="${e(url)}" alt="${ch} 획순" width="192" height="192">${recovery}`;
   }
-  return `<picture data-entry-stroke="${e(url)}"><source media="(prefers-reduced-motion: reduce)" srcset="${e(url)}?view=light-still#light-still"><img class="entry-stroke" data-media-fallbacks="${e(JSON.stringify(fallbacks))}" src="${e(url)}#light" alt="${ch} ${e(row["획"])}획의 번호와 쓰는 순서" width="192" height="192"></picture>`;
+  return `<picture data-entry-stroke="${e(url)}"><source media="(prefers-reduced-motion: reduce)" srcset="${e(url)}?view=light-still#light-still"><img class="entry-stroke" data-media-fallbacks="${e(JSON.stringify(fallbacks))}" src="${e(url)}#light" alt="${ch} ${e(row["획"])}획의 번호와 쓰는 순서" width="192" height="192"></picture>${recovery}`;
 }
 
 function art(row, media, compact) {
@@ -48,7 +49,7 @@ function art(row, media, compact) {
   const selectedSrcset = ml.length ? mlSrcset : tcgSrcset;
   const img = `<img class="entry-art" data-art-candidates="${e(JSON.stringify(selected))}" width="960" height="960" src="${e(selected[0])}"${selectedSrcset ? ` srcset="${e(selectedSrcset)}" sizes="(max-width: 640px) calc((100vw - 96px) / 2), 255px"` : ""} alt="${e(row["한자"])}의 모양과 뜻을 연결한 암기 그림">`;
   const toggle = ml.length ? `<button class="entry-art-switch" type="button" role="switch" aria-label="애니 그림 보기" aria-checked="false" data-ml="${e(JSON.stringify(ml))}" data-tcg="${e(JSON.stringify(tcg))}" data-ml-srcset="${e(mlSrcset)}" data-tcg-srcset="${e(tcgSrcset)}"><span class="entry-art-label-a">심플</span><span class="entry-art-switch-track" aria-hidden="true"><span></span></span><span class="entry-art-label-b">애니</span></button>` : "";
-  const recovery = `<div class="entry-art-error" data-art-error hidden><p role="status"></p><button type="button" data-art-retry>다시 시도</button>${toggle ? '<button type="button" data-art-other>TCG로 보기</button>' : ''}</div>`;
+  const recovery = `<div class="entry-art-error" data-art-error hidden><p role="status"></p><button type="button" data-art-retry>다시 시도</button>${toggle ? '<button type="button" data-art-other>애니로 보기</button>' : ''}</div>`;
   return `<a class="entry-zoom" data-entry-zoom href="${e(selected[0])}" aria-label="${e(row["한자"])} 암기 이미지 크게 보기">${img}</a>${recovery}<figcaption class="entry-art-caption">${toggle}</figcaption>`;
 }
 
@@ -144,7 +145,7 @@ export function characterPages(kanji, media, index) {
     stale.delete(name);
   }
   for (const name of stale) unlinkSync(new URL(name, extraDir));
-  writeGeneratedFile(new URL("search.json", extraDir), JSON.stringify(searchRows(nodes)));
+  writeGeneratedFile(new URL("search.json", extraDir), JSON.stringify(searchRows(nodes, bookNumbers)));
   const remaining = new Set(known.keys());
   const pages = [];
   for (const id of new Set(index.rows.map(row => row.detailBlock))) {

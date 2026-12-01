@@ -23,9 +23,9 @@
     if (!error) return;
     const toggle = figure.querySelector(".entry-art-switch");
     const isLine = toggle?.getAttribute("aria-checked") === "false";
-    error.querySelector("p").textContent = (isLine ? "심플 그림" : "TCG 그림") + "을 불러오지 못했어요.";
+    error.querySelector("p").textContent = (isLine ? "심플 그림" : "애니 그림") + "을 불러오지 못했어요.";
     const other = error.querySelector("[data-art-other]");
-    if (other) other.textContent = isLine ? "TCG로 보기" : "심플로 보기";
+    if (other) other.textContent = isLine ? "애니로 보기" : "심플로 보기";
     error.hidden = false;
   }
   document.addEventListener("error", event => {

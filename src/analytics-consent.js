@@ -91,5 +91,5 @@ banner.querySelectorAll("[data-analytics-choice]").forEach((button) => {
 
 // Reconcile a preference changed in another tab without assuming consent.
 window.addEventListener("storage", (event) => {
-  if (event.key === storageKey || event.key === null) location.reload();
+  if ((event.key === storageKey || event.key === null) && readChoice() !== choice) location.reload();
 });

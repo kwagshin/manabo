@@ -19,6 +19,26 @@ function generateMaterials() {
 writeStudyPages();
 writeKanjiListData();
 const materials = generateMaterials();
+const pageNames = ["index", "404", "textbook/index", "quiz/index", "quiz/choice/index",
+  ...studyPages.map(page => page.path + "/index"), ...materials.map(path => path + "/index"),
+  "about/index", "privacy-policy/index", "copyright/index", "contact/index"];
+const htmlPaths = new Set(pageNames.map(name => "/" + name + ".html"));
+// The Starpath publisher adds this page after Vite bundles the other HTML entries.
+htmlPaths.add("/learn/game/index.html");
+
+function notFoundPage(server, built) {
+  return () => server.middlewares.use(async (req, res, next) => {
+    if (!["GET", "HEAD"].includes(req.method)) return next();
+    try {
+      const path = decodeURIComponent(new URL(req.url, "http://localhost").pathname);
+      if (htmlPaths.has(path)) return next();
+      const page = readFileSync(new URL(built ? "./dist/404.html" : "./404.html", import.meta.url), "utf8");
+      const body = built ? page : await server.transformIndexHtml("/404.html", page);
+      res.writeHead(404, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache" });
+      res.end(req.method === "HEAD" ? undefined : body);
+    } catch (error) { next(error); }
+  });
+}
 
 function removedMaterials(req, res, next) {
   const path = new URL(req.url, "http://localhost").pathname;
@@ -28,10 +48,11 @@ function removedMaterials(req, res, next) {
 }
 
 export default defineConfig({
+  appType: "mpa",
   plugins: [{
     name: "removed-materials",
-    configureServer(server) { server.middlewares.use(removedMaterials); },
-    configurePreviewServer(server) { server.middlewares.use(removedMaterials); },
+    configureServer(server) { server.middlewares.use(removedMaterials); return notFoundPage(server, false); },
+    configurePreviewServer(server) { server.middlewares.use(removedMaterials); return notFoundPage(server, true); },
   }, {
     name: "home-study-navigation",
     transformIndexHtml(html, context) {
@@ -107,7 +128,7 @@ export default defineConfig({
   build: {
     rollupOptions: {
       input: Object.fromEntries(
-        ["index", "textbook/index", "quiz/index", "quiz/choice/index", ...studyPages.map((page) => `${page.path}/index`), ...materials.map(path => `${path}/index`), "about/index", "privacy-policy/index", "copyright/index", "contact/index"].map(
+        pageNames.map(
           (page) => [page, fileURLToPath(new URL(`./${page}.html`, import.meta.url))],
         ),
       ),

@@ -1,8 +1,8 @@
+import { normalizeKana } from "./reading-search.js";
+export { normalizeKana };
 export const levels = ["N5", "N4", "N3", "N2", "N1"];
 export const modes = ["reading", "spelling"];
 export const modeNames = { reading: "읽기 고르기", spelling: "한자 고르기" };
-export const normalizeKana = value => value.normalize("NFC").replace(/[ァ-ヶ]/gu,
-  ch => String.fromCharCode(ch.charCodeAt(0) - 0x60));
 
 export const trapNotes = {
   "촉음": "작은 っ이 들어가는 위치를 확인하세요.",

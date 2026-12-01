@@ -1,7 +1,12 @@
 import { test, expect } from "@playwright/test";
 
 async function prepare(page) {
-  await page.addInitScript(() => localStorage.setItem("manabo-analytics-consent-v1", JSON.stringify({ choice: "denied", at: Date.now() })));
+  await page.addInitScript(() => {
+    const key = "manabo-analytics-consent-v1";
+    if (!localStorage.getItem(key)) {
+      localStorage.setItem(key, JSON.stringify({ choice: "denied", at: Date.now() }));
+    }
+  });
   await page.route("**/*", route => new URL(route.request().url()).hostname === "127.0.0.1" ? route.continue() : route.abort());
 }
 
@@ -46,6 +51,21 @@ test("saved dark theme applies before the header module loads", async ({ page })
   await expect(page.locator("body")).toHaveCSS("background-color", "rgb(0, 0, 0)");
 });
 
+test("the first theme click works while site scripts are still loading", async ({ page }) => {
+  await prepare(page);
+  let release;
+  const paused = new Promise(resolve => { release = resolve; });
+  await page.route("**/src/theme.js*", async route => { await paused; await route.continue(); });
+  try {
+    await page.goto("/kanji/間/", { waitUntil: "commit" });
+    await page.locator(".site-header [data-theme-toggle]").click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  } finally { release(); }
+  await page.waitForLoadState("domcontentloaded");
+  await page.getByRole("button", { name: "라이트모드로 전환" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+});
+
 test("blocked storage still permits theme switching", async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(window, "localStorage", { get() { throw new DOMException("blocked", "SecurityError"); } });
@@ -62,11 +82,22 @@ test("another open tab follows the saved theme without reloading", async ({ page
   const other = await context.newPage();
   await prepare(other);
   await page.goto("/");
-  await other.goto("/privacy-policy/");
-  await page.locator(".site-header").getByRole("button", { name: "다크모드로 전환" }).click();
-  await expect(other.locator("html")).toHaveAttribute("data-theme", "dark");
+  const firstDocument = await page.evaluate(() => performance.timeOrigin);
+  let release;
+  const paused = new Promise(resolve => { release = resolve; });
+  await other.route("**/src/theme.js*", async route => { await paused; await route.continue(); });
+  try {
+    await other.goto("/privacy-policy/", { waitUntil: "commit" });
+    await expect(other.locator("html")).toHaveAttribute("data-theme", "light");
+    await page.locator(".site-header").getByRole("button", { name: "다크모드로 전환" }).click();
+    await expect(other.locator("html")).toHaveAttribute("data-theme", "dark");
+  } finally { release(); }
+  await other.waitForLoadState("load");
+  const secondDocument = await other.evaluate(() => performance.timeOrigin);
   await other.locator(".site-header").getByRole("button", { name: "라이트모드로 전환" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  expect(await page.evaluate(() => performance.timeOrigin)).toBe(firstDocument);
+  expect(await other.evaluate(() => performance.timeOrigin)).toBe(secondDocument);
 });
 
 test("the Starpath shortcut and the header use the same saved theme", async ({ page }) => {

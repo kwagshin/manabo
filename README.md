@@ -67,7 +67,7 @@ HTML 보고서·스크린샷·trace를 3일간 보관합니다. 성공한 실행
 Google 변경분은 활성화된 자동화가 매일 오전 8시 17분(일본 시간)에 한 번 확인합니다.
 수동으로 데이터를 검토·갱신할 때는 다음 명령을 사용합니다.
 
-1. `.env.example`을 참고해 `.env.local`에 실제 `MANABO_SHEETS_API_URL`을 설정합니다.
+1. `.env.example`을 참고해 로컬 환경에 `MANABO_SHEETS_SPREADSHEET_ID`와 뷰어 계정의 `GOOGLE_DRIVE_SERVICE_ACCOUNT_JSON`을 설정합니다.
 2. Sheets 원본과 응답을 검토한 뒤 `npm run sync-data`를 실행합니다.
 3. 두 JSON의 diff와 테스트·빌드를 검토합니다. 파일 변경만으로 배포되지는 않습니다.
 

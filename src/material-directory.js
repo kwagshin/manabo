@@ -1,5 +1,6 @@
 import { characterDetailPath, studyDetailHref } from "./study-path.js";
 import { getStudyIndex } from "./study-index.js";
+import { loadReadingIndex, readingQuery } from "./reading-search.js";
 import { isHistoryReturn, trackHistoryScroll } from "./scroll-history.js";
 import { defaultDirectorySort, directoryFields, directoryHref, directoryMeaning, directoryPageSize, filterDirectory } from "./material-directory-data.js";
 
@@ -106,9 +107,10 @@ async function render(limit, append = false) {
   const ticket = ++requested;
   if (signature === lastRendered) return;
   try {
-    const index = await getStudyIndex();
+    const [index, readings] = await Promise.all([getStudyIndex(),
+      readingQuery(params.get("q")) ? loadReadingIndex() : undefined]);
     if (ticket !== requested) return;
-    const matches = filterDirectory(index.rows, Object.fromEntries(params), orders);
+    const matches = filterDirectory(index.rows, Object.fromEntries(params), orders, readings);
     const start = append ? grid.childElementCount : 0;
     const links = matches.slice(start, limit).map(row => resultLink(row, params));
     if (append) grid.append(...links);

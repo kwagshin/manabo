@@ -303,3 +303,14 @@ for (const width of [390, 1280]) {
     expect(positions[1]).toEqual(positions[0]);
   });
 }
+test("history moves back and forward between selected passages", async ({page}) => {
+  await page.goto("/reading/?story=story-12");
+  const title = page.locator("#storyTitle");
+  await expect(title).toHaveText(stories.find(s => s.id === "story-12").title);
+  await page.locator(".story-level").filter({hasNotText:/^$/}).first().click();
+  const selected = await title.innerText();
+  await page.goBack();
+  await expect(title).toHaveText(stories.find(s => s.id === "story-12").title);
+  await page.goForward();
+  await expect(title).toHaveText(selected);
+});

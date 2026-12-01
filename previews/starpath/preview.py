@@ -64,10 +64,16 @@ def game_page(dev=False):
     # The choice and reading apps do not need to run on the map.
     theme = "" if dev else fragment(study, r"<script>[^<]*manabo-theme-v1[^<]*</script>")
     consent_init = fragment(study, r'<script[^>]*>[^<]*window\.clarity\s*=[^<]*</script>')
-    styles = ('<link rel="stylesheet" href="/src/styles.css"><link rel="stylesheet" href="/src/site-info.css">'
-              if dev else fragment(study, r'<link [^>]*href="/assets/site-info-[^"]+\.css"[^>]*>'))
-    controls = ('<script type="module" src="/src/site-info.js"></script>'
-                if dev else fragment(study, r'<script [^>]*src="/assets/site-info-[^"]+\.js"[^>]*></script>'))
+    if dev:
+        styles = '<link rel="stylesheet" href="/src/styles.css"><link rel="stylesheet" href="/src/site-info.css">'
+        controls = '<script type="module" src="/src/site-info.js"></script>'
+    else:
+        # The About page uses only shared site assets. The bundler may rename or split them.
+        shell = (SITE / "about/index.html").read_text(encoding="utf-8")
+        styles = "\n".join(re.findall(r'<link rel="stylesheet" [^>]*href="/assets/[^"]+"[^>]*>', shell))
+        controls = "\n".join(re.findall(r'<script type="module" [^>]*src="/assets/[^"]+"[^>]*></script>', shell))
+        if not styles or not controls:
+            raise ValueError("빌드된 사이트 공통 스타일과 화면 설정을 찾을 수 없습니다.")
     icon = fragment(study, r'<link rel="icon" [^>]*>')
     navigation = fragment(study, r'<div class="wrap info-wrap">.*?</nav></div>')
     back = fragment(study, r'<div id="choiceBack" class="story-view">.*?</div>')

@@ -47,6 +47,7 @@ dist-ssr
 # Generated catalog and versioned details. The source JSON remains tracked.
 /src/catalog-characters.json
 /public/data/kanji-index.json
+/public/data/kana-search.json
 /public/data/kanji-detail/
 /public/data/quiz-image/
 

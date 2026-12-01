@@ -6,8 +6,11 @@ const read = path => JSON.parse(readFileSync(new URL("../data/" + path, import.m
 const overrides = read("overrides.json");
 const { shapes } = read("shapes.json");
 const grades = ["초등학교 1학년", "초등학교 2학년", "초등학교 3학년", "초등학교 4학년", "초등학교 5학년", "초등학교 6학년", "중학 1", "중학 2", "고교 1", "고교 2", "참고"];
-// Confirmed independently of the game decomposition (漢字ペディア).
-const radicals = { 簡: "竹 (죽관머리 𥫗)", 間: "門" };
+// 漢字ペディア, modern Japanese forms: /sakuin/bushu/detail/8/169 (includes 闘).
+// Individual entries /kanji/0006771700 (問), 0006190200 (聞), 0007063400 (欄),
+// 0003268000 (潤), 0001134900 (簡). Graph links alone do not determine a radical.
+const radicals = { ...Object.fromEntries([..."門間開閉関閣閲閑閥闇闘"].map(k => [k, "門"])),
+  問: "口", 聞: "耳", 欄: "木", 潤: "水 (삼수변 氵)", 簡: "竹 (죽관머리 𥫗)", 竹: "竹" };
 const otherForms = new Map([["𥫗竹", "죽관머리 𥫗의 본래 꼴은 竹이에요."], ["爫爪", "爫는 爪가 위에 놓일 때 쓰는 꼴이에요."]]);
 const alike = new Set(["卵卯"]);
 function fromExplanation(text, glyph) {
@@ -78,9 +81,18 @@ export function starGraph(rows, media) {
   for (const d of nodes.values()) {
     verify(d.k);
     d.up.sort((a,b) => nodes.get(a).g - nodes.get(b).g || nodes.get(a).o - nodes.get(b).o);
+    for (const [variant, [kind]] of Object.entries(d.upInfo)) {
+      if (kind !== "form") continue;
+      const shape = nodes.get(variant);
+      const count = shape.up.filter(k => !["form","similar","comparison","game"].includes(shape.upInfo[k]?.[0])).length;
+      if (count) (d.formCounts ??= {})[variant] = count;
+    }
   }
+  const gate = nodes.get("門");
+  if (gate) gate.otherRadicals = gate.up.filter(k => radicals[k] && radicals[k] !== "門")
+    .map(k => k + "(" + radicals[k].split(" ")[0] + ")").join(" · ");
   return nodes;
 }
-export function searchRows(nodes) {
-  return [...nodes.values()].map(({ k, h, g, o, ext }) => ({ k, h, g, o, ext }));
+export function searchRows(nodes, numbers) {
+  return [...nodes.values()].map(({ k, h, g, o, ext }) => ({ k, h, g, o, ext, n: numbers.get(k) }));
 }

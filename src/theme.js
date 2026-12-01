@@ -1,4 +1,3 @@
-const key = "manabo-theme-v1";
 const root = document.documentElement;
 const buttons = document.querySelectorAll("[data-theme-toggle]");
 
@@ -10,8 +9,7 @@ export function applyStrokeTheme(picture) {
   picture.querySelector("img").src = base + "#" + view;
 }
 
-function applyTheme(theme) {
-  root.dataset.theme = theme === "dark" ? "dark" : "light";
+function updateThemeControls() {
   for (const picture of document.querySelectorAll("picture[data-stroke-url]")) applyStrokeTheme(picture);
   const dark = root.dataset.theme === "dark";
   for (const source of document.querySelectorAll("source[data-dark-preview]")) {
@@ -22,14 +20,7 @@ function applyTheme(theme) {
   }
 }
 
-applyTheme(root.dataset.theme);
-for (const button of buttons) {
-  button.addEventListener("click", () => {
-    const theme = root.dataset.theme === "dark" ? "light" : "dark";
-    applyTheme(theme);
-    try { localStorage.setItem(key, theme); } catch { /* Keep the current page usable. */ }
-  });
-}
-window.addEventListener("storage", (event) => {
-  if (event.key === key || event.key === null) applyTheme(event.newValue);
+updateThemeControls();
+new MutationObserver(updateThemeControls).observe(root, {
+  attributes: true, attributeFilter: ["data-theme"],
 });

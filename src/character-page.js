@@ -1,29 +1,48 @@
 import "./study-lookup.js";
 import { setupEntryNavigation } from "./study-path.js";
 
-function updateStrokeImages() {
+function updateStroke(picture) {
   const dark = document.documentElement.dataset.theme === "dark";
   const variant = dark ? "dark" : "light";
-  for (const picture of document.querySelectorAll("picture[data-entry-stroke]")) {
-    const url = picture.dataset.entryStroke;
-    picture.querySelector("source").srcset = url + "?view=" + variant + "-still#" + variant + "-still";
-    picture.querySelector("img").src = url + (dark ? "?view=dark#dark" : "#light");
-  }
+  const url = picture.dataset.entryStroke;
+  picture.querySelector("source").srcset = url + "?view=" + variant + "-still#" + variant + "-still";
+  picture.querySelector("img").src = url + (dark ? "?view=dark#dark" : "#light");
+}
+function updateStrokeImages() {
+  document.querySelectorAll("picture[data-entry-stroke]:not([data-fallback])").forEach(updateStroke);
 }
 for (const img of document.querySelectorAll("img[data-media-fallbacks]")) {
-  let fallbacks = JSON.parse(img.dataset.mediaFallbacks);
+  const fallbacks = JSON.parse(img.dataset.mediaFallbacks);
+  const original = img.getAttribute("src");
+  const picture = img.closest("picture[data-entry-stroke]");
+  const media = picture || img;
+  const recovery = media.nextElementSibling?.matches("[data-stroke-error]") ? media.nextElementSibling : null;
+  let index = 0;
   function useFallback() {
-    if (!img.complete || img.naturalWidth || !fallbacks.length) return;
-    const next = fallbacks.shift();
-    const picture = img.closest("picture[data-entry-stroke]");
+    if (!img.complete || img.naturalWidth) return;
     if (picture) {
-      delete picture.dataset.entryStroke;
-      picture.querySelector("source").remove();
+      picture.dataset.fallback = "";
+      picture.querySelector("source").removeAttribute("srcset");
       img.classList.add("entry-static-stroke");
     }
-    img.removeAttribute("srcset");
-    img.src = next;
+    if (index < fallbacks.length) {
+      img.removeAttribute("srcset");
+      img.src = fallbacks[index++];
+    } else if (recovery) {
+      media.hidden = true;
+      recovery.hidden = false;
+    }
   }
+  recovery?.querySelector("button").addEventListener("click", () => {
+    index = 0;
+    media.hidden = false;
+    recovery.hidden = true;
+    if (picture) {
+      delete picture.dataset.fallback;
+      img.classList.remove("entry-static-stroke");
+      updateStroke(picture);
+    } else img.src = original;
+  });
   img.addEventListener("error", useFallback);
   useFallback();
 }

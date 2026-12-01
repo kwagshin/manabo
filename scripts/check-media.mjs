@@ -5,7 +5,7 @@ import { assetPath, collectSources, verifiedAsset } from "./media-core.mjs";
 
 // Public data consists only of the products used by the dictionary and study pages.
 const publicData = [
-  /^data\/(?:kanji-index|study-kanji|stories)\.json$/,
+  /^data\/(?:kanji-index|kana-search|study-kanji|stories)\.json$/,
   /^data\/kanji-detail\/[a-f0-9]{64}\/\d+\.json$/,
   /^data\/(?:quiz-image|starpath)\/[a-f0-9]{1,6}\.json$/,
   /^data\/starpath\/search\.json$/,

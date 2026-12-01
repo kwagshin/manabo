@@ -32,15 +32,15 @@ export function materialDirectory(kanji, levels, grades) {
   const options = groups => [["", "전체"], ...groups.map(([, name]) => [name, name])];
   return {
     path: "kanji", title: "한자 도감",
-    description: "교재 번호, 한자, 뜻, 음 또는 획수로 검색하고 JLPT·학년·획수별로 학습할 글자를 고르세요.",
+    description: "교재 번호, 한자, 뜻, 음이나 일본어 읽기로 검색하고 JLPT·학년·획수별로 학습할 글자를 고르세요.",
     body: `<section class="study-directory" data-study-directory>
 <p class="directory-guide"><strong class="learning-action">한자를 누르면</strong> 그림으로 외우고, 풀이로 이해하고, 획순으로 써 볼 수 있어요.</p>
 <h1>한자 도감</h1>
 <form class="directory-controls" oninput="event.target.dataset.earlyEdit = ''" action="/kanji/" role="search" aria-label="한자 검색">
-  <label class="directory-query" for="directory-q">한자 검색<input type="search" id="directory-q" name="q" placeholder="교재에 기재된 한자 번호, 한자·뜻·음" autocomplete="off" enterkeyhint="search"></label>
+  <label class="directory-query" for="directory-q">한자 검색<input type="search" id="directory-q" name="q" placeholder="교재에 기재된 한자 번호, 한자·뜻·음·일본어 읽기" autocomplete="off" enterkeyhint="search"></label>
   <div class="directory-filters">${select("JLPT", "jlpt", options(levels))}${select("학년", "grade", options(grades))}${select("획수", "strokes", [["", "전체"], ...strokes.map(n => [String(n), n + "획"])])}${select("정렬", "sort", directorySortNames, defaultDirectorySort)}</div>
 </form>
-<div class="directory-summary"><span data-directory-count role="status" aria-live="polite">${rows.length.toLocaleString("ko-KR")}자</span><a href="/kanji/" data-directory-reset>전체 보기</a></div>
+<div class="directory-summary"><span data-directory-count role="status" aria-live="polite">${rows.length.toLocaleString("ko-KR")}자</span><a href="/kanji/" data-directory-reset>상용한자 전체 보기</a></div>
 <nav class="material-character-index directory-grid" data-directory-grid aria-label="한자 목록">${links.join("")}</nav>
 <p data-directory-message role="status" hidden></p>
 <button type="button" class="directory-more" data-directory-more hidden>더 보기</button><button type="button" data-directory-retry hidden>다시 시도</button>

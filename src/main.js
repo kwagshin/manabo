@@ -423,16 +423,18 @@ import { isHistoryReturn, trackHistoryScroll } from "./scroll-history.js";
       }
       function selectStory(id, scroll = true) {
         if (!STORIES.some((s) => s.id === id)) return;
-        const restoreLevelFocus = els.gradeStoryLevels.contains(document.activeElement) || els.jlptStoryLevels.contains(document.activeElement);
-        readingScroll.cancel();
-        els.storyView.style.removeProperty("overflow-anchor");
-        activeStoryId = id;
-        const url = new URL(location.href);
-        url.searchParams.set("story", id);
-        history.replaceState({ ...history.state, readingScroll: { story: id, y: 0 } }, "", url);
-        handledLocation = location.href;
-        renderStory();
-        if (restoreLevelFocus) els.storyView.querySelector('.story-level[aria-current="true"]')?.focus({ preventScroll: true });
+        if (activeStoryId !== id) {
+          const restoreLevelFocus = els.gradeStoryLevels.contains(document.activeElement) || els.jlptStoryLevels.contains(document.activeElement);
+          readingScroll.flush();
+          els.storyView.style.removeProperty("overflow-anchor");
+          activeStoryId = id;
+          const url = new URL(location.href);
+          url.searchParams.set("story", id);
+          history.pushState({ readingScroll: { story: id, y: 0 } }, "", url);
+          handledLocation = location.href;
+          renderStory();
+          if (restoreLevelFocus) els.storyView.querySelector('.story-level[aria-current="true"]')?.focus({ preventScroll: true });
+        }
         if (scroll)
           requestAnimationFrame(() =>
             document
@@ -718,7 +720,10 @@ import { isHistoryReturn, trackHistoryScroll } from "./scroll-history.js";
         resetGame();
         els.gameStart.focus();
       }
-      window.addEventListener("popstate", () => { bootstrap(); });
+      window.addEventListener("popstate", () => {
+        readingScroll.cancel();
+        bootstrap({ restoreReading: true });
+      });
       window.addEventListener("hashchange", (event) => { if (event.newURL === location.href) bootstrap(); });
       for (const link of [els.navGame, els.choiceLink, els.readingLink, ...document.querySelectorAll(".story-exit")]) {
         link.addEventListener("click", async event => {
@@ -800,10 +805,6 @@ import { isHistoryReturn, trackHistoryScroll } from "./scroll-history.js";
         imageViewer.overlay.addEventListener(type, (e) => e.preventDefault()),
       );
       document.addEventListener("keydown", (e) => {
-        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
-          e.preventDefault();
-          return;
-        }
         if (e.key === "Tab" && activeModal()) {
           const targets = modalFocusables();
           const index = targets.indexOf(document.activeElement);
@@ -854,10 +855,11 @@ import { isHistoryReturn, trackHistoryScroll } from "./scroll-history.js";
       updateScrollTopButton();
 
       let handledLocation = "";
-      async function bootstrap({ force = false } = {}) {
+      async function bootstrap({ force = false, restoreReading = false } = {}) {
         const requestedLocation = location.href;
         if (!force && handledLocation === requestedLocation) return;
-        if (handledLocation && handledLocation !== requestedLocation) pendingReading = null;
+        if (restoreReading) pendingReading = history.state?.readingScroll || { story: "", y: 0 };
+        else if (handledLocation && handledLocation !== requestedLocation) pendingReading = null;
         handledLocation = requestedLocation;
         const requestedKanji = new URLSearchParams(location.hash.slice(1)).get("kanji");
         if (characterDetailPath(requestedKanji)) {

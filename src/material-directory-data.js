@@ -1,4 +1,5 @@
 import { studyDetailHref } from "./study-path.js";
+import { bookNumberQuery, readingQuery } from "./reading-search.js";
 
 export const directoryPageSize = 96;
 export const directoryFields = ["q", "jlpt", "grade", "strokes", "sort"];
@@ -32,9 +33,9 @@ const sorts = new Map([
   ["sound", (a, b) => readingOrder(a, b) || strokeOrder(a, b) || memoryOrder(a, b)],
 ]);
 
-export function directoryRows(rows, mode = defaultDirectorySort) {
+export function directoryRows(rows, mode = defaultDirectorySort, includeReferences = false) {
   const sort = sorts.has(mode) ? mode : defaultDirectorySort;
-  const entries = sort === "ministry"
+  const entries = sort === "ministry" && !includeReferences
     ? rows.filter(row => Number.isFinite(numberOrInfinity(row["문부성"])))
     : rows.slice();
   return entries.sort(sorts.get(sort));
@@ -52,27 +53,31 @@ function matchesFilters(row, filters) {
     && (!filters.strokes || Number(row["획"]) === Number(filters.strokes));
 }
 
-export function filterDirectory(rows, filters, orders = new Map()) {
-  const query = (filters.q || "").trim().toLowerCase();
-  const bookQuery = query.normalize("NFKC").match(/^#?(\d+)(?:\s*번)?$/);
-  if (bookQuery) {
+export function filterDirectory(rows, filters, orders = new Map(), readings = {}) {
+  const query = (filters.q || "").trim().normalize("NFC").toLowerCase();
+  const number = bookNumberQuery(query);
+  if (number !== null) {
     // A printed number identifies one entry, including reference characters outside the ministry list.
-    const number = Number(bookQuery[1]);
     const row = rows.find(item => item.bookNumber === number);
     return row && matchesFilters(row, filters) ? [row] : [];
   }
   const sort = filters.sort || defaultDirectorySort;
-  if (!orders.has(sort)) orders.set(sort, directoryRows(rows, sort));
-  const strokeQuery = query.match(/^(\d+)\s*획$/);
-  const expand = sort === "memory" && query && !strokeQuery;
-  const compact = expand ? query.replace(/\s+/g, "") : "";
+  const orderKey = sort === "ministry" && query ? "ministry-with-reference" : sort;
+  if (!orders.has(orderKey)) orders.set(orderKey, directoryRows(rows, sort, !!query));
+  const strokeQuery = query.normalize("NFKC").match(/^(\d+)\s*획$/);
+  const kana = readingQuery(query);
+  const compact = query.replace(/\s+/g, "");
+  let exactGlyphs;
+  if (kana) exactGlyphs = new Set(readings[kana] || "");
+  else if (/^\p{Script=Han}{2,}$/u.test(compact)) exactGlyphs = new Set(compact);
+  const expand = sort === "memory" && query && !strokeQuery && !exactGlyphs;
   const matchedCharacters = new Set();
   const direct = [];
   const related = [];
 
   // In memory order a component can lead only to later entries in the learning sequence.
-  for (const row of orders.get(sort)) {
-    const matches = !query || (strokeQuery
+  for (const row of orders.get(orderKey)) {
+    const matches = exactGlyphs ? exactGlyphs.has(row["한자"]) : !query || (strokeQuery
       ? Number(row["획"]) === Number(strokeQuery[1])
       : matchesText(row, query, compact));
     if (!matches && !(expand && Array.from(row.components || "").some(ch => matchedCharacters.has(ch)))) continue;

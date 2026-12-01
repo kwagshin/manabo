@@ -17,19 +17,24 @@ for (const glyph of ["木", "難", "𠂢"]) {
   });
 }
 
-test("component links remain on the map and kanji cards show their original explanation", async ({ page }) => {
+test("pieces and comparison links remain navigable and cards show their original explanation", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   const entries = JSON.parse(await readFile(new URL("../../data/source/kanji.json", import.meta.url)));
   await page.goto("/learn/");
   await page.locator('[data-analytics-choice="denied"]').click();
-  for (const [part, glyph, components] of [
+  for (const [part, glyph, components, sideRelation] of [
     ["灬", "魚", ["⺈", "田", "灬"]],
-    ["黒", "黙", ["黒"]],
+    ["黒", "黙", ["里", "犬", "灬"], "comparison"],
     ["氵", "汁", ["十", "氵"]],
-    ["𠂉", "年", ["𠂉"]],
+    ["𠂉", "年", ["干"], "game"],
   ]) {
     await page.goto("/learn/game/#" + encodeURIComponent(part));
-    await page.locator(`#map .rel[data-k="${glyph}"]`).click();
+    const link = sideRelation ? `#piece-notes [data-relation="${sideRelation}"]` : "#map .rel";
+    await page.locator(link + `[data-k="${glyph}"]`).click();
+    if (sideRelation) {
+      await expect(page.locator(link + `[data-k="${part}"]`)).toBeVisible();
+      await expect(page.locator(`#map .part[data-k="${part}"]`)).toHaveCount(0);
+    }
     for (const component of components) {
       await expect(page.locator(`#map .part[data-k="${component}"]`)).toBeVisible();
     }
