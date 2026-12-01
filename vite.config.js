@@ -22,7 +22,7 @@ const materials = generateMaterials();
 
 function removedMaterials(req, res, next) {
   const path = new URL(req.url, "http://localhost").pathname;
-  if (!/^\/materials(?:\/|$)/.test(path)) return next();
+  if (!/^\/materials(?:\/|$)/.test(path) && !/^\/data\/(?:source(?:\/|$)|(?:kanji|media)\.json$)/.test(path)) return next();
   res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
   res.end("페이지를 찾을 수 없습니다.");
 }
@@ -71,7 +71,7 @@ export default defineConfig({
         const normalized = path.endsWith("/index.html") ? path.slice(0, -10) : path.endsWith("/") ? path : `${path}/`;
         if (!studyPaths.has(normalized)) return next();
         try {
-          if (normalized === "/learn/game/") execFileSync(process.execPath, [starpathBuilder, "--out", devGame], { stdio: "pipe" });
+          if (normalized === "/learn/game/") execFileSync(process.execPath, [starpathBuilder, "--web", "--out", devGame], { stdio: "pipe" });
           const html = execFileSync("python3", [starpathPreview, "--render-dev", normalized], {
             encoding: "utf8", maxBuffer: 4 * 1024 * 1024, env: { ...process.env, MANABO_STARPATH_DEV_GAME: devGame },
           });
@@ -81,14 +81,15 @@ export default defineConfig({
         } catch (error) { next(error); }
       });
       server.watcher.on("change", (path) => {
-        const catalogDataChanged = /\/public\/data\/(kanji|media)\.json$/.test(path) || path.endsWith("/data/textbook-kanji.md");
+        const catalogDataChanged = /\/data\/source\/(kanji|media|stories)\.json$/.test(path) || path.endsWith("/data/textbook-kanji.md");
         if (catalogDataChanged) writeKanjiListData();
         if (path === studyTemplatePath) writeStudyPages();
         if (path === studyTemplatePath || path.endsWith("/src/jlpt-words.html") || path.endsWith("/data/jlpt-words/counts.json") ||
             /\/src\/(materials\.html|(?:entry-art-zoom|material-directory-data|study-path|reading-groups|kanji-components|media|image-sources)\.js)$/.test(path) ||
             /\/scripts\/(material-directory|material-pages|character-pages|html)\.mjs$/.test(path) ||
             catalogDataChanged) generateMaterials();
-        if (/\/previews\/starpath\/(?:src\/template\.html|data\/(?:shapes|overrides)\.json|scripts\/build\.mjs|preview\.py)$/.test(path)) {
+        if (/\/previews\/starpath\/(?:data\/(?:overrides|shapes)\.json|scripts\/graph\.mjs)$/.test(path)) generateMaterials();
+        if (/\/previews\/starpath\/(?:src\/template\.html|data\/(?:shapes|overrides)\.json|scripts\/(?:graph|build)\.mjs|preview\.py)$/.test(path)) {
           server.ws.send({ type: "full-reload" });
         }
       });

@@ -1,8 +1,10 @@
-import { readFileSync } from "node:fs";
+import { mkdirSync, readFileSync, readdirSync, unlinkSync } from "node:fs";
 import { examplePattern, parseExamples, parseReadings } from "../src/reading-groups.js";
 import { characterDetailPath, studyDetailHref, studyDirectory } from "../src/study-path.js";
 import { mediaCandidates, strokeMediaEntry } from "../src/media.js";
-import { driveFileId } from "../src/image-sources.js";
+import { mediaSourceId } from "../src/image-sources.js";
+import { starGraph, searchRows } from "../previews/starpath/scripts/graph.mjs";
+import { writeGeneratedFile } from "./generated-file.mjs";
 import { escapeHtml as e } from "./html.mjs";
 
 export const comparisonPath = "kanji/compare/trees";
@@ -30,11 +32,11 @@ function art(row, media, compact) {
   const [card] = mediaCandidates(row, "image1", "card", media);
   const tcg = mediaCandidates(row, "image1", "detail", media);
   if (![card, tcg[0]].every(url => url?.startsWith("/media/image1/"))) throw Error("암기 그림 누락: " + row["한자"]);
-  if (compact) return `<img class="entry-art" data-media-fallbacks="${e(JSON.stringify(tcg.slice(1)))}" width="480" height="480" src="${e(card)}" alt="${e(row["한자"])}의 모양과 뜻을 연결한 암기 그림">`;
+  if (compact) return `<img class="entry-art" data-media-fallbacks="${e(JSON.stringify(tcg.filter(url => url !== card)))}" width="480" height="480" src="${e(card)}" alt="${e(row["한자"])}의 모양과 뜻을 연결한 암기 그림">`;
   const ml = mediaCandidates(row, "image2", "detail", media);
   const selected = ml.length ? ml : tcg;
   function srcset(kind, field) {
-    const entry = media?.items?.[kind]?.[driveFileId(row[field])];
+    const entry = media?.items?.[kind]?.[mediaSourceId(row[field])];
     const variants = [entry?.card, entry?.detail];
     const path = new RegExp(`^/media/${kind}/[a-f0-9]{64}\\.webp$`);
     if (variants.some(item => !path.test(item?.url ?? "") || !Number.isSafeInteger(item.width) || item.width < 1)) return "";
@@ -44,9 +46,10 @@ function art(row, media, compact) {
   const mlSrcset = srcset("image2", "이미지 2");
   const tcgSrcset = srcset("image1", "이미지 1");
   const selectedSrcset = ml.length ? mlSrcset : tcgSrcset;
-  const img = `<img class="entry-art" data-media-fallbacks="${e(JSON.stringify(selected.slice(1)))}" width="960" height="960" src="${e(selected[0])}"${selectedSrcset ? ` srcset="${e(selectedSrcset)}" sizes="(max-width: 640px) calc((100vw - 96px) / 2), 255px"` : ""} alt="${e(row["한자"])}의 모양과 뜻을 연결한 암기 그림">`;
+  const img = `<img class="entry-art" data-art-candidates="${e(JSON.stringify(selected))}" width="960" height="960" src="${e(selected[0])}"${selectedSrcset ? ` srcset="${e(selectedSrcset)}" sizes="(max-width: 640px) calc((100vw - 96px) / 2), 255px"` : ""} alt="${e(row["한자"])}의 모양과 뜻을 연결한 암기 그림">`;
   const toggle = ml.length ? `<button class="entry-art-switch" type="button" role="switch" aria-label="애니 그림 보기" aria-checked="false" data-ml="${e(JSON.stringify(ml))}" data-tcg="${e(JSON.stringify(tcg))}" data-ml-srcset="${e(mlSrcset)}" data-tcg-srcset="${e(tcgSrcset)}"><span class="entry-art-label-a">심플</span><span class="entry-art-switch-track" aria-hidden="true"><span></span></span><span class="entry-art-label-b">애니</span></button>` : "";
-  return `<a class="entry-zoom" data-entry-zoom href="${e(selected[0])}" aria-label="${e(row["한자"])} 암기 이미지 크게 보기">${img}</a><figcaption class="entry-art-caption">${toggle}</figcaption>`;
+  const recovery = `<div class="entry-art-error" data-art-error hidden><p role="status"></p><button type="button" data-art-retry>다시 시도</button>${toggle ? '<button type="button" data-art-other>TCG로 보기</button>' : ''}</div>`;
+  return `<a class="entry-zoom" data-entry-zoom href="${e(selected[0])}" aria-label="${e(row["한자"])} 암기 이미지 크게 보기">${img}</a>${recovery}<figcaption class="entry-art-caption">${toggle}</figcaption>`;
 }
 
 function linkedText(text, known, current = "") {
@@ -77,7 +80,7 @@ function words(row, block, linkText) {
 function relatedGame(ch) {
   return `<section class="entry-section entry-related"><h2>관련 한자</h2>
     <a class="entry-starpath-link" href="/learn/game/#${encodeURIComponent(ch)}" target="_blank" rel="noopener noreferrer"><span><span lang="ja">${e(ch)}</span>의 한자 별길 펼쳐보기</span> <span aria-hidden="true">↗</span><span class="entry-new-window"> (새 창)</span></a>
-    <p><span lang="ja">${e(ch)}</span>에서 시작해 같은 부수로 이어진 한자들을 하나씩 따라가 보세요. 한 글자를 알면 다음 글자가 보여요.</p>
+    <p><span lang="ja">${e(ch)}</span>에서 시작해 이 한자를 이루는 조각과 그 조각이 들어간 다른 한자를 따라가 보세요.</p>
     <p class="entry-starpath-guide">홈페이지 상단, [한자 학습] - [한자 별길]로 바로 찾아갈 수 있어요.</p></section>`;
 }
 
@@ -131,6 +134,17 @@ export function characterPages(kanji, media, index) {
   const bookNumbers = new Map(index.rows.map(row => [row["한자"], row.bookNumber]));
   const known = new Map(kanji.map(row => [row["한자"], row]));
   if (known.size !== kanji.length) throw Error("도감 원본에 한자가 중복되어 있습니다.");
+  const nodes = starGraph(kanji, media);
+  const extraDir = new URL("starpath/", data);
+  mkdirSync(extraDir, { recursive: true });
+  const stale = new Set(readdirSync(extraDir).filter(name => /^[0-9a-f]+\.json$/.test(name)));
+  for (const node of nodes.values()) if (node.ext) {
+    const name = node.k.codePointAt(0).toString(16) + ".json";
+    writeGeneratedFile(new URL(name, extraDir), JSON.stringify(node));
+    stale.delete(name);
+  }
+  for (const name of stale) unlinkSync(new URL(name, extraDir));
+  writeGeneratedFile(new URL("search.json", extraDir), JSON.stringify(searchRows(nodes)));
   const remaining = new Set(known.keys());
   const pages = [];
   for (const id of new Set(index.rows.map(row => row.detailBlock))) {
@@ -138,7 +152,12 @@ export function characterPages(kanji, media, index) {
     for (const row of block.rows) {
       const ch = row["한자"];
       if (!remaining.delete(ch)) throw Error("상세 데이터에 없거나 중복된 원본 한자: " + ch);
-      pages.push(characterEntry(row, media, block, known, bookNumbers.get(ch)));
+      const page = characterEntry(known.get(ch), media, block, known, bookNumbers.get(ch));
+      // Carry just this character's neighborhood on its existing static page.
+      // Escape '<' even inside JSON to keep spreadsheet text inert in HTML.
+      const neighborhood = JSON.stringify(nodes.get(ch)).replaceAll("<", "\\u003c");
+      page.body += `<script type="application/json" id="star-neighborhood">${neighborhood}</script>`;
+      pages.push(page);
     }
   }
   if (remaining.size) throw Error("상세 데이터 누락: " + [...remaining].join(" "));

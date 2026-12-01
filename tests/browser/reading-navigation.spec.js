@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { readFile } from "node:fs/promises";
-const stories = JSON.parse(await readFile(new URL("../../public/data/stories.json", import.meta.url), "utf8"));
+const stories = JSON.parse(await readFile(new URL("../../data/source/stories.json", import.meta.url), "utf8"));
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("manabo-analytics-consent-v1", JSON.stringify({ choice: "denied", at: Date.now() })));

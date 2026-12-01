@@ -12,7 +12,7 @@ from urllib.parse import urlsplit
 
 HERE = Path(__file__).resolve().parent
 SITE = HERE.parents[1] / "dist"
-GAME = HERE / "dist/starpath.html"
+GAME = HERE / "dist/web.html"
 COVER = "/images/quiz-preview-starpath.webp"
 DARK_COVER = "/images/quiz-preview-starpath-dark.webp"
 GAME_TITLE = "한자 별길"

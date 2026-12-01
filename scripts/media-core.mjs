@@ -3,7 +3,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import sharp from "sharp";
 import { XMLParser, XMLValidator } from "fast-xml-parser";
-import { driveFileId, strokeSources } from "../src/image-sources.js";
+import { mediaSourceId, strokeSources } from "../src/image-sources.js";
 
 sharp.concurrency(1);
 sharp.cache(false);
@@ -18,7 +18,7 @@ export function collectSources(rows, enabledKinds = Object.keys(KINDS)) {
     if (!enabledKinds.includes(kind)) continue;
     const urls = kind === "stroke" ? strokeSources(row) : fields.map(field => row[field]?.trim()).filter(Boolean);
     for (const url of urls) {
-      const id = driveFileId(url);
+      const id = mediaSourceId(url);
       if (!id) throw new Error(`${row["한자"]} ${kind}: 자동 동기화에는 Drive 파일 URL이 필요합니다.`);
       sources.set(`${kind}:${id}`, { kind, id });
     }

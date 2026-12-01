@@ -1,10 +1,10 @@
 import { test, expect } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import sharp from "sharp";
-import { driveFileId } from "../../src/image-sources.js";
+import { mediaSourceId } from "../../src/image-sources.js";
 
-const rows = JSON.parse(await readFile(new URL("../../public/data/kanji.json", import.meta.url)));
-const media = JSON.parse(await readFile(new URL("../../public/data/media.json", import.meta.url)));
+const rows = JSON.parse(await readFile(new URL("../../data/source/kanji.json", import.meta.url)));
+const media = JSON.parse(await readFile(new URL("../../data/source/media.json", import.meta.url)));
 const pool = ["木", "林", "森", "機"].map(glyph => rows.find(row => row.한자 === glyph));
 const lookupPattern = "**/data/quiz-image/*.json";
 const googleImage = /^https:\/\/(?:drive\.google\.com|lh3\.googleusercontent\.com)\//;
@@ -15,12 +15,10 @@ const imageStub = {
 
 function sources(glyph) {
   const row = pool.find(row => row.한자 === glyph);
-  const id = driveFileId(row["이미지 1"]);
+  const id = mediaSourceId(row["이미지 1"]);
   return {
     lookup: `/data/quiz-image/${glyph.codePointAt(0).toString(16)}.json`,
     detail: media.items.image1[id].detail.url,
-    thumbnail: `https://drive.google.com/thumbnail?id=${id}&sz=w1200`,
-    backup: `https://lh3.googleusercontent.com/d/${id}=w1200`,
   };
 }
 
@@ -32,7 +30,7 @@ async function watchQuiz(page) {
     if (url.pathname.startsWith("/data/quiz-image/")) requests.lookups.push(url.pathname);
     if (url.pathname.startsWith("/media/image1/") || googleImage.test(url.href)) requests.images.push(url.href);
   });
-  await page.route("**/data/kanji.json", route => route.fulfill({ json: pool }));
+  await page.route("**/data/study-kanji.json", route => route.fulfill({ json: pool }));
   // A clean checkout contains the lookup data but excludes generated image binaries.
   await page.route("**/media/image1/**", route => route.fulfill(imageStub));
   return requests;
@@ -74,7 +72,7 @@ test.beforeEach(async ({ page }) => {
 
 test("the quiz hub and reader show their content without any picture address lookup", async ({ page }) => {
   const requests = await watchQuiz(page);
-  await page.unroute("**/data/kanji.json");
+  await page.unroute("**/data/study-kanji.json");
   await page.goto("/learn/");
   await expect(page.locator("#choose-reading")).toBeVisible();
   await page.locator("#choose-reading").click();
@@ -219,13 +217,13 @@ for (const [kind, response] of [
   ["unexpected address", reply("/media/stroke/not-an-image.svg")],
   ["timed out", null],
 ]) {
-  test(`a lookup that is ${kind} falls back and retries the same glyph on reopening`, async ({ page }) => {
+  test(`a lookup that is ${kind} shows a recoverable error and retries the same glyph on reopening`, async ({ page }) => {
     const requests = await watchQuiz(page);
     await page.route(googleImage, route => route.fulfill(imageStub));
     if (!response) await page.clock.install();
     const glyph = await startQuiz(page);
     await gradeQuestion(page);
-    const { lookup, detail, thumbnail } = sources(glyph);
+    const { lookup, detail } = sources(glyph);
     let count = 0;
     await page.route(lookupPattern, route => {
       if (++count > 1) return route.fulfill(reply(detail));
@@ -234,38 +232,37 @@ for (const [kind, response] of [
     await openPicture(page, glyph);
     await expect.poll(() => count).toBe(1);
     if (!response) await page.clock.fastForward(60_000);
-    await expectDecoded(page, thumbnail);
+    await expect(page.locator("#gameArtStatus")).toContainText("불러오지 못했어요");
     await page.getByRole("button", { name: "그림 접기" }).click();
     await openPicture(page, glyph);
     await expectDecoded(page, detail);
     expect(requests.lookups).toEqual([lookup, lookup]);
     expect(requests.catalogs).toEqual([]);
-    expect(requests.images).toEqual([thumbnail, new URL(detail, page.url()).href]);
+    expect(requests.images).toEqual([new URL(detail, page.url()).href]);
   });
 }
 
-test("a glyph without an optimized address can display its backup Drive image", async ({ page }) => {
+test("a glyph without a display image never requests an original", async ({ page }) => {
   const requests = await watchQuiz(page);
   const glyph = await startQuiz(page);
   await gradeQuestion(page);
-  const { lookup, thumbnail, backup } = sources(glyph);
+  const { lookup } = sources(glyph);
   await page.route(lookupPattern, route => route.fulfill(reply(null)));
-  await page.route(googleImage, route => route.fulfill(route.request().url() === thumbnail ? { status: 404, body: "" } : imageStub));
   await openPicture(page, glyph);
-  await expectDecoded(page, backup);
-  expect(requests).toEqual({ catalogs: [], lookups: [lookup], images: [thumbnail, backup] });
+  await expect(page.locator("#gameArtStatus")).toContainText("불러오지 못했어요");
+  expect(requests).toEqual({ catalogs: [], lookups: [lookup], images: [] });
 });
 
-test("a missing WebP tries both Drive sources and keeps grading usable when none load", async ({ page }) => {
+test("a missing WebP keeps grading usable without exposing Drive originals", async ({ page }) => {
   const requests = await watchQuiz(page);
   const glyph = await startQuiz(page);
   await gradeQuestion(page);
-  const { lookup, detail, thumbnail, backup } = sources(glyph);
+  const { lookup, detail } = sources(glyph);
   const fail = route => route.fulfill({ status: 404, body: "" });
   await page.route("**/media/image1/**", fail);
   await page.route(googleImage, fail);
   await openPicture(page, glyph);
-  await expect.poll(() => requests.images).toEqual([new URL(detail, page.url()).href, thumbnail, backup]);
+  await expect.poll(() => requests.images).toEqual([new URL(detail, page.url()).href]);
   await expect(page.locator("#gameArtStatus")).toContainText("불러오지 못했어요");
   await expect(page.locator("#gameArt img")).toBeHidden();
   await expect(page.locator("#gameGlyph")).toHaveText(glyph);

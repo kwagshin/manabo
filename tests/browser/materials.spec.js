@@ -1,13 +1,13 @@
 import { test, expect } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 
-const stories = JSON.parse(await readFile(new URL("../../public/data/stories.json", import.meta.url), "utf8"));
+const stories = JSON.parse(await readFile(new URL("../../data/source/stories.json", import.meta.url), "utf8"));
 
 test.describe("static character pages", () => {
   test.use({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
 
   test("character mnemonics keep the line breaks from the catalog", async ({ page }) => {
-    const rows = JSON.parse(await readFile(new URL("../../public/data/kanji.json", import.meta.url), "utf8"));
+    const rows = JSON.parse(await readFile(new URL("../../data/source/kanji.json", import.meta.url), "utf8"));
     for (const ch of ["見", "昆", "木"]) {
       await page.goto("/kanji/" + ch + "/");
       const source = rows.find(row => row["한자"] === ch)["풀이"];

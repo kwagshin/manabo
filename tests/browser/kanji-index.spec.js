@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 
-const rows = JSON.parse(await readFile(new URL("../../public/data/kanji.json", import.meta.url)));
+const rows = JSON.parse(await readFile(new URL("../../data/source/kanji.json", import.meta.url)));
 const ministryRows = rows.filter(row => Number(row.문부성) > 0);
 const referenceRows = rows.filter(row => row.학년 === "참고");
 const totalLabel = items => items.length.toLocaleString("ko-KR") + "자";

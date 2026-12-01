@@ -108,3 +108,8 @@
 }
 
 [data-theme="dark"] .entry-static-stroke { filter: grayscale(1) invert(1) contrast(.84); }
+.entry-pair [hidden], .entry-zoom-dialog [hidden] { display: none; }
+.entry-art-error { align-self: stretch; width: 100%; display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 6px; text-align: center; }
+.entry-art-error p { width: 100%; margin: 0 0 4px; font-size: .875rem; }
+.entry-art-error button { min-height: 40px; padding: 4px 8px; border: 1px solid var(--line-dark); border-radius: var(--control-radius); background: var(--paper); color: var(--ink); font: inherit; cursor: pointer; }
+.entry-zoom-dialog p:empty { display: none; }

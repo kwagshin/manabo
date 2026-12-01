@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { basename, resolve } from "node:path";
-import { driveFileId, strokeSources } from "../src/image-sources.js";
+import { mediaSourceId } from "../src/image-sources.js";
 import { isQuizImageUrl, quizImagePath } from "../src/quiz-image.js";
 import { createRubyResolver } from "../src/example-ruby.js";
 import { mnemonicComponents } from "../src/kanji-components.js";
@@ -9,6 +9,7 @@ import { examplePattern, parseExamples } from "../src/reading-groups.js";
 import { writeGeneratedFile } from "./generated-file.mjs";
 
 const fields = ["암기순", "문부성", "한자", "훈, 음", "훈", "음", "학년", "등급", "획"];
+const pickFields = (row, names) => Object.fromEntries(names.map(field => [field, row[field]]));
 const numeric = (value) => {
   const raw = String(value ?? "").trim();
   const number = Number(raw);
@@ -41,22 +42,23 @@ function writeQuizImageLinks(directory, rows, media) {
     const path = quizImagePath(row["한자"]);
     if (!path) continue;
     const name = basename(path);
-    const url = media.items.image1?.[driveFileId(row["이미지 1"])]?.detail?.url;
+    const url = media.items.image1?.[mediaSourceId(row["이미지 1"])]?.detail?.url;
     writeGeneratedFile(resolve(dir, name), JSON.stringify(isQuizImageUrl(url) ? url : null));
     oldFiles.delete(name);
   }
   for (const name of oldFiles) rmSync(resolve(dir, name), { force: true });
 }
 
-export function writeKanjiListData(directory = resolve("public/data")) {
-  const kanjiBytes = readFileSync(resolve(directory, "kanji.json"));
-  const mediaBytes = readFileSync(resolve(directory, "media.json"));
+export function writeKanjiListData(directory = resolve("public/data"), source = directory === resolve("public/data") ? resolve("data/source") : directory) {
+  if (source !== directory) writeGeneratedFile(resolve(directory, "stories.json"), readFileSync(resolve(source, "stories.json"), "utf8"));
+  const kanjiBytes = readFileSync(resolve(source, "kanji.json"));
+  const mediaBytes = readFileSync(resolve(source, "media.json"));
   const rows = JSON.parse(kanjiBytes);
   const media = JSON.parse(mediaBytes);
   const bookNumbers = readBookNumbers();
   writeQuizImageLinks(directory, rows, media);
   const blockSize = 16;
-  const version = createHash("sha256").update(`kanji-detail-v1:${blockSize}\0`)
+  const version = createHash("sha256").update(`kanji-detail-fields-v2:${blockSize}\0`)
     .update(kanjiBytes).update(mediaBytes).digest("hex");
   const related = new Map();
   for (const row of rows.slice().sort((a, b) => numeric(a["획"]) - numeric(b["획"]) || numeric(a["암기순"]) - numeric(b["암기순"]))) {
@@ -70,17 +72,9 @@ export function writeKanjiListData(directory = resolve("public/data")) {
   mkdirSync(dir, { recursive: true });
   for (let offset = 0; offset < rows.length; offset += blockSize) {
     const blockRows = rows.slice(offset, offset + blockSize);
-    const items = { image1: {}, image2: {}, stroke: {} };
     const ruby = {};
     const components = {};
     for (const row of blockRows) {
-      const sources = { image1: [row["이미지 1"]], image2: [row["이미지 2"]], stroke: strokeSources(row) };
-      for (const [kind, links] of Object.entries(sources)) {
-        for (const link of links) {
-          const id = driveFileId(link);
-          if (media.items[kind]?.[id]) items[kind][id] = media.items[kind][id];
-        }
-      }
       for (const component of mnemonicComponents(row["풀이"])) components[component] = related.get(component);
       for (const group of parseExamples(row["예시단어"])) {
         for (const line of group.items) {
@@ -90,13 +84,21 @@ export function writeKanjiListData(directory = resolve("public/data")) {
       }
     }
     writeFileSync(resolve(dir, `${offset / blockSize}.json`),
-      JSON.stringify({ version, rows: blockRows, media: { schema: 1, items }, ruby, related: components }));
+      JSON.stringify({ version, rows: blockRows.map(row => pickFields(row, [...fields, "풀이", "발음", "예시단어"])), ruby, related: components }));
   }
+  // Old versions contain source URLs. Keep only the version referenced by the new index.
+  const detailsRoot = resolve(directory, "kanji-detail");
   const list = rows.map((row, i) => ({
     ...Object.fromEntries(fields.map(field => [field, row[field]])),
     bookNumber: bookNumbers.get(row["한자"]),
     components: mnemonicComponents(row["풀이"]).filter(ch => ch !== row["한자"]).join(""),
     detailBlock: Math.floor(i / blockSize),
   }));
-  writeFileSync(resolve(directory, "kanji-index.json"), JSON.stringify({ schema: 1, version, rows: list }));
+  writeGeneratedFile(resolve(directory, "study-kanji.json"),
+    JSON.stringify(rows.map(row => pickFields(row, ["한자", "훈, 음", "등급", "학년"]))));
+  writeGeneratedFile(resolve(directory, "kanji-index.json"), JSON.stringify({ schema: 1, version, rows: list }));
+  for (const old of readdirSync(detailsRoot, { withFileTypes: true })) {
+    if (old.isDirectory() && /^[a-f0-9]{64}$/.test(old.name) && old.name !== version)
+      rmSync(resolve(detailsRoot, old.name), { recursive: true });
+  }
 }

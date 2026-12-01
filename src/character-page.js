@@ -12,7 +12,6 @@ function updateStrokeImages() {
 }
 for (const img of document.querySelectorAll("img[data-media-fallbacks]")) {
   let fallbacks = JSON.parse(img.dataset.mediaFallbacks);
-  img.addEventListener("art-change", event => { fallbacks = event.detail; });
   function useFallback() {
     if (!img.complete || img.naturalWidth || !fallbacks.length) return;
     const next = fallbacks.shift();
@@ -22,8 +21,6 @@ for (const img of document.querySelectorAll("img[data-media-fallbacks]")) {
       picture.querySelector("source").remove();
       img.classList.add("entry-static-stroke");
     }
-    const zoom = img.closest("[data-entry-zoom]");
-    if (zoom) zoom.href = next;
     img.removeAttribute("srcset");
     img.src = next;
   }
@@ -42,7 +39,7 @@ for (const toggle of document.querySelectorAll(".entry-art-switch")) {
   const figure = toggle.closest("figure");
   const img = figure.querySelector(".entry-art");
 
-  function fitLineArt() {
+  function fitLineArt(img) {
     if (toggle.getAttribute("aria-checked") === "true" || !img.naturalWidth) return;
     // Keep every part of the drawing visible while using its white margin to
     // enlarge it. Some drawings have much less margin than others.
@@ -65,23 +62,12 @@ for (const toggle of document.querySelectorAll(".entry-art-switch")) {
       const scale = radius ? Math.max(1, Math.min(1.3, (size / 2 - 2) / radius)) : 1;
       img.style.setProperty("--entry-line-scale", String(scale));
     } catch {
-      // Cross-origin fallback images may not be readable by canvas.
+      // Keep the complete drawing visible if pixel sampling is unavailable.
       img.style.setProperty("--entry-line-scale", "1");
     }
   }
-  img.addEventListener("load", fitLineArt);
-  if (img.complete) fitLineArt();
-
-  toggle.addEventListener("click", () => {
-    const checked = toggle.getAttribute("aria-checked") !== "true";
-    const kind = checked ? "tcg" : "ml";
-    const [url, ...fallbacks] = JSON.parse(toggle.dataset[kind]);
-    img.dispatchEvent(new CustomEvent("art-change", { detail: fallbacks }));
-    figure.querySelector("[data-entry-zoom]").href = url;
-    const srcset = toggle.dataset[`${kind}Srcset`];
-    if (srcset) img.srcset = srcset;
-    else img.removeAttribute("srcset");
-    img.src = url;
-    toggle.setAttribute("aria-checked", String(checked));
-  });
+  figure.addEventListener("load", event => {
+    if (event.target.matches(".entry-art")) fitLineArt(event.target);
+  }, true);
+  if (img.complete) fitLineArt(img);
 }

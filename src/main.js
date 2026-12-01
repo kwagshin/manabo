@@ -1,3 +1,4 @@
+import { getStudyIndex } from "./study-index.js";
 import { populateQuizLevels } from "./quiz-levels.js";
 import { studySeo } from "./seo.js";
 import { quizImageCandidates } from "./quiz-image.js";
@@ -102,7 +103,7 @@ import { isHistoryReturn, trackHistoryScroll } from "./scroll-history.js";
       function ensureKanji() {
         if (kanjiReady) return Promise.resolve();
         if (!kanjiRequest) kanjiRequest = (async () => {
-          DATA = await fetchSavedRows("kanji");
+          DATA = await fetchSavedRows("study-kanji");
           kanjiMap = new Map(DATA.map(row => [text(row["한자"]), row]));
           populateFilters();
           kanjiReady = true;
@@ -278,8 +279,14 @@ import { isHistoryReturn, trackHistoryScroll } from "./scroll-history.js";
         popover.glyph.textContent = ch;
         popover.meaning.textContent = text(d["훈, 음"]);
         fillPopoverMeta(popover.meta, [text(d["학년"]), text(d["등급"])]);
-        popover.note.textContent = text(d["풀이"]);
-        popover.note.hidden = !text(d["풀이"]);
+        popover.note.textContent = "";
+        popover.note.hidden = true;
+        getStudyIndex().then(index => index.detail(ch)).then(row => {
+          if (popoverAnchor !== anchor || popoverKanji !== ch || !row?.["풀이"]) return;
+          popover.note.textContent = text(row["풀이"]);
+          popover.note.hidden = false;
+          positionKanjiPopover(anchor);
+        }).catch(() => { /* The meaning and detail link are already visible. */ });
         popover.root.hidden = false;
         anchor.setAttribute("aria-expanded", "true");
         syncModalState();

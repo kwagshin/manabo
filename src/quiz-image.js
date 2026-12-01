@@ -1,5 +1,3 @@
-import { imageCandidates } from "./image-sources.js";
-
 const lookups = new Map();
 
 export function quizImagePath(glyph) {
@@ -28,9 +26,8 @@ async function fetchQuizImageUrl(path) {
 }
 
 export async function quizImageCandidates(row) {
-  const fallbacks = imageCandidates(row["이미지 1"]);
   const path = quizImagePath(row["한자"]);
-  if (!path) return fallbacks;
+  if (!path) return [];
   if (!lookups.has(path)) {
     lookups.set(path, fetchQuizImageUrl(path).then(url => {
       if (!url) lookups.delete(path);
@@ -38,5 +35,5 @@ export async function quizImageCandidates(row) {
     }));
   }
   const url = await lookups.get(path);
-  return url ? [url, ...fallbacks.filter(fallback => fallback !== url)] : fallbacks;
+  return url ? [url] : [];
 }

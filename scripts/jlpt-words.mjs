@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 import { createRubyResolver } from "../src/example-ruby.js";
 import { mnemonicComponents } from "../src/kanji-components.js";
-import { driveFileId } from "../src/image-sources.js";
+import { mediaSourceId } from "../src/image-sources.js";
 import { examplePattern, parseReadings } from "../src/reading-groups.js";
 import { levels, normalizeKana } from "../src/jlpt-quiz.js";
 import { writeGeneratedFile } from "./generated-file.mjs";
@@ -109,7 +109,7 @@ async function addVisualNeighbors(dictionary, catalog, media, publicDir) {
   for (const row of catalog) {
     const k = row["한자"], level = dictionary.glyphs[k]?.level;
     if (!level) continue;
-    const url = media.items.stroke[driveFileId(row["움직이는 획순"])]?.detail?.url;
+    const url = media.items.stroke[mediaSourceId(row["움직이는 획순"])]?.detail?.url;
     if (!/^\/media\/stroke\/[\da-f]{64}\.svg$/.test(url ?? "")) continue;
     const svg = readFileSync(join(publicDir, url), "utf8");
     const still = svg.match(/<path\b[^>]*\bclass="still"[^>]*\/>/)?.[0];
@@ -149,10 +149,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (!rows.length || rows.some(r => !r["한자"] || !Number.isInteger(r._row) || !Object.hasOwn(r, "예시 단어"))
       || new Set(rows.map(r => r["한자"])).size !== rows.length) throw Error("도감 DB 행과 원본 행 번호를 확인하세요.");
   const { eligible, spellings } = convertWords(rows, item => console.warn(JSON.stringify(item)));
-  const catalog = read(new URL("public/data/kanji.json", root));
+  const catalog = read(new URL("data/source/kanji.json", root));
   const dictionary = spellingData(rows, spellings, catalog,
     read(new URL("previews/starpath/data/overrides.json", root)), read(new URL("previews/starpath/data/shapes.json", root)).shapes);
-  await addVisualNeighbors(dictionary, catalog, read(new URL("public/data/media.json", root)), fileURLToPath(new URL("public/", root)));
+  await addVisualNeighbors(dictionary, catalog, read(new URL("data/source/media.json", root)), fileURLToPath(new URL("public/", root)));
   const directory = fileURLToPath(new URL("public/data/jlpt-words/", root));
   const counts = Object.fromEntries(levels.map(level => [level, eligible[level].length]));
   if (levels.some(level => !counts[level])) throw Error("한 개 이상의 급수에 단어가 없습니다.");

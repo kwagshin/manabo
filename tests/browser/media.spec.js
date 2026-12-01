@@ -1,14 +1,14 @@
 import { test, expect } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import sharp from "sharp";
-import { driveFileId } from "../../src/image-sources.js";
+import { mediaSourceId } from "../../src/image-sources.js";
 
-const rows = JSON.parse(await readFile(new URL("../../public/data/kanji.json", import.meta.url)));
-const media = JSON.parse(await readFile(new URL("../../public/data/media.json", import.meta.url)));
+const rows = JSON.parse(await readFile(new URL("../../data/source/kanji.json", import.meta.url)));
+const media = JSON.parse(await readFile(new URL("../../data/source/media.json", import.meta.url)));
 const row = rows.find(row => row.한자 === "車");
-const artPath = media.items.image2[driveFileId(row["이미지 2"])].detail.url;
-const cardPath = media.items.image2[driveFileId(row["이미지 2"])].card.url;
-const strokePath = media.items.stroke[driveFileId(row["움직이는 획순"])].detail.url;
+const artPath = media.items.image2[mediaSourceId(row["이미지 2"])].detail.url;
+const cardPath = media.items.image2[mediaSourceId(row["이미지 2"])].card.url;
+const strokePath = media.items.stroke[mediaSourceId(row["움직이는 획순"])].detail.url;
 const svg = await readFile(new URL("../fixtures/strokes/車.svg", import.meta.url));
 const art = await sharp({ create: { width: 480, height: 480, channels: 3, background: "white" } }).webp().toBuffer();
 

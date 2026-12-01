@@ -6,7 +6,7 @@ import { join } from "node:path";
 import test from "node:test";
 import { mapSheetColumns, prepareKanji, prepareStories, protectStoryIds, replaceDataFiles } from "./sync-sheets.mjs";
 
-const kanjiFile = new URL("../public/data/kanji.json", import.meta.url);
+const kanjiFile = new URL("../data/source/kanji.json", import.meta.url);
 const rows = JSON.parse(await readFile(kanjiFile, "utf8"));
 // Written independently of the implementation to pin the live sheet headers.
 const sheetNames = {
@@ -15,7 +15,7 @@ const sheetNames = {
 };
 const toSheetRows = (items) => items.map((row) =>
   Object.fromEntries(Object.entries(row).map(([key, value]) => [sheetNames[key] ?? key, value])));
-const stories = JSON.parse(await readFile(new URL("../public/data/stories.json", import.meta.url), "utf8"));
+const stories = JSON.parse(await readFile(new URL("../data/source/stories.json", import.meta.url), "utf8"));
 
 test("published catalog and reference entries remain valid; private fields are excluded", () => {
   const input = rows.map((row) => ({ ...row, internalNote: "private" }));
@@ -65,9 +65,12 @@ async function fixture(t, incoming, options = {}) {
   const root = await mkdtemp(join(tmpdir(), "manabo-sync-test-"));
   t.after(() => rm(root, { recursive: true, force: true }));
   const script = join(root, "scripts/sync-sheets.mjs");
-  const data = join(root, "public/data");
+  const data = join(root, "data/source");
   await mkdir(join(root, "scripts"), { recursive: true });
   await mkdir(data, { recursive: true });
+  await mkdir(join(root, "src"), { recursive: true });
+  await copyFile(new URL("../src/image-sources.js", import.meta.url), join(root, "src/image-sources.js"));
+  await copyFile(new URL("./media-reference.mjs", import.meta.url), join(root, "scripts/media-reference.mjs"));
   await copyFile(new URL("./sync-sheets.mjs", import.meta.url), script);
   await copyFile(new URL("./sheets-source.mjs", import.meta.url), join(root, "scripts/sheets-source.mjs"));
   if (options.kanjiBefore !== null) await writeFile(join(data, "kanji.json"), options.kanjiBefore ?? await readFile(kanjiFile));

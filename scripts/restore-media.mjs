@@ -25,7 +25,7 @@ export async function restoreAsset(directory, url, { origin = "https://kanjimana
 // Generated binaries stay out of Git. A clean code build restores the exact,
 // hash-verified files referenced by the committed catalog from the last release.
 export async function restoreMedia({ directory = resolve("public"), origin = "https://kanjimanabo.com", request = fetch } = {}) {
-  const catalog = JSON.parse(await readFile(resolve(directory, "data/media.json"), "utf8"));
+  const catalog = JSON.parse(await readFile(new URL("../data/source/media.json", import.meta.url), "utf8"));
   const urls = [...new Set(Object.values(catalog.items).flatMap(group => Object.values(group).flatMap(entry => [entry.card.url, entry.detail.url])))];
   let restored = 0;
   await mapLimit(urls, 6, async url => {

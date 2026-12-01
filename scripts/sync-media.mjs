@@ -1,6 +1,7 @@
 import { readFile, writeFile, rename, mkdir } from "node:fs/promises";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { sourceKey } from "./media-reference.mjs";
 import { driveClient } from "./drive-media.mjs";
 import { restoreAsset } from "./restore-media.mjs";
 import { collectSources, emptyCatalog, hash, mapLimit, optimize, RECIPE, saveVariants, verifiedAsset } from "./media-core.mjs";
@@ -53,14 +54,15 @@ export async function syncMedia({ rows, previous = emptyCatalog(), directory, me
 
 async function main() {
   const args = process.argv.slice(2);
-  if (args.some(arg => !arg.startsWith("--local=") && arg !== "--skip-image2-recovery") ||
-      args.filter(arg => arg.startsWith("--local=")).length > 1 || new Set(args).size !== args.length) {
-    throw new Error("옵션: --local=원본-manifest.json, --skip-image2-recovery");
+  const checkAccess = args.length === 1 && args[0] === "--check-access";
+  if (!checkAccess && (args.some(arg => !arg.startsWith("--local=") && arg !== "--skip-image2-recovery") ||
+      args.filter(arg => arg.startsWith("--local=")).length > 1 || new Set(args).size !== args.length)) {
+    throw new Error("옵션: --check-access 또는 --local=원본-manifest.json, --skip-image2-recovery");
   }
   const directory = resolve("public");
-  const path = resolve(directory, "data/media.json");
-  const rows = JSON.parse(await readFile(resolve(directory, "data/kanji.json"), "utf8"));
-  const { enabledKinds, sourceFolderIds = [] } = JSON.parse(await readFile(new URL("./media-config.json", import.meta.url), "utf8"));
+  const path = resolve("data/source/media.json");
+  const rows = JSON.parse(await readFile(resolve("data/source/kanji.json"), "utf8"));
+  const { enabledKinds } = JSON.parse(await readFile(new URL("./media-config.json", import.meta.url), "utf8"));
   let previous = emptyCatalog();
   try { previous = JSON.parse(await readFile(path, "utf8")); } catch (error) { if (error.code !== "ENOENT") throw error; }
   const local = args.find(arg => arg.startsWith("--local="))?.slice("--local=".length);
@@ -71,16 +73,29 @@ async function main() {
     readSource = id => readFile(resolve(manifest.originalsDirectory, metadata.get(id).file.sourceFilename));
   } else {
     const client = await driveClient();
-    metadata = await client.list(sourceFolderIds);
+    metadata = await client.list(JSON.parse(process.env.MANABO_SOURCE_FOLDER_IDS || "[]"));
     readSource = id => client.download(id);
   }
-  const result = await syncMedia({ rows, previous, directory, metadata, readSource, enabledKinds, local: Boolean(local),
+  const originalIds = new Map([...metadata.keys()].map(id => [sourceKey(id), id]));
+  const indexed = new Map([...originalIds].map(([key, id]) => [key, metadata.get(id)]));
+  if (checkAccess) {
+    const counts = Object.fromEntries(enabledKinds.map(kind => [kind, 0]));
+    const missing = [];
+    for (const { kind, id } of collectSources(rows, enabledKinds)) {
+      if (!indexed.get(id)?.md5Checksum) missing.push(kind);
+      else counts[kind]++;
+    }
+    console.log("자동 동기화 계정으로 읽을 수 있는 원본 수", counts);
+    if (missing.length) throw Error("접근을 확인할 수 없는 원본 수: " + missing.length);
+    return;
+  }
+  const result = await syncMedia({ rows, previous, directory, metadata: indexed, readSource: key => readSource(originalIds.get(key)), enabledKinds, local: Boolean(local),
     skipImage2Recovery: args.includes("--skip-image2-recovery"),
     recoverAsset: local ? undefined : url => restoreAsset(directory, url),
     onProgress: (done, total, changed, reused) => { if (done % 100 === 0) console.log(`${done}/${total}: 변환 ${changed}, 재사용 ${reused}`); },
   });
   // Publish the manifest only after EVERY required asset has been verified/written.
-  await mkdir(resolve(directory, "data"), { recursive: true });
+  await mkdir(resolve("data/source"), { recursive: true });
   const temp = `${path}.${process.pid}.tmp`;
   await writeFile(temp, `${JSON.stringify(result.catalog)}\n`);
   await rename(temp, path);

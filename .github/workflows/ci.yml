@@ -27,7 +27,7 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: public/media
-          key: media-v1-${{ hashFiles('public/data/media.json') }}
+          key: media-v1-${{ hashFiles('data/source/media.json') }}
           restore-keys: media-v1-
       - name: Restore published media for browser tests
         run: npm run media:restore

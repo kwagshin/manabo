@@ -1,4 +1,5 @@
 import process from "node:process";
+import { protectMediaReferences } from "./media-reference.mjs";
 import {
   access,
   copyFile,
@@ -16,7 +17,7 @@ import { readAuthenticatedSheets } from "./sheets-source.mjs";
 
 const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const envPath = resolve(projectRoot, ".env.local");
-const dataDirectory = resolve(projectRoot, "public/data");
+const dataDirectory = resolve(projectRoot, "data/source");
 const kanjiPath = resolve(dataDirectory, "kanji.json");
 const storiesPath = resolve(dataDirectory, "stories.json");
 
@@ -86,6 +87,7 @@ function requireStringField(row, field, label, allowEmpty = false) {
 }
 
 function requireImageUrl(value, label) {
+  if (/^media-ref:[0-9a-f]{64}$/.test(value)) return;
   let url;
   try { url = new URL(value); } catch { /* Rejected below. */ }
   if (!url || !["http:", "https:"].includes(url.protocol) || !url.hostname) {
@@ -350,7 +352,7 @@ async function main() {
   let corrections = [];
   const correctionsPath = resolve(projectRoot, "scripts/data-corrections.json");
   if (await pathExists(correctionsPath)) corrections = JSON.parse(await readFile(correctionsPath, "utf8"));
-  const kanji = mergeKanji(previous, prepareKanji(mapSheetColumns(payload.kanji), previousCount), corrections);
+  const kanji = mergeKanji(previous, protectMediaReferences(prepareKanji(mapSheetColumns(payload.kanji), previousCount)), corrections);
   const stories = prepareStories(payload.stories);
   protectStoryIds(previousStories, stories, allowedRemovals);
   await replaceDataFiles(kanji, stories);

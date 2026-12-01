@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 import { createRubyResolver } from "../src/example-ruby.js";
 import { dictionaryRuby, reviewedRuby } from "../src/example-ruby-data.js";
 
-const rows = JSON.parse(await readFile(new URL("../public/data/kanji.json", import.meta.url), "utf8"));
+const rows = JSON.parse(await readFile(new URL("../data/source/kanji.json", import.meta.url), "utf8"));
 const resolve = createRubyResolver(rows);
 
 test("example ruby aligns individual kanji, okurigana and compound sound changes", () => {

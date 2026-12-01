@@ -112,7 +112,8 @@ Google JSON·Drive 체크섬 비교 → 변경분 변환 → 검증 → 배포 �
 | `scripts/character-pages.mjs`, `src/study-path.js` | 글자별 상세 페이지와 이전 한자 이동 |
 | `src/example-ruby.js` | 상세 예시 단어의 한자별 루비 대응 및 단어 전체 표시 대체 처리 |
 | `src/seo.js` | 학습 페이지별 제목·설명·canonical |
-| `public/data/*.json` | Sheets에서 동기화한 공개 학습 데이터 |
+| `data/source/` | 빌드·동기화용 학습 원고와 미디어 대조 키 |
+| `public/data/` | 사용 중인 화면에 필요한 검색·독해·문제 데이터 |
 | `scripts/sync-sheets.mjs` | 운영자용 데이터 검증·저장 |
 | `scripts/sync-sheets.test.mjs` | 임시 파일/응답을 사용한 동기화 회귀 테스트 |
 | `tests/browser/`, `playwright.config.js` | 브라우저 회귀 테스트 |
@@ -122,7 +123,13 @@ Google JSON·Drive 체크섬 비교 → 변경분 변환 → 검증 → 배포 �
 도감 목록은 `/kanji/`, 상세 페이지는 `/kanji/木/`와 같은 개별 주소에서 열립니다.
 사이트맵에는 각 글자의 대표 주소와 木·林·森 비교, 한자 도감·학습·독해 페이지가 포함됩니다.
 `kanji/`, `book/`, `reading/`, `learn/` 아래의 HTML은 빌드 때 생성됩니다.
-도감 본문은 `public/data/kanji.json`과 한자 상세 데이터에서 생성합니다.
+도감 본문은 `data/source/kanji.json`과 한자 상세 데이터에서 생성합니다.
+원본 그림은 Drive에서 동기화 계정에 뷰어로 공유합니다. 기존 원본 폴더 목록은 GitHub Actions의
+`MANABO_SOURCE_FOLDER_IDS`에 JSON 배열로 보관합니다. 폴더 공유를 변경한 뒤에는
+**Sync Google media and publish**의 수동 실행에서 `verify_access_only`를 선택하면
+파일 다운로드와 배포 없이 동기화 계정의 읽기 권한을 검사할 수 있습니다.
+웹용 별길은 현재 한자의 이웃을 읽으며, 검색할 때만 훈음 색인을 받습니다.
+`npm run media:check`는 배포 폴더에 허용한 학습 파일만 있는지와 원본 주소 포함 여부를 검사합니다.
 `/reading/?story=story-ID`로 독해 지문을 바로 열 수 있습니다.
 
 목록에는 한자와 훈음이 표시됩니다. 검색·필터·정렬은 주소에 반영되며,

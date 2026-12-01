@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "prebuild": "node scripts/restore-media.mjs",
-    "build": "vite build && node previews/starpath/scripts/build.mjs && python3 scripts/publish-starpath.py && node scripts/check-media.mjs",
+    "build": "vite build && node previews/starpath/scripts/build.mjs --web && python3 scripts/publish-starpath.py && node scripts/check-media.mjs",
     "preview": "vite preview",
     "prepreview:study": "npm run build",
     "preview:study": "python3 previews/starpath/preview.py",

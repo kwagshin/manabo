@@ -1,9 +1,9 @@
 import { test, expect } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 
-const kanji = JSON.parse(await readFile(new URL("../../public/data/kanji.json", import.meta.url), "utf8"));
+const kanji = JSON.parse(await readFile(new URL("../../data/source/kanji.json", import.meta.url), "utf8"));
 const ministryCount = kanji.filter(row => Number(row.문부성) > 0).length.toLocaleString("ko-KR") + "자";
-const stories = JSON.parse(await readFile(new URL("../../public/data/stories.json", import.meta.url), "utf8"));
+const stories = JSON.parse(await readFile(new URL("../../data/source/stories.json", import.meta.url), "utf8"));
 const pixel = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j8ZkAAAAASUVORK5CYII=", "base64");
 
 async function mockData(page, options = {}) {
@@ -13,7 +13,7 @@ async function mockData(page, options = {}) {
     if (new URL(route.request().url()).hostname === "127.0.0.1") return route.continue();
     return route.fulfill({ status: 200, contentType: route.request().resourceType() === "image" ? "image/png" : "text/plain", body: route.request().resourceType() === "image" ? pixel : "" });
   });
-  await page.route(/\/data\/(?:kanji|stories)\.json$/, (route) => {
+  await page.route(/\/data\/(?:study-kanji|stories)\.json$/, (route) => {
     const resource = new URL(route.request().url()).pathname.includes("kanji") ? "kanji" : "stories";
     state[`${resource}Calls`]++;
     return route.fulfill({ status: state[`${resource}Status`], json: state[resource] });

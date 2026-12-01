@@ -7,7 +7,7 @@ export { escapeHtml } from "./html.mjs";
 
 const root = new URL("../", import.meta.url);
 const origin = "https://kanjimanabo.com";
-const kanji = JSON.parse(readFileSync(new URL("public/data/kanji.json", root), "utf8"));
+const kanji = JSON.parse(readFileSync(new URL("data/source/kanji.json", root), "utf8"));
 const characters = kanji.map(row => row["한자"]);
 if (new Set(characters).size !== characters.length || characters.some(ch => !/^\p{Script=Han}$/u.test(ch))) {
   throw new Error("도감의 한자 식별자는 중복 없는 한 글자여야 합니다.");
@@ -61,7 +61,7 @@ function wordQuizDirections(rows) {
 
 export function writeMaterialPages() {
   const template = readFileSync(materialTemplatePath, "utf8");
-  const media = JSON.parse(readFileSync(new URL("public/data/media.json", root), "utf8"));
+  const media = JSON.parse(readFileSync(new URL("data/source/media.json", root), "utf8"));
   const index = JSON.parse(readFileSync(new URL("public/data/kanji-index.json", root), "utf8"));
   const wordCounts = JSON.parse(readFileSync(new URL("public/data/jlpt-words/counts.json", root), "utf8"));
   const wordQuiz = {

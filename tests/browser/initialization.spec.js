@@ -1,12 +1,12 @@
 import { test, expect } from "@playwright/test";
 import { readFile } from "node:fs/promises";
-const rows = JSON.parse(await readFile(new URL("../../public/data/kanji.json", import.meta.url), "utf8"));
-const stories = JSON.parse(await readFile(new URL("../../public/data/stories.json", import.meta.url), "utf8"));
+const rows = JSON.parse(await readFile(new URL("../../data/source/kanji.json", import.meta.url), "utf8"));
+const stories = JSON.parse(await readFile(new URL("../../data/source/stories.json", import.meta.url), "utf8"));
 
 async function fixtures(page) {
   await page.addInitScript(() => localStorage.setItem("manabo-analytics-consent-v1", JSON.stringify({ choice: "denied", at: Date.now() })));
   await page.route("**/*", route => new URL(route.request().url()).hostname === "127.0.0.1" ? route.continue() : route.fulfill({ body: "" }));
-  await page.route("**/data/kanji.json", route => route.fulfill({ json: rows }));
+  await page.route("**/data/study-kanji.json", route => route.fulfill({ json: rows }));
   await page.route("**/data/stories.json", route => route.fulfill({ json: stories }));
 }
 
@@ -85,7 +85,7 @@ test("a late-order legacy link opens an entry without fetching the full dictiona
   await fixtures(page);
   const character = rows.at(-1)["한자"];
   let calls = 0;
-  await page.route("**/data/kanji.json", route => { calls++; return route.abort(); });
+  await page.route("**/data/study-kanji.json", route => { calls++; return route.abort(); });
   await page.goto(`/kanji/#kanji=${encodeURIComponent(character)}`);
   await expect(page.locator("[data-entry-kanji]")).toHaveAttribute("data-entry-kanji", character);
   expect(decodeURIComponent(new URL(page.url()).pathname)).toBe(`/kanji/${character}/`);

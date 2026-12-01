@@ -85,7 +85,7 @@ test("unchanged metadata downloads nothing; same-ID replacement changes URL; cor
   assert.equal(calls, 3);
 });
 
-test("media candidates choose card/detail locally, fall back for rasters, and do not rasterize SVG", () => {
+test("media candidates choose card/detail locally, try local sizes for rasters, and do not rasterize SVG", () => {
   const card = `/media/image1/${"a".repeat(64)}.webp`, detail = `/media/image1/${"b".repeat(64)}.webp`;
   const catalog = { items: { image1: { one: { card: { url: card }, detail: { url: detail } } } } };
   assert.equal(mediaCandidates(row, "image1", "card", catalog)[0], card);
@@ -94,7 +94,8 @@ test("media candidates choose card/detail locally, fall back for rasters, and do
   const legacyStroke = { "획순 이미지": sourceUrl("svg") };
   const svgUrl = `/media/stroke/${"c".repeat(64)}.svg`;
   assert.deepEqual(mediaCandidates(legacyStroke, "stroke", "detail", { items: { stroke: { svg: { detail: { url: svgUrl } } } } }), [svgUrl]);
-  assert.match(mediaCandidates(row, "image2", "card", catalog)[0], /drive.google.com/);
+  assert.deepEqual(mediaCandidates(row, "image2", "card", catalog), []);
+  assert.deepEqual(mediaCandidates(row, "image1", "detail", catalog), [detail, card]);
 });
 
 test("sync preserves local order and only applies corrections to the known outdated source value", () => {
@@ -110,7 +111,7 @@ test("sync preserves local order and only applies corrections to the known outda
 });
 
 test("optional image2 and SVG fields survive schema filtering, including SVG-only stroke rows", async () => {
-  const rows = JSON.parse(await readFile(new URL("../public/data/kanji.json", import.meta.url)));
+  const rows = JSON.parse(await readFile(new URL("../data/source/kanji.json", import.meta.url)));
   rows[0] = { ...rows[0], "이미지 2": sourceUrl("two"), "움직이는 획순": sourceUrl("animation"), "획순 SVG": sourceUrl("svg") };
   delete rows[0]["획순 이미지"];
   const [saved] = prepareKanji(rows);

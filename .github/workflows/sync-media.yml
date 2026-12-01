@@ -12,6 +12,10 @@ on:
         description: Deploy even when Google content is unchanged
         type: boolean
         default: false
+      verify_access_only:
+        description: Check the sync account's source access without downloading or publishing
+        type: boolean
+        default: false
 
 concurrency:
   group: manabo-media-production
@@ -21,12 +25,30 @@ permissions:
   contents: write
 
 jobs:
+  verify-source-access:
+    if: inputs.verify_access_only == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run sync-media -- --check-access
+        env:
+          MANABO_SOURCE_FOLDER_IDS: ${{ secrets.MANABO_SOURCE_FOLDER_IDS }}
+          GOOGLE_DRIVE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_DRIVE_SERVICE_ACCOUNT_JSON }}
   sync:
-    if: vars.MEDIA_SYNC_ENABLED == 'true' && github.event.repository.private == false
+    if: inputs.verify_access_only != true && vars.MEDIA_SYNC_ENABLED == 'true' && github.event.repository.private == false
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
       MANABO_SHEETS_SPREADSHEET_ID: ${{ secrets.MANABO_SHEETS_SPREADSHEET_ID }}
+      MANABO_SOURCE_FOLDER_IDS: ${{ secrets.MANABO_SOURCE_FOLDER_IDS }}
       GOOGLE_DRIVE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_DRIVE_SERVICE_ACCOUNT_JSON }}
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -39,13 +61,13 @@ jobs:
           node-version: 24
           cache: npm
       - name: Verify required connections (never print credentials)
-        run: node -e 'for (const name of ["MANABO_SHEETS_SPREADSHEET_ID", "GOOGLE_DRIVE_SERVICE_ACCOUNT_JSON", "CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID"]) if (!process.env[name]) throw Error(`Missing secret ${name}`)'
+        run: node -e 'for (const name of ["MANABO_SHEETS_SPREADSHEET_ID", "MANABO_SOURCE_FOLDER_IDS", "GOOGLE_DRIVE_SERVICE_ACCOUNT_JSON", "CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID"]) if (!process.env[name]) throw Error(`Missing secret ${name}`)'
       - run: npm ci
       - uses: actions/cache/restore@v4
         id: media-cache
         with:
           path: public/media
-          key: media-v1-${{ hashFiles('public/data/media.json') }}
+          key: media-v1-${{ hashFiles('data/source/media.json') }}
           restore-keys: media-v1-
       - if: github.event_name != 'push'
         run: npm run sync-data
@@ -59,13 +81,13 @@ jobs:
       - uses: actions/cache/save@v4
         with:
           path: public/media
-          key: media-v1-${{ hashFiles('public/data/media.json') }}
+          key: media-v1-${{ hashFiles('data/source/media.json') }}
       - name: Detect content changes
         id: content
         env:
           FORCE_DEPLOY: ${{ inputs.force_deploy }}
         run: |
-          if [ "$GITHUB_EVENT_NAME" != 'push' ] && [ "$FORCE_DEPLOY" != 'true' ] && git diff --quiet -- public/data/kanji.json public/data/stories.json public/data/media.json; then
+          if [ "$GITHUB_EVENT_NAME" != 'push' ] && [ "$FORCE_DEPLOY" != 'true' ] && git diff --quiet -- data/source/kanji.json data/source/stories.json data/source/media.json; then
             echo 'changed=false' >> "$GITHUB_OUTPUT"
           else
             echo 'changed=true' >> "$GITHUB_OUTPUT"
@@ -108,7 +130,7 @@ jobs:
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add public/data/kanji.json public/data/stories.json public/data/media.json
+          git add data/source/kanji.json data/source/stories.json data/source/media.json
           if ! git diff --cached --quiet; then
             git commit -m 'data: sync Google content and optimized media'
             git push origin HEAD:master

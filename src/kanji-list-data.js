@@ -1,6 +1,6 @@
 async function fetchJSON(path, request = fetch(path, { signal: AbortSignal.timeout(10000) })) {
   const response = await request;
-  if (!response?.ok) throw Error(`${path}: HTTP ${response?.status ?? "unavailable"}`);
+  if (!response?.ok) throw Object.assign(Error(`${path}: HTTP ${response?.status ?? "unavailable"}`), { status: response?.status });
   return response.json();
 }
 
@@ -16,19 +16,22 @@ export async function loadKanjiIndex() {
   const requests = new Map();
   const records = new Map();
   const contexts = new WeakMap();
+  let replacement;
 
   return {
+    version: index.version,
     rows: index.rows,
     row: ch => records.get(ch),
     context: row => contexts.get(row),
-    async detail(ch) {
+    async detail(ch, allowRefresh = true) {
+      if (replacement) return (await replacement).detail(ch, false);
       const id = blockIds.get(ch);
       if (id === undefined) return;
       if (records.has(ch)) return records.get(ch);
       if (!requests.has(id)) {
         const request = fetchJSON(`/data/kanji-detail/${index.version}/${id}.json`).then(block => {
           if (block.version !== index.version || !Array.isArray(block.rows) ||
-              !block.media?.items || !block.ruby || !block.related) throw Error("Invalid kanji detail block");
+              !block.ruby || !block.related) throw Error("Invalid kanji detail block");
           const expected = index.rows.filter(row => row.detailBlock === id).map(row => row["한자"].trim());
           if (block.rows.length !== expected.length ||
               block.rows.some((row, i) => row["한자"]?.trim() !== expected[i])) throw Error("Wrong kanji detail block");
@@ -39,7 +42,17 @@ export async function loadKanjiIndex() {
         }).finally(() => requests.delete(id));
         requests.set(id, request);
       }
-      await requests.get(id);
+      try {
+        await requests.get(id);
+      } catch (error) {
+        // A tab may still have the index from just before a new release.
+        if (error.status !== 404 || !allowRefresh) throw error;
+        replacement ??= loadKanjiIndex().then(latest => {
+          if (latest.version === index.version) throw error;
+          return latest;
+        }).catch(refreshError => { replacement = undefined; throw refreshError; });
+        return (await replacement).detail(ch, false);
+      }
       return records.get(ch);
     },
   };

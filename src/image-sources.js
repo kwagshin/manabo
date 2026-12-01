@@ -22,6 +22,11 @@ export function driveFileId(source) {
   return /^[A-Za-z0-9_-]+$/.test(id) ? id : "";
 }
 
+export function mediaSourceId(source) {
+  const key = /^media-ref:([0-9a-f]{64})$/.exec(source);
+  return key ? key[1] : driveFileId(source);
+}
+
 export function imageCandidates(...sources) {
   const urls = [];
   for (const source of sources) {

@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 
-const rows = JSON.parse(await readFile(new URL("../../public/data/kanji.json", import.meta.url)));
+const rows = JSON.parse(await readFile(new URL("../../data/source/kanji.json", import.meta.url)));
 
 test("back and reload restore the expanded directory before returning to the selected kanji", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
