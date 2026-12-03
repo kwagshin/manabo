@@ -54,3 +54,6 @@ dist-ssr
 /public/data/stories.json
 /public/data/study-kanji.json
 /public/data/starpath/
+
+# Local verify-manabo instances and evidence (.claude/skills/verify-manabo).
+/.verify-manabo/

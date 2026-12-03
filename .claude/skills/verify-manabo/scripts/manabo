@@ -1,0 +1,136 @@
+#!/usr/bin/env bash
+# Launch, check, drive and tear down a local Manabo dev server for verification.
+# Usage: manabo <launch|doctor|drive|cleanup|status> [args]   (see SKILL.md)
+set -euo pipefail
+
+ROOT=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
+SKILL="$ROOT/.claude/skills/verify-manabo"
+STATE="$ROOT/.verify-manabo"
+INSTANCES="$STATE/instances"
+RUNS="$STATE/runs"
+DEFAULT_PORT=5273
+READY_PATHS=(/ /kanji/ /kanji/%E6%9C%A8/ /learn/ /learn/choice/ /learn/words/ /learn/game/ /reading/ /data/kanji-index.json /data/study-kanji.json /data/stories.json)
+
+die() { echo "FAIL $*" >&2; exit 1; }
+listener_pid() { lsof -nP -t -iTCP:"$1" -sTCP:LISTEN 2>/dev/null | head -1 || true; }
+proc_cwd() { lsof -nP -a -p "$1" -d cwd -Fn 2>/dev/null | sed -n 's/^n//p' | head -1; }
+proc_cmd() { ps -o command= -p "$1" 2>/dev/null || true; }
+ours() { # pid port -> 0 when the pid is a Vite server of this checkout listening on port
+  local pid=$1 port=$2
+  kill -0 "$pid" 2>/dev/null || return 1
+  [[ "$(proc_cwd "$pid")" == "$ROOT" ]] || return 1
+  [[ "$(proc_cmd "$pid")" == *"node_modules/vite/bin/vite.js"*"--port $port"* ]] || return 1
+}
+status_of() { curl -s -o /dev/null -w '%{http_code}' --max-time 20 "http://127.0.0.1:$1$2" || echo 000; }
+
+launch() {
+  local port=${1:-$DEFAULT_PORT} dir="$INSTANCES/${1:-$DEFAULT_PORT}"
+  [[ -z "$(listener_pid "$port")" ]] || die "port $port is already listening (pid $(listener_pid "$port")); pick another port, never reuse an instance you did not start"
+  [[ -e "$dir/pid" ]] && die "$dir/pid exists; run 'manabo cleanup $port' first"
+  if [[ ! -x "$ROOT/node_modules/.bin/vite" ]]; then
+    echo "node_modules missing: running npm ci"
+    (cd "$ROOT" && npm ci)
+  fi
+  mkdir -p "$dir"
+  cd "$ROOT"
+  nohup node node_modules/vite/bin/vite.js --host 127.0.0.1 --port "$port" --strictPort >"$dir/vite.log" 2>&1 &
+  local pid=$!
+  echo "$pid" >"$dir/pid"
+  printf 'url=http://127.0.0.1:%s/\nport=%s\npid=%s\nrev=%s\nstarted=%s\n' "$port" "$port" "$pid" "$(git rev-parse --short HEAD)" "$(date -u +%FT%TZ)" >"$dir/meta"
+  local i
+  for i in $(seq 1 120); do
+    kill -0 "$pid" 2>/dev/null || { cat "$dir/vite.log" >&2; die "vite exited during startup (log above, kept at $dir/vite.log)"; }
+    grep -q "Local:.*http://127.0.0.1:$port/" "$dir/vite.log" && break
+    sleep 0.5
+  done
+  grep -q "Local:.*http://127.0.0.1:$port/" "$dir/vite.log" || die "no 'Local: http://127.0.0.1:$port/' line after 60s; see $dir/vite.log"
+  local p code
+  for p in "${READY_PATHS[@]}"; do
+    code=$(status_of "$port" "$p")
+    [[ "$code" == 200 ]] || die "GET $p returned $code; see $dir/vite.log"
+  done
+  echo "READY http://127.0.0.1:$port/ pid=$pid log=$dir/vite.log"
+}
+
+doctor() {
+  local port=${1:-$DEFAULT_PORT} dir="$INSTANCES/${1:-$DEFAULT_PORT}" bad=0 pid
+  [[ -f "$dir/pid" ]] || die "no instance recorded for port $port (expected $dir/pid); launch one"
+  pid=$(cat "$dir/pid")
+  if ours "$pid" "$port"; then echo "OK   pid $pid is this checkout's vite (cwd $ROOT)"; else echo "FAIL pid $pid is not alive or not this checkout's vite on port $port"; bad=1; fi
+  if [[ "$(listener_pid "$port")" == "$pid" ]]; then echo "OK   pid $pid owns 127.0.0.1:$port"; else echo "FAIL port $port listener is '$(listener_pid "$port")', expected $pid"; bad=1; fi
+  local rev; rev=$(sed -n 's/^rev=//p' "$dir/meta")
+  if [[ "$rev" == "$(git -C "$ROOT" rev-parse --short HEAD)" ]]; then echo "OK   started at HEAD $rev"; else echo "WARN started at $rev, HEAD is now $(git -C "$ROOT" rev-parse --short HEAD); vite serves the working tree, relaunch if config or data generators changed"; fi
+  local p code
+  for p in "${READY_PATHS[@]}"; do
+    code=$(status_of "$port" "$p")
+    if [[ "$code" == 200 ]]; then echo "OK   GET $p 200"; else echo "FAIL GET $p $code"; bad=1; fi
+  done
+  if [[ -d "$ROOT/public/media" ]]; then echo "OK   public/media present (character art served)"; else echo "WARN public/media missing: /media/* art returns 404 (see SKILL.md Gotchas)"; fi
+  [[ $bad == 0 ]] || exit 1
+}
+
+drive() {
+  local port=$DEFAULT_PORT run=${RUN_ID:-} specs=()
+  while (($#)); do
+    case $1 in
+      --port) port=$2; shift 2 ;;
+      all) specs=(); shift ;;
+      *) [[ -f "$SKILL/journeys/$1.spec.js" ]] || die "no journey $SKILL/journeys/$1.spec.js"; specs+=("journeys/$1.spec.js"); shift ;;
+    esac
+  done
+  doctor "$port" >/dev/null || die "doctor failed for port $port; run 'manabo doctor $port'"
+  # Every drive owns its evidence folder. The default ID adds port and PID so
+  # concurrent drives never share Playwright's output, and mkdir without -p
+  # refuses an ID that is already in use instead of writing into it.
+  [[ -n "$run" ]] || run="$(date +%Y%m%d-%H%M%S)-p$port-$$"
+  [[ "$run" =~ ^[A-Za-z0-9._-]+$ && "$run" != .* ]] || die "RUN_ID '$run' must use only letters, digits, '.', '_' or '-' and not start with '.'"
+  local out="$RUNS/$run"
+  mkdir -p "$RUNS"
+  mkdir "$out" 2>/dev/null || die "evidence folder $out already exists; choose a new RUN_ID (existing evidence is never overwritten)"
+  echo "evidence: $out"
+  cd "$SKILL"
+  local code=0
+  MANABO_URL="http://127.0.0.1:$port" MANABO_EVIDENCE="$out" \
+    "$ROOT/node_modules/.bin/playwright" test -c "$SKILL/playwright.config.js" ${specs[@]+"${specs[@]}"} || code=$?
+  echo "evidence: $out (exit $code)"
+  return $code
+}
+
+cleanup() {
+  local targets=()
+  if [[ ${1:-} == --all ]]; then
+    [[ -d "$INSTANCES" ]] && for d in "$INSTANCES"/*/; do [[ -d "$d" ]] && targets+=("$(basename "$d")"); done
+  else
+    targets=("${1:-$DEFAULT_PORT}")
+  fi
+  local port pid i bad=0
+  for port in ${targets[@]+"${targets[@]}"}; do
+    local dir="$INSTANCES/$port"
+    [[ -f "$dir/pid" ]] || { echo "SKIP port $port: nothing recorded"; continue; }
+    pid=$(cat "$dir/pid")
+    if kill -0 "$pid" 2>/dev/null; then
+      if ! ours "$pid" "$port"; then echo "KEEP pid $pid on $port is not this checkout's vite; not killing it, left $dir"; bad=1; continue; fi
+      kill -TERM "$pid"
+      for i in $(seq 1 20); do kill -0 "$pid" 2>/dev/null || break; sleep 0.5; done
+      kill -0 "$pid" 2>/dev/null && kill -KILL "$pid"
+    fi
+    [[ -z "$(listener_pid "$port")" ]] || { echo "FAIL port $port still has listener $(listener_pid "$port")"; bad=1; continue; }
+    rm -rf "$dir"
+    echo "STOPPED pid $pid, port $port free"
+  done
+  [[ -d "$RUNS" ]] && echo "evidence kept: $RUNS ($(find "$RUNS" -type f | wc -l | tr -d ' ') files)"
+  return $bad
+}
+
+status() {
+  local d
+  [[ -d "$INSTANCES" ]] && for d in "$INSTANCES"/*/; do [[ -f "$d/meta" ]] && { echo "instance $(basename "$d"):"; sed 's/^/  /' "$d/meta"; }; done
+  [[ -d "$RUNS" ]] && ls -1 "$RUNS" | sed 's/^/run /'
+  return 0
+}
+
+cmd=${1:-}; shift || true
+case $cmd in
+  launch|doctor|drive|cleanup|status) "$cmd" "$@" ;;
+  *) echo "usage: manabo launch [port] | doctor [port] | drive [--port N] <journey...|all> | cleanup [port|--all] | status" >&2; exit 2 ;;
+esac
