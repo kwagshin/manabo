@@ -70,7 +70,7 @@ doctor() {
 }
 
 drive() {
-  local port=$DEFAULT_PORT run=${RUN_ID:-$(date +%Y%m%d-%H%M%S)} specs=()
+  local port=$DEFAULT_PORT run=${RUN_ID:-} specs=()
   while (($#)); do
     case $1 in
       --port) port=$2; shift 2 ;;
@@ -79,8 +79,14 @@ drive() {
     esac
   done
   doctor "$port" >/dev/null || die "doctor failed for port $port; run 'manabo doctor $port'"
+  # Every drive owns its evidence folder. The default ID adds port and PID so
+  # concurrent drives never share Playwright's output, and mkdir without -p
+  # refuses an ID that is already in use instead of writing into it.
+  [[ -n "$run" ]] || run="$(date +%Y%m%d-%H%M%S)-p$port-$$"
+  [[ "$run" =~ ^[A-Za-z0-9._-]+$ && "$run" != .* ]] || die "RUN_ID '$run' must use only letters, digits, '.', '_' or '-' and not start with '.'"
   local out="$RUNS/$run"
-  mkdir -p "$out"
+  mkdir -p "$RUNS"
+  mkdir "$out" 2>/dev/null || die "evidence folder $out already exists; choose a new RUN_ID (existing evidence is never overwritten)"
   echo "evidence: $out"
   cd "$SKILL"
   local code=0

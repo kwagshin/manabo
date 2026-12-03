@@ -35,7 +35,7 @@ $S cleanup           # 이 체크아웃이 띄운 서버만 종료
 
 ### Isolate
 
-- 같은 체크아웃에서 포트만 달리해 두 인스턴스를 동시에 띄울 수 있다 (`$S launch 5273`, `$S launch 5274` 동시 실행으로 확인함). 각 인스턴스는 `.verify-manabo/instances/<port>/`를 따로 쓴다.
+- 같은 체크아웃에서 포트만 달리해 두 인스턴스를 동시에 띄우고 동시에 Drive할 수 있다 (`$S launch 5273`, `$S launch 5274` 뒤 `$S drive --port 5273 ...`와 `$S drive --port 5274 ...`를 같은 초에 병렬 실행해 확인함). 각 인스턴스는 `.verify-manabo/instances/<port>/`, 각 Drive는 자기 `.verify-manabo/runs/<RUN_ID>/`를 쓴다.
 - 브라우저 상태(분석 동의, 테마, 단어 설정의 localStorage)는 origin별이라 포트가 다르면 섞이지 않는다. Playwright는 테스트마다 새 컨텍스트를 쓴다.
 - 데이터 폴더는 인스턴스별로 나눌 수 없다. 데이터와 생성 파일이 체크아웃 자체에 있다. 데이터가 다른 두 인스턴스가 필요하면 `git worktree add`로 체크아웃을 따로 만들고 각자 `npm ci` 후 띄운다.
 - 피해야 할 포트: `4173`은 `npm run test:browser`, `4174`는 운영 빌드 테스트 설정, `49190`은 `npm run preview:study`가 쓴다.
@@ -65,7 +65,9 @@ $S cleanup           # 이 체크아웃이 띄운 서버만 종료
 
 ## Evidence
 
-- 위치: `.verify-manabo/runs/<RUN_ID>/` (`RUN_ID` 기본값은 `YYYYmmdd-HHMMSS`, `RUN_ID=<값> $S drive ...`로 지정). `.gitignore` 대상이며 Cleanup이 지우지 않는다.
+- 위치: `.verify-manabo/runs/<RUN_ID>/`. `.gitignore` 대상이며 Cleanup이 지우지 않는다.
+  - `RUN_ID` 기본값은 `YYYYmmdd-HHMMSS-p<port>-<drive PID>`라서 같은 초에 시작한 동시 Drive도 폴더를 나눠 쓴다. `drive`가 첫 줄 `evidence: <path>`로 실제 폴더를 알려 준다.
+  - 직접 정하려면 `RUN_ID=<값> $S drive ...` (영문·숫자·`.`·`_`·`-`). 이미 있는 ID는 `FAIL evidence folder ... already exists`로 거부하며 기존 증거를 덮어쓰지 않는다. 동시 Drive에 같은 ID를 주면 하나만 실행된다.
 - 내용:
   - `<feature>/NN-<행동>.png` 와 `<feature>/NN-<행동>.aria.yml`: 각 사용자 행동 직후 화면과 ARIA 스냅샷.
   - `<feature>/journal.md`: 행동마다 URL, 한 행동, 관찰한 결과.
