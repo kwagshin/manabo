@@ -581,9 +581,7 @@ function getSearchEntries() {
     }).catch(error => { searchIndex = undefined; throw error; });
   return searchIndex;
 }
-const labels = { corrected: "별길에서 쓰는 글자꼴", form: "다른 글자꼴", game: "탐색 연결",
-  similar: "닮은 한자", comparison: "모양 비교", shape: "모양으로 확인한 조각", overlap: "겹쳐 보이는 조각" };
-const sideRelations = new Set(["form", "similar", "comparison", "game"]);
+/*STARPATH_RELATIONS*/
 function annotate(d) {
   const box = document.getElementById("piece-notes");
   box.replaceChildren();
@@ -596,11 +594,11 @@ function annotate(d) {
   if (d.radical) line("부수", d.radical);
   if (d.k === "問" || d.k === "聞") line("門", "이 글자에서는 소리를 나타내는 조각이에요.");
   if (d.otherRadicals) line("부수가 다른 한자", d.otherRadicals);
-  const parts = d.c.filter(k => !["similar", "comparison", "game", "form", "overlap"].includes(d.downInfo[k]?.[0]));
+  const parts = d.c.filter(k => !sideRelations.has(d.downInfo[k]?.[0]) && d.downInfo[k]?.[0] !== "overlap");
   if (parts.length) line("한자의 조각", parts.join(" + "));
   for (const [glyph, [kind, note]] of Object.entries(d.downInfo)) {
     if (kind === "corrected" || sideRelations.has(kind)) continue;
-    line(labels[kind], glyph + (kind === "overlap" ? " · " + note : ""));
+    line(relationLabels[kind], glyph + (kind === "overlap" ? " · " + note : ""));
   }
   const links = document.createElement("div");
   links.className = "piece-links";
@@ -610,12 +608,12 @@ function annotate(d) {
     btn.type = "button";
     btn.dataset.k = glyph;
     btn.dataset.relation = kind;
-    label.textContent = labels[kind];
+    label.textContent = relationLabels[kind];
     btn.append(glyph, label);
-    btn.setAttribute("aria-label", labels[kind] + " " + glyph + ", 이 별로 이동");
+    btn.setAttribute("aria-label", relationLabels[kind] + " " + glyph + ", 이 별로 이동");
     btn.onclick = () => visit(glyph, {focus: true, fromPiece: !!d.formCounts?.[glyph]});
     links.append(btn);
-    if (kind === "form" && d.downInfo[glyph]) line(labels[kind], note);
+    if (kind === "form" && d.downInfo[glyph]) line(relationLabels[kind], note);
     if (d.formCounts?.[glyph]) {
       const shortcut = document.createElement("button");
       shortcut.type = "button";
@@ -781,13 +779,13 @@ function draw(fade = true, focus = false) {
  cv.classList.toggle('arriving', fade);
  const relatives = list.map((k, i) => {
    const [x,y] = pos[i];
-   const b = button(k, 'related', cx+x, cy+y, rs, (labels[d.upInfo[k]?.[0]] || '이 조각이 들어간 한자') + ' ' + k + ', 이 별로 이동');
+   const b = button(k, 'related', cx+x, cy+y, rs, (relationLabels[d.upInfo[k]?.[0]] || '이 조각이 들어간 한자') + ' ' + k + ', 이 별로 이동');
    b.dataset.relation = d.upInfo[k]?.[0] || 'contains';
    if (n > 9) b.classList.add('many');
    return b;
  });
  const components = ps.map((k, i) => {
-   const b = button(k, 'component', cx+(i-(np-1)/2)*gapP, cy+py, partSize, (labels[d.downInfo[k]?.[0]] || '이 한자를 이루는 조각') + ' ' + k + ', 이 별로 이동');
+   const b = button(k, 'component', cx+(i-(np-1)/2)*gapP, cy+py, partSize, (relationLabels[d.downInfo[k]?.[0]] || '이 한자를 이루는 조각') + ' ' + k + ', 이 별로 이동');
    b.dataset.relation = d.downInfo[k]?.[0] || 'piece';
    return b;
  });

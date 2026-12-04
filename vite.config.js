@@ -109,8 +109,8 @@ export default defineConfig({
             /\/src\/(materials\.html|(?:entry-art-zoom|material-directory-data|study-path|reading-groups|kanji-components|media|image-sources)\.js)$/.test(path) ||
             /\/scripts\/(material-directory|material-pages|character-pages|story-pages|html)\.mjs$/.test(path) ||
             catalogDataChanged) generateMaterials();
-        if (/\/previews\/starpath\/(?:data\/(?:overrides|shapes)\.json|scripts\/graph\.mjs)$/.test(path)) generateMaterials();
-        if (/\/previews\/starpath\/(?:src\/template\.html|data\/(?:shapes|overrides)\.json|scripts\/(?:graph|build)\.mjs|preview\.py)$/.test(path)) {
+        if (/\/previews\/starpath\/(?:data\/(?:overrides|shapes)\.json|scripts\/graph\.mjs)$/.test(path) || path.endsWith("/src/starpath-relations.js")) generateMaterials();
+        if (/\/previews\/starpath\/(?:src\/template\.html|data\/(?:shapes|overrides)\.json|scripts\/(?:graph|build)\.mjs|preview\.py)$/.test(path) || path.endsWith("/src/starpath-relations.js")) {
           server.ws.send({ type: "full-reload" });
         }
       });

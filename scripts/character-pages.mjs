@@ -4,6 +4,8 @@ import { characterDetailPath, studyDetailHref, studyDirectory } from "../src/stu
 import { mediaCandidates, strokeMediaEntry } from "../src/media.js";
 import { mediaSourceId } from "../src/image-sources.js";
 import { starGraph, searchRows } from "../previews/starpath/scripts/graph.mjs";
+import { relationLabels, sideRelations } from "../src/starpath-relations.js";
+import { directoryRows } from "../src/material-directory-data.js";
 import { writeGeneratedFile } from "./generated-file.mjs";
 import { escapeHtml as e } from "./html.mjs";
 
@@ -78,11 +80,46 @@ function words(row, block, linkText) {
   }).join("");
 }
 
-function relatedGame(ch) {
+const containingLimit = 40;
+const gameLink = (glyph, text) => `<a href="/learn/game/#${encodeURIComponent(glyph)}" target="_blank" rel="noopener noreferrer">${text}<span class="entry-new-window"> (새 창)</span></a>`;
+
+// Mirrors what the Starpath game shows for the same node: pieces, side relations and the characters containing it.
+function relatedGame(node, nodes, known, neighbours) {
+  const ch = node.k;
+  const kind = (info, glyph) => info[glyph]?.[0];
+  const item = (glyph, label = "") => {
+    const text = `<span lang="ja">${e(glyph)}</span>${nodes.get(glyph).h ? " " + e(nodes.get(glyph).h) : ""}${label ? ` <small>${e(label)}</small>` : ""}`;
+    if (glyph === ch) return `<li aria-current="true"><span>${text}</span></li>`;
+    return known.has(glyph) ? `<li><a data-study-kanji="${e(glyph)}" href="${e(studyDetailHref(glyph))}">${text}</a></li>` : `<li><span>${text}</span></li>`;
+  };
+  const group = (id, title, items, after = "") => items.length
+    ? `<h3 id="${id}">${title}</h3><ul class="entry-relations" aria-labelledby="${id}">${items.join("")}</ul>${after}` : "";
+  const note = (label, text) => `<p class="entry-relation-note">${label ? `<b>${e(label)}</b> ` : ""}${e(text)}</p>`;
+
+  const parts = node.c.filter(k => !sideRelations.has(kind(node.downInfo, k)) && kind(node.downInfo, k) !== "overlap")
+    .map(k => item(k, kind(node.downInfo, k) && kind(node.downInfo, k) !== "corrected" ? relationLabels[kind(node.downInfo, k)] : ""));
+  const partNotes = [node.radical && note("부수", node.radical), ...Object.entries(node.downInfo)
+    .filter(([, [relation]]) => relation === "overlap").map(([glyph, [relation, text]]) => note(relationLabels[relation], `${glyph} · ${text}`))];
+  const sides = Object.entries({ ...node.downInfo, ...node.upInfo });
+  const sideGroups = [...sideRelations].map(relation => {
+    const glyphs = sides.filter(([, [k]]) => k === relation).map(([glyph]) => glyph);
+    const after = glyphs.map(glyph => (kind(node.downInfo, glyph) === "form" ? note("", node.downInfo[glyph][1]) : "") +
+      (node.formCounts?.[glyph] ? `<p>${gameLink(glyph, `<span lang="ja">${e(glyph)}</span> 꼴로 들어간 한자 ${node.formCounts[glyph]}자 보기`)}</p>` : "")).join("");
+    return group(`relation-${relation}`, relationLabels[relation], glyphs.map(glyph => item(glyph)), after);
+  });
+  const containing = node.up.filter(k => !sideRelations.has(kind(node.upInfo, k)));
+  const allContaining = containing.length > containingLimit
+    ? `<p>${gameLink(ch, `이 조각이 들어간 한자 ${containing.length}자 모두 한자 별길에서 보기`)}</p>` : "";
+  const scopes = neighbours.map(({ key, value, glyphs }) => `<li><a href="${studyDirectory}?${key}=${encodeURIComponent(value)}">${e(value)} 한자 모아 보기</a>
+      <ul class="entry-relations" aria-label="${e(value)} 상용한자순">${glyphs.map(glyph => item(glyph)).join("")}</ul></li>`);
   return `<section class="entry-section entry-related"><h2>관련 한자</h2>
     <a class="entry-starpath-link" href="/learn/game/#${encodeURIComponent(ch)}" target="_blank" rel="noopener noreferrer"><span><span lang="ja">${e(ch)}</span>의 한자 별길 펼쳐보기</span> <span aria-hidden="true">↗</span><span class="entry-new-window"> (새 창)</span></a>
     <p><span lang="ja">${e(ch)}</span>에서 시작해 이 한자를 이루는 조각과 그 조각이 들어간 다른 한자를 따라가 보세요.</p>
-    <p class="entry-starpath-guide">홈페이지 상단, [한자 학습] - [한자 별길]로 바로 찾아갈 수 있어요.</p></section>`;
+    <p class="entry-starpath-guide">홈페이지 상단, [한자 학습] - [한자 별길]로 바로 찾아갈 수 있어요.</p>
+    ${group("relation-parts", "이 한자를 이루는 조각", parts)}${partNotes.filter(Boolean).join("")}
+    ${sideGroups.join("")}
+    ${group("relation-up", "이 조각이 들어간 한자", containing.slice(0, containingLimit).map(k => item(k)), allContaining)}
+    ${scopes.length ? `<h3 id="relation-neighbors">같은 범위의 이웃 한자</h3><ul class="entry-neighbor-groups" aria-labelledby="relation-neighbors">${scopes.join("")}</ul>` : ""}</section>`;
 }
 
 function categoryLinks(row) {
@@ -101,7 +138,7 @@ function categoryLinks(row) {
   }).join("");
 }
 
-function characterEntry(row, media, block, known, bookNumber) {
+function characterEntry(row, media, block, known, bookNumber, related) {
   const ch = row["한자"];
   const ko = row["훈, 음"];
   const linkText = text => linkedText(text, known, ch);
@@ -123,7 +160,7 @@ function characterEntry(row, media, block, known, bookNumber) {
         <div class="entry-word-header"><h2>예시 단어</h2><p class="study-link-hint">모르는 한자는 눌러 뜻을 확인하세요.</p></div>
         <div class="entry-word-groups">${exampleGroups}</div>${note}
       </section>`}
-      ${relatedGame(ch)}</article>`,
+      ${related}</article>`,
   };
 }
 
@@ -146,6 +183,14 @@ export function characterPages(kanji, media, index) {
   }
   for (const name of stale) unlinkSync(new URL(name, extraDir));
   writeGeneratedFile(new URL("search.json", extraDir), JSON.stringify(searchRows(nodes, bookNumbers)));
+  const scopeRows = Map.groupBy(directoryRows(kanji, "ministry", true).flatMap(row =>
+    [["grade", row["학년"]], ["jlpt", row["등급"]]].filter(([, value]) => value).map(([key, value]) => ({ key, value, ch: row["한자"] }))),
+  scope => scope.key + "\0" + scope.value);
+  const neighbours = row => [["grade", row["학년"]], ["jlpt", row["등급"]]].filter(([, value]) => value).map(([key, value]) => {
+    const glyphs = scopeRows.get(key + "\0" + value).map(scope => scope.ch);
+    const index = glyphs.indexOf(row["한자"]);
+    return { key, value, glyphs: glyphs.slice(Math.max(0, index - 3), index + 4) };
+  });
   const remaining = new Set(known.keys());
   const pages = [];
   for (const id of new Set(index.rows.map(row => row.detailBlock))) {
@@ -153,7 +198,8 @@ export function characterPages(kanji, media, index) {
     for (const row of block.rows) {
       const ch = row["한자"];
       if (!remaining.delete(ch)) throw Error("상세 데이터에 없거나 중복된 원본 한자: " + ch);
-      const page = characterEntry(known.get(ch), media, block, known, bookNumbers.get(ch));
+      const related = relatedGame(nodes.get(ch), nodes, known, neighbours(known.get(ch)));
+      const page = characterEntry(known.get(ch), media, block, known, bookNumbers.get(ch), related);
       // Carry just this character's neighborhood on its existing static page.
       // Escape '<' even inside JSON to keep spreadsheet text inert in HTML.
       const neighborhood = JSON.stringify(nodes.get(ch)).replaceAll("<", "\\u003c");

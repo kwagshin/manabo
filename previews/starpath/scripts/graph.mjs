@@ -1,6 +1,7 @@
 // Source annotations describe learning connections, not dictionary radicals.
 import { readFileSync } from "node:fs";
 import { mediaSourceId } from "../../../src/image-sources.js";
+import { sideRelations } from "../../../src/starpath-relations.js";
 
 const read = path => JSON.parse(readFileSync(new URL("../data/" + path, import.meta.url), "utf8"));
 const overrides = read("overrides.json");
@@ -84,7 +85,7 @@ export function starGraph(rows, media) {
     for (const [variant, [kind]] of Object.entries(d.upInfo)) {
       if (kind !== "form") continue;
       const shape = nodes.get(variant);
-      const count = shape.up.filter(k => !["form","similar","comparison","game"].includes(shape.upInfo[k]?.[0])).length;
+      const count = shape.up.filter(k => !sideRelations.has(shape.upInfo[k]?.[0])).length;
       if (count) (d.formCounts ??= {})[variant] = count;
     }
   }
