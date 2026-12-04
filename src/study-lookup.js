@@ -4,7 +4,7 @@ import { fillPopoverMeta, placeKanjiPopover } from "./kanji-popover.js";
 import "./study-lookup.css";
 
 const linkSelector = "a[data-study-kanji]";
-const directRegion = "[data-directory-grid], .material-character-index";
+const directRegion = "[data-directory-grid], .material-character-index, .entry-relations";
 const inlineRegion = "[data-entry-kanji], [data-study-lookup-inline]";
 const dialog = document.createElement("dialog");
 dialog.className = "kanji-popover study-lookup";

@@ -29,7 +29,8 @@
     <link rel="stylesheet" href="/src/styles.css" />
     <style>
       @media (scripting: none) {
-        #storyView, #choiceBack, #gameView, [data-analytics-settings] { display: none; }
+        #storyView > .story-exit, .story-sidebar, .story-article, #choiceBack, #gameView, [data-analytics-settings] { display: none; }
+        .story-layout { display: block; }
       }
     </style>
     <link rel="stylesheet" href="/src/site-info.css" />
@@ -75,9 +76,11 @@
               <p class="story-guide">한국어 문장에 섞인 일본어 한자로 뜻을 복습하고, <strong class="learning-action">모르는 한자를 눌러</strong> 뜻과 정보를 확인해 보세요.</p>
             </div>
             <h1 id="storyTitle" class="story-title" tabindex="-1"></h1>
+            <p class="story-page-link" hidden><a id="storyPageLink" href="/reading/">본문 페이지로 보기</a></p>
             <div id="storyCopy" class="story-copy"></div>
             <a class="story-exit" href="/learn/"><span aria-hidden="true">←</span> 한자 학습으로</a>
           </article>
+          {{STORY_LIST}}
         </div>
       </section>
 

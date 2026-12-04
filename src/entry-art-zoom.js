@@ -18,15 +18,21 @@
     }
     zoom.hidden = true;
     zoom.removeAttribute("href");
-    const error = figure.querySelector("[data-art-error]");
-    // A cached failure may arrive while the rest of the figure is still parsing.
-    if (!error) return;
+    let error = figure.querySelector("[data-art-error]");
+    if (!error) {
+      error = document.createElement("div");
+      error.className = "entry-art-error";
+      error.dataset.artError = "";
+      error.innerHTML = '<p role="status"></p><button type="button" data-art-retry>다시 시도</button>';
+      zoom.after(error);
+    }
+    // A cached failure may arrive before the parser reaches the style switch; DOMContentLoaded runs this again.
     const toggle = figure.querySelector(".entry-art-switch");
     const isLine = toggle?.getAttribute("aria-checked") === "false";
     error.querySelector("p").textContent = (isLine ? "심플 그림" : "애니 그림") + "을 불러오지 못했어요.";
+    if (toggle && !error.querySelector("[data-art-other]")) error.insertAdjacentHTML("beforeend", '<button type="button" data-art-other></button>');
     const other = error.querySelector("[data-art-other]");
     if (other) other.textContent = isLine ? "애니로 보기" : "심플로 보기";
-    error.hidden = false;
   }
   document.addEventListener("error", event => {
     if (event.target.matches?.("img[data-art-candidates]")) failed(event.target);
@@ -54,7 +60,7 @@
     img.dataset.artCandidates = JSON.stringify(urls);
     zoom.href = urls[0];
     zoom.replaceChildren(img);
-    figure.querySelector("[data-art-error]").hidden = true;
+    figure.querySelector("[data-art-error]")?.remove();
     zoom.hidden = false;
     if (srcset) img.srcset = srcset;
     img.src = urls[0];

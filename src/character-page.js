@@ -16,7 +16,6 @@ for (const img of document.querySelectorAll("img[data-media-fallbacks]")) {
   const original = img.getAttribute("src");
   const picture = img.closest("picture[data-entry-stroke]");
   const media = picture || img;
-  const recovery = media.nextElementSibling?.matches("[data-stroke-error]") ? media.nextElementSibling : null;
   let index = 0;
   function useFallback() {
     if (!img.complete || img.naturalWidth) return;
@@ -28,21 +27,28 @@ for (const img of document.querySelectorAll("img[data-media-fallbacks]")) {
     if (index < fallbacks.length) {
       img.removeAttribute("srcset");
       img.src = fallbacks[index++];
-    } else if (recovery) {
+    } else if (img.matches(".entry-stroke") && !media.hidden) {
       media.hidden = true;
-      recovery.hidden = false;
+      media.after(strokeRecovery());
     }
   }
-  recovery?.querySelector("button").addEventListener("click", () => {
-    index = 0;
-    media.hidden = false;
-    recovery.hidden = true;
-    if (picture) {
-      delete picture.dataset.fallback;
-      img.classList.remove("entry-static-stroke");
-      updateStroke(picture);
-    } else img.src = original;
-  });
+  function strokeRecovery() {
+    const recovery = document.createElement("div");
+    recovery.className = "entry-art-error";
+    recovery.dataset.strokeError = "";
+    recovery.innerHTML = '<p role="status">획순을 불러오지 못했어요.</p><button type="button">다시 시도</button>';
+    recovery.querySelector("button").addEventListener("click", () => {
+      index = 0;
+      media.hidden = false;
+      recovery.remove();
+      if (picture) {
+        delete picture.dataset.fallback;
+        img.classList.remove("entry-static-stroke");
+        updateStroke(picture);
+      } else img.src = original;
+    });
+    return recovery;
+  }
   img.addEventListener("error", useFallback);
   useFallback();
 }

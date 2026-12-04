@@ -9,12 +9,16 @@
 .home-guide h1 { margin: 0; font-size: 28px; font-weight: 500; line-height: 1.4; letter-spacing: -0.03em; word-break: keep-all; }
 .home-guide-highlight { color: var(--accent); font-weight: 800; }
 .home-steps { grid-area: steps; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
-.home-steps li { display: flex; flex-direction: column; padding: 28px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper); }
+.home-steps li, .home-about { display: flex; flex-direction: column; padding: 28px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper); }
 .home-step-number { color: var(--accent); font-size: 14px; font-weight: 700; }
-.home-steps h2 { margin: 16px 0 0; font-size: 20px; line-height: 1.5; letter-spacing: -0.03em; }
-.home-steps p { margin: 12px 0 24px; color: var(--muted); font-size: 15px; line-height: 1.8; word-break: keep-all; }
-.home-steps a { display: inline-flex; align-items: center; gap: 12px; align-self: flex-start; min-height: 44px; margin-top: auto; color: var(--accent); font-size: 14px; font-weight: 600; text-decoration: none; }
-.home-steps a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.home-steps h2, .home-about h2 { margin: 16px 0 0; font-size: 20px; line-height: 1.5; letter-spacing: -0.03em; }
+.home-steps p, .home-about p { margin: 12px 0 24px; color: var(--muted); font-size: 15px; line-height: 1.8; word-break: keep-all; }
+.home-steps a, .home-about a { display: inline-flex; align-items: center; gap: 12px; align-self: flex-start; min-height: 44px; margin-top: auto; color: var(--accent); font-size: 14px; font-weight: 600; text-decoration: none; }
+.home-steps a:hover, .home-about a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.home-about { margin-top: 24px; }
+.home-about h2 { margin-top: 0; }
+.home-about p { margin-bottom: 0; }
+.home-about a { margin-top: 12px; }
 .tree-comparison-example { position: relative; }
 .tree-comparison-example a::after { content: ""; position: absolute; inset: 0; border-radius: var(--radius); }
 .tree-comparison-example:focus-within { outline: 2px solid var(--accent); outline-offset: 3px; }
@@ -25,7 +29,7 @@
   .home-guide-header { text-align: center; }
   .home-guide h1 { font-size: 24px; }
   .home-steps { grid-template-columns: 1fr; }
-  .home-steps li { padding: 24px; }
+  .home-steps li, .home-about { padding: 24px; }
 }
 @media (max-width: 400px) {
   .home-start { width: 100%; padding-inline: 16px; gap: 16px; }

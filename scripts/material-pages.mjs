@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 import { writeGeneratedFile } from "./generated-file.mjs";
 import { studyNavigation } from "./study-nav.mjs";
 import { escapeHtml as e } from "./html.mjs";
+import { readStories, storyPages } from "./story-pages.mjs";
 export { escapeHtml } from "./html.mjs";
 
 const root = new URL("../", import.meta.url);
@@ -72,8 +73,8 @@ export function writeMaterialPages() {
       .replace("[[WORD_DIRECTIONS]]", () => e(JSON.stringify(wordQuizDirections(kanji))))
       .replace(/\[\[(N[1-5])\]\]/g, (_, level) => wordCounts[level].toLocaleString("ko-KR")),
   };
-  const textbook = { path: "book", title: "한자 교재", description: "준비중", body: "<h1>준비중</h1>" };
-  const pages = [materialDirectory(index.rows, levels, grades), textbook, wordQuiz, ...characterPages(kanji, media, index)];
+  const textbook = { path: "book", title: "한자 교재", description: "준비중", body: "<h1>준비중</h1>", index: false };
+  const pages = [materialDirectory(index.rows, levels, grades), textbook, wordQuiz, ...characterPages(kanji, media, index), ...storyPages(readStories())];
   const zoomScript = readFileSync(new URL("src/entry-art-zoom.js", root), "utf8");
   const entryTemplate = template.replace("</head>", '<link rel="stylesheet" href="/src/character-pages.css">\n</head>')
     .replace("</body>", '<script type="module" src="/src/character-page.js"></script>\n</body>');
@@ -99,7 +100,7 @@ export function writeMaterialPages() {
     .replace('<div class="info-back">{{BACK}}</div>', "")
     .replace("</head>", '<link rel="stylesheet" href="/src/study-quiz.css">\n</head>')
     .replace("</body>", '<script type="module" src="/src/jlpt-words.js"></script>\n</body>');
-  const textbookTemplate = template.replace("</header>", "</header>\n" + studyNavigation("navBooks"))
+  const textbookTemplate = template.replace("</header>", "</header>\n" + studyNavigation())
     .replace('<div class="info-back">{{BACK}}</div>', "");
   for (const page of pages) {
     let pageTemplate = template;
@@ -109,9 +110,9 @@ export function writeMaterialPages() {
     else if (page.path === comparisonPath) pageTemplate = entryTemplate;
     else if (page.path.startsWith("kanji/")) pageTemplate = entryDetailTemplate;
     const values = { TITLE: e(`${page.title} | 마나보`), DESCRIPTION: e(page.description), URL: `${origin}/${page.path}/`, BODY: page.body,
-      BACK: page.back ?? "",
+      BACK: page.back ?? "", ROBOTS: page.index === false ? "noindex, follow" : "index, follow, max-image-preview:large",
     };
-    const html = pageTemplate.replace(/\{\{(TITLE|DESCRIPTION|URL|BODY|BACK)\}\}/g, (_, key) => values[key]);
+    const html = pageTemplate.replace(/\{\{(TITLE|DESCRIPTION|URL|BODY|BACK|ROBOTS)\}\}/g, (_, key) => values[key]);
     const directory = new URL(`${page.path}/`, root);
     mkdirSync(directory, { recursive: true });
     writeGeneratedFile(new URL("index.html", directory), html);
@@ -120,5 +121,5 @@ export function writeMaterialPages() {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  process.stdout.write(JSON.stringify(writeMaterialPages().map(page => page.path)));
+  process.stdout.write(JSON.stringify(writeMaterialPages().map(({ path, index }) => ({ path, index: index !== false }))));
 }

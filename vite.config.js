@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { studyNavigation } from "./scripts/study-nav.mjs";
 import { studyPages, studyTemplatePath, writeStudyPages } from "./scripts/study-pages.mjs";
+import { readStories } from "./scripts/story-pages.mjs";
 import { writeKanjiListData } from "./scripts/kanji-list-data.mjs";
 
 const generator = fileURLToPath(new URL("./scripts/material-pages.mjs", import.meta.url));
@@ -20,7 +21,7 @@ writeStudyPages();
 writeKanjiListData();
 const materials = generateMaterials();
 const pageNames = ["index", "404", "textbook/index", "quiz/index", "quiz/choice/index",
-  ...studyPages.map(page => page.path + "/index"), ...materials.map(path => path + "/index"),
+  ...studyPages.map(page => page.path + "/index"), ...materials.map(page => page.path + "/index"),
   "about/index", "privacy-policy/index", "copyright/index", "contact/index"];
 const htmlPaths = new Set(pageNames.map(name => "/" + name + ".html"));
 // The Starpath publisher adds this page after Vite bundles the other HTML entries.
@@ -40,6 +41,16 @@ function notFoundPage(server, built) {
   });
 }
 
+function homeCounts() {
+  const kanji = JSON.parse(readFileSync(new URL("./data/source/kanji.json", import.meta.url), "utf8"));
+  const counts = {
+    MINISTRY: kanji.filter(row => typeof row["문부성"] === "number").length,
+    REFERENCE: kanji.filter(row => row["학년"] === "참고").length,
+    STORY: readStories().length,
+  };
+  return key => counts[key].toLocaleString("ko-KR");
+}
+
 function removedMaterials(req, res, next) {
   const path = new URL(req.url, "http://localhost").pathname;
   if (!/^\/materials(?:\/|$)/.test(path) && !/^\/data\/(?:source(?:\/|$)|(?:kanji|media)\.json$)/.test(path)) return next();
@@ -56,7 +67,9 @@ export default defineConfig({
   }, {
     name: "home-study-navigation",
     transformIndexHtml(html, context) {
-      if (context.path === "/index.html" || context.path === "/") return html.replace("<!-- STUDY_NAV -->", studyNavigation());
+      if (context.path !== "/index.html" && context.path !== "/") return;
+      const count = homeCounts();
+      return html.replace("<!-- STUDY_NAV -->", studyNavigation()).replace(/\{\{(MINISTRY|REFERENCE|STORY)_COUNT\}\}/g, (_, key) => count(key));
     },
   }, {
     name: "adsense-site-verification",
@@ -104,13 +117,13 @@ export default defineConfig({
       server.watcher.on("change", (path) => {
         const catalogDataChanged = /\/data\/source\/(kanji|media|stories)\.json$/.test(path) || path.endsWith("/data/textbook-kanji.md");
         if (catalogDataChanged) writeKanjiListData();
-        if (path === studyTemplatePath) writeStudyPages();
+        if (path === studyTemplatePath || path.endsWith("/data/source/stories.json")) writeStudyPages();
         if (path === studyTemplatePath || path.endsWith("/src/jlpt-words.html") || path.endsWith("/data/jlpt-words/counts.json") ||
             /\/src\/(materials\.html|(?:entry-art-zoom|material-directory-data|study-path|reading-groups|kanji-components|media|image-sources)\.js)$/.test(path) ||
-            /\/scripts\/(material-directory|material-pages|character-pages|html)\.mjs$/.test(path) ||
+            /\/scripts\/(material-directory|material-pages|character-pages|story-pages|html)\.mjs$/.test(path) ||
             catalogDataChanged) generateMaterials();
-        if (/\/previews\/starpath\/(?:data\/(?:overrides|shapes)\.json|scripts\/graph\.mjs)$/.test(path)) generateMaterials();
-        if (/\/previews\/starpath\/(?:src\/template\.html|data\/(?:shapes|overrides)\.json|scripts\/(?:graph|build)\.mjs|preview\.py)$/.test(path)) {
+        if (/\/previews\/starpath\/(?:data\/(?:overrides|shapes)\.json|scripts\/graph\.mjs)$/.test(path) || path.endsWith("/src/starpath-relations.js")) generateMaterials();
+        if (/\/previews\/starpath\/(?:src\/template\.html|data\/(?:shapes|overrides)\.json|scripts\/(?:graph|build)\.mjs|preview\.py)$/.test(path) || path.endsWith("/src/starpath-relations.js")) {
           server.ws.send({ type: "full-reload" });
         }
       });
@@ -120,8 +133,8 @@ export default defineConfig({
     apply: "build",
     closeBundle() {
       const base = readFileSync(new URL("./public/sitemap.xml", import.meta.url), "utf8");
-      const additional = materials.filter(path => path !== "kanji")
-        .map(path => `  <url><loc>https://kanjimanabo.com/${path}/</loc></url>`).join("\n");
+      const additional = materials.filter(page => page.index && page.path !== "kanji")
+        .map(page => `  <url><loc>https://kanjimanabo.com/${page.path}/</loc></url>`).join("\n");
       writeFileSync(new URL("./dist/sitemap.xml", import.meta.url), base.replace("</urlset>", `${additional}\n</urlset>`));
     },
   }],

@@ -131,6 +131,9 @@
 .info-meta { color: var(--muted); font-size: 13px; }
 .info-lead { font-size: 18px; }
 .info-note { padding: 16px 20px; background: var(--bg); border-radius: 8px; }
+.info-page .story-copy p { margin: 0 0 1.35em; }
+.story-pager { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; padding-top: 20px; border-top: 1px solid var(--line); font-size: 15px; }
+.story-pager [rel="next"] { margin-inline-start: auto; text-align: end; }
 .info-contact { padding: 20px; border: 1px solid var(--line); border-radius: 8px; }
 .material-character-index { display: grid; grid-template-columns: repeat(auto-fill, minmax(48px, 1fr)); gap: 8px; margin: 24px 0 0; }
 .material-character-index a { display: grid; place-items: center; min-height: 48px; border: 1px solid var(--line); border-radius: var(--control-radius); color: var(--ink); font-size: 1.35rem; line-height: 1; text-decoration: none; }

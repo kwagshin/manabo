@@ -6,7 +6,8 @@ for (const glyph of ["木", "難", "𠂢"]) {
     await page.goto(`/kanji/${encodeURIComponent(glyph)}/`);
     const section = page.locator(".entry-related");
     await expect(section.getByRole("heading", { name: "관련 한자" })).toBeVisible();
-    await expect(section.locator("[data-study-kanji]")).toHaveCount(0);
+    await expect(section.locator(":scope > p [data-study-kanji]")).toHaveCount(0);
+    await expect(section.locator(".entry-relations a[data-study-kanji]").first()).toHaveAttribute("href", /^\/kanji\/[^/?#]+\//);
     await expect(section).toContainText(`${glyph}에서 시작해 이 한자를 이루는 조각과 그 조각이 들어간 다른 한자를 따라가 보세요.`);
     await expect(section.locator(".entry-starpath-guide")).toHaveText("홈페이지 상단, [한자 학습] - [한자 별길]로 바로 찾아갈 수 있어요.");
     const link = section.getByRole("link", { name: `${glyph}의 한자 별길 펼쳐보기 (새 창)` });
