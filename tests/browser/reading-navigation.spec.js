@@ -237,10 +237,10 @@ test("legacy quiz bookmarks open the matching page, and browser Back and Forward
 test.describe("mobile quiz selector", () => {
   test.use({ viewport: { width: 375, height: 812 }, hasTouch: true });
 
-  test("touch opens the reader directly and the textbook tab opens its own page", async ({ page }) => {
+  test("touch opens the reader directly and the tabs switch to the catalog", async ({ page }) => {
     await page.goto("/learn/");
     const nav = page.getByRole("navigation", { name: "콘텐츠 전환" });
-    await expect(nav.getByRole("link")).toHaveText(["한자 도감", "한자 학습", "한자 교재"]);
+    await expect(nav.getByRole("link")).toHaveText(["한자 도감", "한자 학습"]);
     await expect(nav.locator('[aria-current="page"]')).toHaveText("한자 학습");
     const shelf = page.locator(".quiz-shelf");
     await expect(shelf.getByRole("link")).toHaveCount(4);
@@ -249,16 +249,28 @@ test.describe("mobile quiz selector", () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
     await page.locator("#choose-reading").tap();
     await expect(page.locator("#storyTitle")).toHaveText(stories.find(story => story.id === "story-1").title);
-    await nav.getByRole("link", { name: "한자 교재" }).tap();
-    await expect(page).toHaveURL(/\/book\/$/);
-    await expect(page.getByRole("main")).toHaveText("준비중");
-    for (const meta of ['meta[name="description"]', 'meta[property="og:description"]']) {
-      await expect(page.locator(meta)).toHaveAttribute("content", "준비중");
-    }
-    await expect(nav.locator('[aria-current="page"]')).toHaveText("한자 교재");
     await nav.getByRole("link", { name: "한자 도감" }).tap();
+    await expect(page).toHaveURL(/\/kanji\/$/);
     await expect(nav.locator('[aria-current="page"]')).toHaveText("한자 도감");
   });
+});
+
+test("the unfinished textbook page stays reachable but is neither linked nor indexed", async ({ page }) => {
+  for (const path of ["/", "/kanji/", "/kanji/木/", "/reading/", "/learn/", "/learn/choice/", "/learn/words/", "/learn/game/", "/about/", "/book/"]) {
+    await page.goto(path);
+    await expect(page.locator('a[href^="/book"]'), path).toHaveCount(0);
+  }
+  await expect(page.getByRole("main")).toHaveText("준비중");
+  await expect(page.getByRole("navigation", { name: "콘텐츠 전환" }).getByRole("link")).toHaveText(["한자 도감", "한자 학습"]);
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex, follow");
+  for (const meta of ['meta[name="description"]', 'meta[property="og:description"]']) {
+    await expect(page.locator(meta)).toHaveAttribute("content", "준비중");
+  }
+  await expect(page.locator(".site-tab[aria-current]")).toHaveCount(0);
+  for (const path of ["/kanji/", "/kanji/木/", "/learn/words/"]) {
+    await page.goto(path);
+    await expect(page.locator('meta[name="robots"]'), path).toHaveAttribute("content", "index, follow, max-image-preview:large");
+  }
 });
 
 for (const width of [390, 820, 1440]) test(`switching study tabs keeps the catalog layout at ${width}px`, async ({ page }) => {

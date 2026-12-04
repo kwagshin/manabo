@@ -20,7 +20,7 @@ writeStudyPages();
 writeKanjiListData();
 const materials = generateMaterials();
 const pageNames = ["index", "404", "textbook/index", "quiz/index", "quiz/choice/index",
-  ...studyPages.map(page => page.path + "/index"), ...materials.map(path => path + "/index"),
+  ...studyPages.map(page => page.path + "/index"), ...materials.map(page => page.path + "/index"),
   "about/index", "privacy-policy/index", "copyright/index", "contact/index"];
 const htmlPaths = new Set(pageNames.map(name => "/" + name + ".html"));
 // The Starpath publisher adds this page after Vite bundles the other HTML entries.
@@ -120,8 +120,8 @@ export default defineConfig({
     apply: "build",
     closeBundle() {
       const base = readFileSync(new URL("./public/sitemap.xml", import.meta.url), "utf8");
-      const additional = materials.filter(path => path !== "kanji")
-        .map(path => `  <url><loc>https://kanjimanabo.com/${path}/</loc></url>`).join("\n");
+      const additional = materials.filter(page => page.index && page.path !== "kanji")
+        .map(page => `  <url><loc>https://kanjimanabo.com/${page.path}/</loc></url>`).join("\n");
       writeFileSync(new URL("./dist/sitemap.xml", import.meta.url), base.replace("</urlset>", `${additional}\n</urlset>`));
     },
   }],
