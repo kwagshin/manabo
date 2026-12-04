@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { studyNavigation } from "./scripts/study-nav.mjs";
 import { studyPages, studyTemplatePath, writeStudyPages } from "./scripts/study-pages.mjs";
+import { readStories } from "./scripts/story-pages.mjs";
 import { writeKanjiListData } from "./scripts/kanji-list-data.mjs";
 
 const generator = fileURLToPath(new URL("./scripts/material-pages.mjs", import.meta.url));
@@ -40,6 +41,16 @@ function notFoundPage(server, built) {
   });
 }
 
+function homeCounts() {
+  const kanji = JSON.parse(readFileSync(new URL("./data/source/kanji.json", import.meta.url), "utf8"));
+  const counts = {
+    MINISTRY: kanji.filter(row => typeof row["문부성"] === "number").length,
+    REFERENCE: kanji.filter(row => row["학년"] === "참고").length,
+    STORY: readStories().length,
+  };
+  return key => counts[key].toLocaleString("ko-KR");
+}
+
 function removedMaterials(req, res, next) {
   const path = new URL(req.url, "http://localhost").pathname;
   if (!/^\/materials(?:\/|$)/.test(path) && !/^\/data\/(?:source(?:\/|$)|(?:kanji|media)\.json$)/.test(path)) return next();
@@ -56,7 +67,9 @@ export default defineConfig({
   }, {
     name: "home-study-navigation",
     transformIndexHtml(html, context) {
-      if (context.path === "/index.html" || context.path === "/") return html.replace("<!-- STUDY_NAV -->", studyNavigation());
+      if (context.path !== "/index.html" && context.path !== "/") return;
+      const count = homeCounts();
+      return html.replace("<!-- STUDY_NAV -->", studyNavigation()).replace(/\{\{(MINISTRY|REFERENCE|STORY)_COUNT\}\}/g, (_, key) => count(key));
     },
   }, {
     name: "adsense-site-verification",
