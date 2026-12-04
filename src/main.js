@@ -17,6 +17,7 @@ import { isHistoryReturn, trackHistoryScroll } from "./scroll-history.js";
         readingLink: document.getElementById("choose-reading"),
         storyCopy: document.getElementById("storyCopy"),
         storyTitle: document.getElementById("storyTitle"),
+        storyPageLink: document.getElementById("storyPageLink"),
         gradeStoryLevels: document.getElementById("gradeStoryLevels"),
         jlptStoryLevels: document.getElementById("jlptStoryLevels"),
         quizOptions: document.getElementById("quizOptions"),
@@ -473,6 +474,8 @@ import { isHistoryReturn, trackHistoryScroll } from "./scroll-history.js";
         const version = story?.versions?.[0];
         renderStoryNavigation();
         els.storyTitle.textContent = story?.title || "";
+        els.storyPageLink.parentElement.hidden = !story;
+        if (story) els.storyPageLink.href = `/reading/${story.id}/`;
         if (!version || !text(version.body)) {
           els.storyCopy.innerHTML =
             '<div class="story-empty">등록된 스토리가 없습니다.</div>';

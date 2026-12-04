@@ -20,6 +20,7 @@ dist-ssr
 /materials/
 /kanji/
 /book/
+/reading/*/
 *.local
 .env.local
 

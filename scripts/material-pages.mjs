@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 import { writeGeneratedFile } from "./generated-file.mjs";
 import { studyNavigation } from "./study-nav.mjs";
 import { escapeHtml as e } from "./html.mjs";
+import { readStories, storyPages } from "./story-pages.mjs";
 export { escapeHtml } from "./html.mjs";
 
 const root = new URL("../", import.meta.url);
@@ -73,7 +74,7 @@ export function writeMaterialPages() {
       .replace(/\[\[(N[1-5])\]\]/g, (_, level) => wordCounts[level].toLocaleString("ko-KR")),
   };
   const textbook = { path: "book", title: "한자 교재", description: "준비중", body: "<h1>준비중</h1>", index: false };
-  const pages = [materialDirectory(index.rows, levels, grades), textbook, wordQuiz, ...characterPages(kanji, media, index)];
+  const pages = [materialDirectory(index.rows, levels, grades), textbook, wordQuiz, ...characterPages(kanji, media, index), ...storyPages(readStories())];
   const zoomScript = readFileSync(new URL("src/entry-art-zoom.js", root), "utf8");
   const entryTemplate = template.replace("</head>", '<link rel="stylesheet" href="/src/character-pages.css">\n</head>')
     .replace("</body>", '<script type="module" src="/src/character-page.js"></script>\n</body>');

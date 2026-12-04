@@ -304,6 +304,7 @@ for (const width of [390, 1280]) {
     const positions = [];
     for (const [path, panel] of [["/reading/", ".story-layout"], ["/learn/choice/", "#gameView"]]) {
       await page.goto(path);
+      await expect(page.locator("#learningStatus")).toBeHidden();
       const link = page.getByRole("link", { name: "한자 학습으로", exact: true }).first();
       await expect(link).toHaveAttribute("href", "/learn/");
       await expect(link).toBeInViewport();
