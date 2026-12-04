@@ -60,6 +60,17 @@ for (const ch of ["木", "卵", "森"]) {
   });
 }
 
+test("the first HTML of kanji pages has no load-error or retry wording", async ({ page }) => {
+  for (const path of ["/kanji/木/", "/kanji/車/", "/kanji/卵/", "/kanji/compare/trees/"]) {
+    const response = await page.request.get(encodeURI(path));
+    expect(response.status(), path).toBe(200);
+    // Script source is not page text; the media scripts build these messages only after a failure.
+    const markup = (await response.text()).replace(/<script\b[\s\S]*?<\/script>/g, "");
+    expect(markup, path).toContain("획순");
+    for (const phrase of ["불러오지 못했", "다시 시도"]) expect(markup, path).not.toContain(phrase);
+  }
+});
+
 test.describe("with JavaScript", () => {
   test.use({ javaScriptEnabled: true });
 
