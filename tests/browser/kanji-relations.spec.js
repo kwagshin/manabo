@@ -12,8 +12,8 @@ const relation = (info, glyph) => info[glyph]?.[0];
 
 test.use({ javaScriptEnabled: false });
 
-for (const ch of ["木", "卵", "森"]) {
-  test(`${ch} shows its pieces, related characters and range neighbours without JavaScript`, async ({ page }) => {
+for (const ch of ["文", "木", "卵", "森"]) {
+  test(`${ch} shows its pieces and related characters, without range neighbours, without JavaScript`, async ({ page }) => {
     await page.goto(`/kanji/${encodeURIComponent(ch)}/`);
     const section = page.locator(".entry-related");
     const node = nodes.get(ch);
@@ -47,15 +47,11 @@ for (const ch of ["木", "卵", "森"]) {
     if (containing.length > 40) await expect(all).toHaveAttribute("href", `/learn/game/#${encodeURIComponent(ch)}`);
     else await expect(all).toHaveCount(0);
 
-    for (const [key, field] of [["grade", "학년"], ["jlpt", "등급"]]) {
+    await expect(section.getByRole("heading", { name: "같은 범위의 이웃 한자" })).toHaveCount(0);
+    for (const field of ["학년", "등급"]) {
       const value = catalog.get(ch)[field];
-      const range = rows.filter(row => row[field] === value);
-      expect(range.every(row => Number.isInteger(row["문부성"]))).toBe(true);
-      const ordered = range.sort((a, b) => a["문부성"] - b["문부성"]).map(row => row["한자"]);
-      const index = ordered.indexOf(ch);
-      await expectList(`${value} 상용한자순`, ordered.slice(Math.max(0, index - 3), index + 4));
-      await expect(section.getByRole("list", { name: `${value} 상용한자순` }).locator('[aria-current="true"]')).toContainText(ch);
-      await expect(section.getByRole("link", { name: `${value} 한자 모아 보기` })).toHaveAttribute("href", `/kanji/?${key}=${encodeURIComponent(value)}`);
+      await expect(section.getByRole("list", { name: `${value} 상용한자순` })).toHaveCount(0);
+      await expect(section.getByRole("link", { name: `${value} 한자 모아 보기` })).toHaveCount(0);
     }
   });
 }
