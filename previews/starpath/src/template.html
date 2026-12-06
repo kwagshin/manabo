@@ -274,7 +274,6 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 .piece-links { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; }
 .piece-links button { padding: 4px 8px; min-height: 44px; border: 1px dashed var(--muted); border-radius: 7px; color: var(--ink); background: var(--paper); }
 .piece-links button:hover { background: var(--bg); }
-.piece-links small { margin-inline-start: 5px; color: var(--muted); }
 .star-touch-list { min-width: 0; margin-top: 6px; font-size: .875rem; }
 .star-touch-list summary { min-height: 44px; padding: 11px 2px; cursor: pointer; }
 .star-touch-list .touch-choices {
@@ -588,7 +587,7 @@ function annotate(d) {
   function line(label, value) {
     const row = document.createElement("p"), title = document.createElement("b");
     title.textContent = label + " ";
-    row.append(title, value);
+    row.append(...label ? [title] : [], value);
     box.append(row);
   }
   if (d.radical) line("부수", d.radical);
@@ -598,22 +597,21 @@ function annotate(d) {
   if (parts.length) line("한자의 조각", parts.join(" + "));
   for (const [glyph, [kind, note]] of Object.entries(d.downInfo)) {
     if (kind === "corrected" || sideRelations.has(kind)) continue;
-    line(relationLabels[kind], glyph + (kind === "overlap" ? " · " + note : ""));
+    if (kind === "overlap") line("", glyph + " · " + note);
   }
   const links = document.createElement("div");
   links.className = "piece-links";
   for (const [glyph, [kind, note]] of Object.entries({ ...d.downInfo, ...d.upInfo })) {
     if (!sideRelations.has(kind)) continue;
-    const btn = document.createElement("button"), label = document.createElement("small");
+    const btn = document.createElement("button");
     btn.type = "button";
     btn.dataset.k = glyph;
     btn.dataset.relation = kind;
-    label.textContent = relationLabels[kind];
-    btn.append(glyph, label);
+    btn.append(glyph);
     btn.setAttribute("aria-label", relationLabels[kind] + " " + glyph + ", 이 별로 이동");
     btn.onclick = () => visit(glyph, {focus: true, fromPiece: !!d.formCounts?.[glyph]});
     links.append(btn);
-    if (kind === "form" && d.downInfo[glyph]) line(relationLabels[kind], note);
+    if (kind === "form" && d.downInfo[glyph]) line("", note);
     if (d.formCounts?.[glyph]) {
       const shortcut = document.createElement("button");
       shortcut.type = "button";
@@ -764,8 +762,10 @@ function draw(fade = true, focus = false) {
  if (!activeNode || W < 40 || H < 40) return;
  drawnWidth = W;
  drawnHeight = H;
- const d = activeNode, list = d.up.filter(k => !sideRelations.has(d.upInfo[k]?.[0])),
-   ps = d.c.filter(k => !sideRelations.has(d.downInfo[k]?.[0]));
+ const d = activeNode, info = {...d.downInfo, ...d.upInfo}, list = d.up.filter(k => !sideRelations.has(d.upInfo[k]?.[0])),
+   pieces = d.c.filter(k => !sideRelations.has(d.downInfo[k]?.[0]));
+ // A star with nothing else on the map shows its sidebar candidates in the piece row.
+ const ps = list.length || pieces.length ? pieces : Object.keys(info).filter(k => sideRelations.has(info[k][0]));
  const n = list.length, np = ps.length, cx = W / 2, cy = H / 2;
  const {center:cs, size:rs, points:pos} = fitMap(W, H, n, np > 0);
  board.toggleAttribute('data-compact', rs <= 28);
@@ -785,8 +785,8 @@ function draw(fade = true, focus = false) {
    return b;
  });
  const components = ps.map((k, i) => {
-   const b = button(k, 'component', cx+(i-(np-1)/2)*gapP, cy+py, partSize, (relationLabels[d.downInfo[k]?.[0]] || '이 한자를 이루는 조각') + ' ' + k + ', 이 별로 이동');
-   b.dataset.relation = d.downInfo[k]?.[0] || 'piece';
+   const b = button(k, 'component', cx+(i-(np-1)/2)*gapP, cy+py, partSize, (relationLabels[info[k]?.[0]] || '이 한자를 이루는 조각') + ' ' + k + ', 이 별로 이동');
+   b.dataset.relation = info[k]?.[0] || 'piece';
    return b;
  });
  const center = button(cur, 'current', cx, cy, cs, '현재 별 ' + cur + ' ' + d.h + '. 관측하기');

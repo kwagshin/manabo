@@ -24,7 +24,8 @@ for (const width of [390, 1280]) {
     const forms = page.locator('#piece-notes [data-relation="form"]');
     await forms.click();
     await expect(map.locator(".cur")).toHaveAttribute("data-k", "竹");
-    await expect(map.locator('[data-k="𥫗"]')).toHaveCount(0);
+    await expect(map.locator('.part[data-k="𥫗"]')).toHaveCount(1);
+    await expect(map.locator('.rel[data-k="𥫗"]')).toHaveCount(0);
     await expect(forms).toHaveAttribute("data-k", "𥫗");
     await expect(page.getByRole("button", {name:"𥫗 꼴로 들어간 한자 24자 보기"})).toBeVisible();
     await page.goBack();
@@ -44,7 +45,8 @@ for (const width of [390, 1280]) {
     await expect(map.locator(".cur")).toHaveAttribute("data-k","算");
     await page.goto("/learn/game/#森");
     await expect(map.locator('.part[data-k="木"]')).toHaveCount(3);
-    await expect(page.locator("#piece-notes")).toContainText("겹쳐 보이는 조각");
+    await expect(page.locator("#piece-notes")).toContainText("林 · 木 세 개 중 두 개를 함께 보면 林이에요.");
+    await expect(page.locator("#piece-notes")).not.toContainText("겹쳐 보이는 조각");
     await move("林","part");
     await expect(map.locator('.part[data-k="木"]')).toHaveCount(2);
     await expect(map.locator('.rel[data-k="森"]')).toHaveCount(1);
@@ -52,9 +54,11 @@ for (const width of [390, 1280]) {
     await expect(page.locator("#piece-notes")).toContainText("日 + 靑");
     await expect(page.locator("#piece-notes")).toContainText("日 + 青");
     await page.goto("/learn/game/#卵");
-    await expect(map.locator('[data-k="卯"]')).toHaveCount(0);
-    await page.getByRole("button", {name:"닮은 한자 卯, 이 별로 이동"}).click();
-    await expect(page.getByRole("button",{name:"닮은 한자 卵, 이 별로 이동"})).toBeVisible();
+    await expect(map.locator('.part[data-k="卯"]')).toHaveCount(1);
+    await expect(map.locator('.rel[data-k="卯"]')).toHaveCount(0);
+    await expect(page.locator("#piece-notes")).not.toContainText("닮은 한자");
+    await page.locator("#piece-notes").getByRole("button", {name:"닮은 한자 卯, 이 별로 이동"}).click();
+    await expect(page.locator("#piece-notes").getByRole("button",{name:"닮은 한자 卵, 이 별로 이동"})).toBeVisible();
     for (const [glyph, radical] of [["問","口"], ["聞","耳"], ["闘","門"]]) {
       await page.goto("/learn/game/#" + glyph);
       await expect(page.locator("#piece-notes")).toContainText("부수 " + radical);
