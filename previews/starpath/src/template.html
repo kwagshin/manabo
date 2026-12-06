@@ -300,14 +300,15 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 :root[data-theme="dark"] .star-night-guide > :not(.star-night-menu-tip),
 :root[data-theme="dark"] .standalone .star-night-guide, .standalone .star-night-menu-tip { display:none; }
 .standalone .learning-action { color: var(--accent); font-weight: 700; }
-.key-relation { height: 2px; }
-.key-relation::before {
+.key-relation, .key-side { height: 2px; }
+.key-relation::before, .key-side::before {
   content: ""; position: absolute; inset: 0;
   background: radial-gradient(circle at 1px 50%, var(--end-dot) 0 .8px, transparent 1.1px) 0 0 / 4px 2px repeat-x;
   -webkit-mask-image: linear-gradient(to right, transparent, black);
   mask-image: linear-gradient(to right, transparent, black);
 }
-.key-relation::after {
+.key-side::before { background: repeating-linear-gradient(to right, var(--end-dot) 0 5px, transparent 5px 8px); }
+.key-relation::after, .key-side::after {
   content: ""; position: absolute; right: 0; top: 50%; transform: translateY(-50%);
   width: 5px; height: 5px; border-radius: 50%; background: var(--end-dot);
 }
@@ -388,6 +389,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     .rel.many > span { background: var(--bg); font-size: 67cqi; }
     .board[data-compact] .rel.many > span { font-size: 83cqi; }
     .rel > span { font: 500 54cqi/1 var(--ja); }
+    .rel > small { position: absolute; top: 100%; left: 50%; translate: -50% 1px; padding: 0 3px; border-radius: 3px; background: var(--bg); color: var(--muted); font: 11px/1.2 var(--ko); white-space: nowrap; pointer-events: none; }
     .cell { border:0; border-radius:50%; box-shadow:0 1px 3px rgb(0 0 0 / .06); }
     .cell::before { content:""; position:absolute; inset:-5.56%; border-radius:50%; }
     .cell > span { font: 500 47cqi/1 var(--ja); }
@@ -416,7 +418,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       .star-search label { margin: 0; }
       .star-search-field { min-width: 0; }
       .board-key { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; margin: 8px 0 0; padding: 0; border: 0; font-size: 12px; }
-      .board-key ul { display: flex; gap: 10px; margin: 0; }
+      .board-key ul { display: flex; flex-wrap: wrap; gap: 4px 10px; margin: 0; }
       .board-key li, .board-key .location { gap: 5px; }
       .star-help { margin-top: 5px; line-height: 1.45; }
       .star-night-guide { row-gap:4px; margin-top:8px; padding-top:8px; }
@@ -470,6 +472,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           <ul aria-label="지도 범례">
             <li><i class="key-cell" aria-hidden="true"></i><h2 id="map-heading">이 한자를 이루는 조각</h2></li>
             <li><i class="key-relation" aria-hidden="true"></i><span id="map-other-key">이 조각이 들어간 한자</span></li>
+            <li id="map-side-key" hidden><i class="key-side" aria-hidden="true"></i><span>연결 후보 (구성 조각 아님)</span></li>
           </ul>
         </div>
         <div id="piece-notes" class="piece-notes"></div>
@@ -766,8 +769,11 @@ function draw(fade = true, focus = false) {
  drawnHeight = H;
  const d = activeNode, list = d.up.filter(k => !sideRelations.has(d.upInfo[k]?.[0])),
    ps = d.c.filter(k => !sideRelations.has(d.downInfo[k]?.[0]));
+ // Same source and order as the sidebar candidates in annotate().
+ const bridges = list.length || ps.length ? [] : Object.entries({...d.downInfo, ...d.upInfo})
+   .filter(([, [kind]]) => sideRelations.has(kind)).map(([k, [kind]]) => [k, kind]);
  const n = list.length, np = ps.length, cx = W / 2, cy = H / 2;
- const {center:cs, size:rs, points:pos} = fitMap(W, H, n, np > 0);
+ const {center:cs, size:rs, points:pos} = fitMap(W, H, n || bridges.length, np > 0);
  board.toggleAttribute('data-compact', rs <= 28);
  const gapP = np > 1 ? Math.min(150, (W - 12) / np) : 0;
  const partSlot = Math.min(92, H * .16, np > 1 ? gapP - 6 : 92);
@@ -784,15 +790,26 @@ function draw(fade = true, focus = false) {
    if (n > 9) b.classList.add('many');
    return b;
  });
+ const sides = bridges.map(([k, kind], i) => {
+   const [x,y] = pos[i];
+   const b = button(k, 'related', cx+x, cy+y, rs, relationLabels[kind] + ' ' + k + ', 이 별로 이동');
+   const caption = document.createElement('small');
+   caption.textContent = relationLabels[kind];
+   b.append(caption);
+   b.dataset.relation = kind;
+   b.dataset.side = '';
+   return b;
+ });
  const components = ps.map((k, i) => {
    const b = button(k, 'component', cx+(i-(np-1)/2)*gapP, cy+py, partSize, (relationLabels[d.downInfo[k]?.[0]] || '이 한자를 이루는 조각') + ' ' + k + ', 이 별로 이동');
    b.dataset.relation = d.downInfo[k]?.[0] || 'piece';
    return b;
  });
  const center = button(cur, 'current', cx, cy, cs, '현재 별 ' + cur + ' ' + d.h + '. 관측하기');
- cv.replaceChildren(...relatives, ...components, center);
+ cv.replaceChildren(...relatives, ...sides, ...components, center);
  board.removeAttribute('data-moving');
- setTrails(center, relatives, components);
+ setTrails(center, [...relatives, ...sides], components);
+ sideKey.hidden = !sides.length;
  document.getElementById('map-location').textContent = show(cur);
  annotate(d);
  map.setAttribute('aria-label', cur + ' · 이 한자를 이루는 조각과 이 조각이 들어간 한자');
@@ -802,6 +819,7 @@ function draw(fade = true, focus = false) {
 
 const mapHeading = document.getElementById("map-heading");
 const otherKey = document.getElementById("map-other-key");
+const sideKey = document.getElementById("map-side-key");
 const piecesTitle = mapHeading.textContent, containingTitle = otherKey.textContent;
 function showMapHeading(fromPiece) {
   mapHeading.textContent = fromPiece ? containingTitle : piecesTitle;
@@ -860,7 +878,8 @@ async function visit(k, {focus = false, push = true, fromPiece = false, missing 
 function go(k, b) {
   if (moving || k === cur) return;
   const keyboard = b.matches(':focus-visible');
-  const arrive = () => visit(k, {focus: keyboard, fromPiece: b.dataset.kind === 'component'});
+  const fromPiece = 'side' in b.dataset ? !!activeNode.formCounts?.[k] : b.dataset.kind === 'component';
+  const arrive = () => visit(k, {focus: keyboard, fromPiece});
   if (still.matches) { arrive(); return; }
   moving = true;
   board.setAttribute('data-moving', '');
@@ -1238,7 +1257,7 @@ function createTrails(board, map, dialog, reducedMotion) {
     floaters = relatives.map((button, i) => ({key: button, glyph: button.firstElementChild,
       phase: i * 2.1, speed: 2 * Math.PI / (5300 + i * 430)}));
     function link(near, far, inward, parents = []) {
-      return {near, far, inward, parents, light: 0, opacity: 1};
+      return {near, far, inward, parents, side: far.dataset?.side !== undefined, light: 0, opacity: 1};
     }
     const outward = relatives.map(node => link(center, node, false));
     const stem = link(center, fork, true);
@@ -1334,9 +1353,9 @@ function createTrails(board, map, dialog, reducedMotion) {
   }
 
   function drawTrack(link) {
-    ctx.setLineDash([1.2, 4]);
+    ctx.setLineDash(link.side ? [5, 5] : [1.2, 4]);
     ctx.globalAlpha = link.opacity;
-    stroke(0, link.length, trackFade(link), 1.15);
+    stroke(0, link.length, trackFade(link), link.side ? 1.5 : 1.15);
     ctx.setLineDash([]);
     if (!link.inward) {
       dot(link.length, 2.2, endDot);
