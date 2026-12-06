@@ -28,25 +28,27 @@ const sideOnly = {
   凸: [["凵", "game"]],
   爪: [["爫", "form"]],
 };
+const kindWords = ["탐색 연결", "모양 비교", "닮은 한자", "다른 글자꼴", "모양으로 확인한 조각", "겹쳐 보이는 조각", "별길에서 쓰는 글자꼴"];
 const pairs = locator => locator.evaluateAll(nodes => nodes.map(node => [node.dataset.k, node.dataset.relation]));
+async function expectNoKindWords(page) {
+  const shown = await page.locator(".starpath").innerText();
+  for (const word of kindWords) expect(shown).not.toContain(word);
+}
 
 for (const [kanji, expected] of Object.entries(sideOnly)) {
-  test(`${kanji} shows its sidebar candidates as dashed map stars`, async ({ page }) => {
+  test(`${kanji} shows its sidebar candidates as map pieces`, async ({ page }) => {
     const errors = [];
     page.on("pageerror", error => errors.push(error.message));
     await page.goto("/learn/game/#" + encodeURIComponent(kanji));
     await expect(page.locator("#map .cur")).toHaveAttribute("data-k", kanji);
-    const candidates = page.locator("#map .rel[data-side]");
-    await expect(candidates).toHaveCount(expected.length);
-    expect(await pairs(candidates)).toEqual(expected);
+    const pieces = page.locator("#map .part");
+    await expect(pieces).toHaveCount(expected.length);
+    expect(await pairs(pieces)).toEqual(expected);
     expect(await pairs(page.locator("#piece-notes .piece-links button[data-k]"))).toEqual(expected);
-    await expect(page.locator("#map .rel:not([data-side]), #map .part")).toHaveCount(0);
-    await expect(page.locator("#map-side-key")).toBeVisible();
-    for (const [glyph, kind] of expected) {
-      const star = page.locator(`#map .rel[data-side][data-k="${glyph}"]`);
-      await expect(star.locator("small")).toHaveText(await page.locator(`.piece-links button[data-k="${glyph}"] small`).textContent());
-      await expect(star).toHaveAttribute("data-relation", kind);
-      await star.click();
+    await expect(page.locator("#map .rel")).toHaveCount(0);
+    await expectNoKindWords(page);
+    for (const [glyph] of expected) {
+      await page.locator(`#map .part[data-k="${glyph}"]`).click();
       await expect(page.locator("#map .cur")).toHaveAttribute("data-k", glyph);
       await page.goBack();
       await expect(page.locator("#map .cur")).toHaveAttribute("data-k", kanji);
@@ -59,33 +61,32 @@ test("stars with map relations or no candidates keep their map", async ({ page }
   await page.goto("/learn/game/#" + encodeURIComponent("亅"));
   await expect(page.locator("#map .cur")).toHaveAttribute("data-k", "亅");
   await expect(page.locator("#map .rel, #map .part")).toHaveCount(0);
-  await expect(page.locator("#map-side-key")).toBeHidden();
   await page.goto("/learn/game/#" + encodeURIComponent("文"));
   await expect(page.locator("#map .cur")).toHaveAttribute("data-k", "文");
   await expect(page.locator("#map .rel")).toHaveCount(5);
   await expect(page.locator("#map .part")).toHaveCount(2);
-  await expect(page.locator("#map [data-side]")).toHaveCount(0);
-  await expect(page.locator("#map-side-key")).toBeHidden();
+  await page.goto("/learn/game/#" + encodeURIComponent("森"));
+  await expect(page.locator("#piece-notes")).toContainText("林 · 木 세 개 중 두 개를 함께 보면 林이에요.");
+  await expectNoKindWords(page);
 });
 
-test("a form candidate on the map opens the same view as the sidebar button", async ({ page }) => {
+test("a candidate piece opens the same view as the sidebar button", async ({ page }) => {
   await page.goto("/learn/game/#" + encodeURIComponent("竹"));
-  await page.locator('#map .rel[data-side][data-k="𥫗"]').click();
+  await page.locator('#map .part[data-k="𥫗"]').click();
   await expect(page.locator("#map .cur")).toHaveAttribute("data-k", "𥫗");
-  const mapView = await page.locator("#map-heading").textContent();
+  await expect(page.locator("#map-heading")).toHaveText("이 조각이 들어간 한자");
   await page.goBack();
   await expect(page.locator("#map .cur")).toHaveAttribute("data-k", "竹");
   await page.locator('.piece-links button[data-k="𥫗"]').click();
   await expect(page.locator("#map .cur")).toHaveAttribute("data-k", "𥫗");
-  await expect(page.locator("#map-heading")).toHaveText(mapView);
-  expect(await page.evaluate(() => history.state?.starpathFromPiece)).toBe(true);
+  await expect(page.locator("#map-heading")).toHaveText("이 조각이 들어간 한자");
 });
 
-test("keyboard Enter on a candidate moves to it", async ({ page }) => {
+test("keyboard Enter on a candidate piece moves to it", async ({ page }) => {
   await page.goto("/learn/game/#" + encodeURIComponent("局"));
-  await page.locator('#map .rel[data-side][data-k="口"]').focus();
+  await page.locator('#map .part[data-k="口"]').focus();
   await page.keyboard.press("Tab");
-  await expect(page.locator('#map .rel[data-side][data-k="句"]')).toBeFocused();
+  await expect(page.locator('#map .part[data-k="句"]')).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page.locator("#map .cur")).toHaveAttribute("data-k", "句");
 });
