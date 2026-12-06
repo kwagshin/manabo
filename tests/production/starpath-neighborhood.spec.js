@@ -24,7 +24,8 @@ for (const width of [390, 1280]) {
     const forms = page.locator('#piece-notes [data-relation="form"]');
     await forms.click();
     await expect(map.locator(".cur")).toHaveAttribute("data-k", "竹");
-    await expect(map.locator('[data-k="𥫗"]')).toHaveCount(0);
+    await expect(map.locator('.rel[data-side][data-relation="form"][data-k="𥫗"]')).toHaveCount(1);
+    await expect(map.locator('.part[data-k="𥫗"]')).toHaveCount(0);
     await expect(forms).toHaveAttribute("data-k", "𥫗");
     await expect(page.getByRole("button", {name:"𥫗 꼴로 들어간 한자 24자 보기"})).toBeVisible();
     await page.goBack();
@@ -52,9 +53,10 @@ for (const width of [390, 1280]) {
     await expect(page.locator("#piece-notes")).toContainText("日 + 靑");
     await expect(page.locator("#piece-notes")).toContainText("日 + 青");
     await page.goto("/learn/game/#卵");
-    await expect(map.locator('[data-k="卯"]')).toHaveCount(0);
-    await page.getByRole("button", {name:"닮은 한자 卯, 이 별로 이동"}).click();
-    await expect(page.getByRole("button",{name:"닮은 한자 卵, 이 별로 이동"})).toBeVisible();
+    await expect(map.locator('.rel[data-side][data-relation="similar"][data-k="卯"]')).toHaveCount(1);
+    await expect(map.locator('.part[data-k="卯"]')).toHaveCount(0);
+    await page.locator("#piece-notes").getByRole("button", {name:"닮은 한자 卯, 이 별로 이동"}).click();
+    await expect(page.locator("#piece-notes").getByRole("button",{name:"닮은 한자 卵, 이 별로 이동"})).toBeVisible();
     for (const [glyph, radical] of [["問","口"], ["聞","耳"], ["闘","門"]]) {
       await page.goto("/learn/game/#" + glyph);
       await expect(page.locator("#piece-notes")).toContainText("부수 " + radical);
