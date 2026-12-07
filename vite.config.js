@@ -26,15 +26,13 @@ const pageNames = ["index", "404", "textbook/index", "quiz/index", "quiz/choice/
 const htmlPaths = new Set(pageNames.map(name => "/" + name + ".html"));
 // The Starpath publisher adds this page after Vite bundles the other HTML entries.
 htmlPaths.add("/learn/game/index.html");
-// Local-only previews: served by the dev server, never in the build input or dist.
-const devOnlyPaths = new Set(["/previews/intro/index.html"]);
 
 function notFoundPage(server, built) {
   return () => server.middlewares.use(async (req, res, next) => {
     if (!["GET", "HEAD"].includes(req.method)) return next();
     try {
       const path = decodeURIComponent(new URL(req.url, "http://localhost").pathname);
-      if (htmlPaths.has(path) || (!built && devOnlyPaths.has(path))) return next();
+      if (htmlPaths.has(path)) return next();
       const page = readFileSync(new URL(built ? "./dist/404.html" : "./404.html", import.meta.url), "utf8");
       const body = built ? page : await server.transformIndexHtml("/404.html", page);
       res.writeHead(404, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache" });
@@ -75,7 +73,7 @@ export default defineConfig({
     },
   }, {
     name: "adsense-site-verification",
-    transformIndexHtml: (html, context) => devOnlyPaths.has(context.path) ? undefined : [{
+    transformIndexHtml: () => [{
       tag: "meta",
       attrs: { name: "google-adsense-account", content: "ca-pub-6751763449937427" },
       injectTo: "head",
