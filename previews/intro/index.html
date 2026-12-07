@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>[미리보기] 마나보 막 쓰는 한자 도감 소개</title>
+    <title>[미리보기] 마나보 PDF 책 연동 웹사이트</title>
     <meta name="robots" content="noindex, nofollow" />
     <meta name="theme-color" content="#bc002d" />
     <link rel="icon" href="/favicon.svg?v=stick-accent-20261007" type="image/svg+xml" />
@@ -17,7 +17,10 @@
   </script>
   </head>
   <body>
-    <p class="intro-preview-flag" role="note">비공개 로컬 미리보기입니다. 운영 사이트에는 배포되지 않습니다.</p>
+    <div class="intro-preview-flag" role="note">
+      <p>비공개 로컬 미리보기 · 배포 안 됨 · 모의 코드 <code>TEST-2324</code></p>
+      <button type="button" data-mock-reset>모의 기기 등록 지우기</button>
+    </div>
     <div class="wrap intro-wrap">
       <header class="site-header">
         <a class="brand-link" href="/"><img class="brand-icon" src="/favicon.svg?v=stick-accent-20261007" alt="" width="36" height="36" /><span class="brand-text"><span class="brand-name">마나보</span><span class="brand-subtitle">그림으로 배우는 일본어 한자</span></span></a>
@@ -25,74 +28,50 @@
       </header>
       <main class="intro-main">
         <section class="intro-hero" aria-labelledby="intro-title">
-          <p class="intro-kicker">「마나보 막 쓰는 한자 도감」 PDF · JLPT 순 622쪽</p>
+          <p class="intro-badge">마나보 PDF 책 연동 웹사이트</p>
           <h1 id="intro-title">아낌없이 쓰고,<br /><strong>그림으로 기억하는 한자 2,324자</strong></h1>
-          <p class="intro-lead">인쇄하거나 태블릿에 바로 써 가며 외우는 한자 도감입니다. 책에서 한자를 누르면 웹의 상세 화면으로 이어지고, 문제와 별길로 복습할 수 있습니다.</p>
-          <div class="intro-glyphs" aria-hidden="true"><span>木</span><span>林</span><span>森</span></div>
-          <div class="intro-actions">
-            <a class="intro-button intro-button-primary" href="#purchase">구매 안내 보기</a>
-            <a class="intro-button" href="#purchase">구매자 입장</a>
+        </section>
+
+        <section class="intro-video" aria-label="마나보 소개 영상">
+          <div class="intro-video-slot" data-video-slot="intro">
+            <p>마나보 소개 영상</p>
+            <span>영상 주소가 정해지면 이 자리에 넣습니다. (테스트용 빈 자리)</span>
           </div>
         </section>
 
-        <section class="intro-section" aria-labelledby="compare-title">
-          <h2 id="compare-title"><span class="intro-number" aria-hidden="true">01</span>책과 웹, 이렇게 나눠 씁니다</h2>
-          <div class="intro-compare">
-            <article>
-              <h3>책 (PDF)</h3>
-              <ul>
-                <li>JLPT N5부터 N1까지 2,324자를 한 권에</li>
-                <li>한자마다 기억용 그림과 암기 풀이</li>
-                <li>인쇄하거나 태블릿에서 직접 필기</li>
-              </ul>
-            </article>
-            <article>
-              <h3>웹 (구매자 전용)</h3>
-              <ul>
-                <li>한자 상세: 획순, 훈음, 음독·훈독, 예시 단어</li>
-                <li>사지선다·단어·독해 문제로 복습</li>
-                <li>별길에서 모양이 이어지는 한자 따라가기</li>
-              </ul>
-            </article>
-          </div>
-          <p class="intro-audience">한국어로 일본어 한자를 공부하는 분, JLPT를 준비하며 손으로 쓰고 그림으로 외우고 싶은 분께 맞춰 만들었습니다.</p>
+        <section class="intro-entry" aria-label="구매자 입장">
+          <form class="intro-code-form" data-code-form novalidate>
+            <label for="access-code">구매자 접속코드</label>
+            <div class="intro-code-row">
+              <input id="access-code" name="code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" aria-describedby="access-code-help access-code-status" />
+              <button class="intro-button intro-button-primary" type="submit">입장하기</button>
+            </div>
+            <p id="access-code-help" class="intro-help">「마나보 막 쓰는 한자 도감」을 구매할 때 받은 코드를 넣으면 이 기기가 등록됩니다.</p>
+            <p id="access-code-status" class="intro-status" role="status" aria-live="polite" data-code-status></p>
+          </form>
+        </section>
+
+        <section class="intro-purchase" aria-labelledby="purchase-title">
+          <h2 id="purchase-title">아직 책이 없으신가요?</h2>
+          <p>판매처와 가격이 정해지면 구매 페이지로 연결합니다.</p>
+          <button class="intro-button" type="button" disabled data-placeholder="purchase">구매하기 (준비 중)</button>
         </section>
 
         <section class="intro-section" aria-labelledby="howto-title">
-          <h2 id="howto-title"><span class="intro-number" aria-hidden="true">02</span>사용법</h2>
+          <h2 id="howto-title">책과 웹, 이렇게 써요</h2>
           <ol class="intro-steps">
             <li><strong>PDF에서 한자를 누릅니다</strong><span>책의 한자마다 웹 상세 화면 링크가 들어 있습니다.</span></li>
-            <li><strong>웹에서 한자 상세를 봅니다</strong><span>처음 한 번 구매자 확인을 마치면 누른 한자 화면으로 바로 돌아옵니다.</span></li>
-            <li><strong>문제와 별길로 복습합니다</strong><span>사지선다, 단어, 독해 문제를 풀고 별길에서 이어지는 한자를 익힙니다.</span></li>
+            <li><strong>웹에서 한자 상세를 봅니다</strong><span>처음 한 번 접속코드를 넣으면 누른 한자로 돌아옵니다. 등록한 기기에서는 바로 열립니다.</span></li>
+            <li><strong>문제를 풀고 별길을 따라갑니다</strong><span>사지선다·단어·독해 문제로 복습하고, 별길에서 모양이 이어지는 한자를 익힙니다.</span></li>
           </ol>
-        </section>
-
-        <section class="intro-section" aria-labelledby="video-title">
-          <h2 id="video-title"><span class="intro-number" aria-hidden="true">03</span>소개 영상</h2>
-          <div class="intro-video-slot" data-video-slot>
-            <p>영상 자리 (테스트용 빈 슬롯)</p>
-            <span>유튜브 영상 주소가 정해지면 이 자리에 넣습니다.</span>
-          </div>
-        </section>
-
-        <section class="intro-section" id="purchase" aria-labelledby="purchase-title">
-          <h2 id="purchase-title"><span class="intro-number" aria-hidden="true">04</span>구매와 입장</h2>
-          <div class="intro-purchase">
-            <div>
-              <h3>PDF 구매</h3>
-              <p>판매처와 가격이 정해지면 안내합니다.</p>
-              <button class="intro-button intro-button-primary" type="button" disabled data-placeholder="purchase">구매하기 (준비 중)</button>
-            </div>
-            <div>
-              <h3>이미 구매하셨나요?</h3>
-              <p>구매자 확인 방식이 정해지면 여기서 입장합니다.</p>
-              <button class="intro-button" type="button" disabled data-placeholder="buyer-entry">구매자 입장 (준비 중)</button>
-            </div>
+          <div class="intro-video-slot" data-video-slot="howto">
+            <p>PDF → 웹 사용법 영상</p>
+            <span>영상 주소가 정해지면 이 자리에 넣습니다. (테스트용 빈 자리)</span>
           </div>
         </section>
 
         <section class="intro-section" aria-labelledby="info-title">
-          <h2 id="info-title"><span class="intro-number" aria-hidden="true">05</span>이용 안내와 문의</h2>
+          <h2 id="info-title">이용 안내와 문의</h2>
           <ul class="intro-links">
             <li><a href="/about/">사이트 소개</a></li>
             <li><a href="/copyright/">저작권 및 이용 안내</a></li>
@@ -119,6 +98,7 @@
           <button class="analytics-settings" type="button" data-analytics-settings>방문 분석 설정</button></p>
       </footer>
     </div>
+    <script type="module" src="/previews/intro/intro.js"></script>
     <script type="module" src="/src/site-info.js"></script>
   </body>
 </html>
