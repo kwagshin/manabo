@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 
 const accessCode = "manabo26";
 const learningPaths = ["/kanji/", "/kanji/%E6%9C%A8/", "/kanji/compare/trees/", "/learn/", "/learn/choice/", "/learn/words/", "/learn/game/", "/reading/", "/reading/story-1/"];
-const openPaths = ["/", "/guide/", "/about/", "/privacy-policy/", "/copyright/", "/contact/"];
+const openPaths = ["/guide/", "/about/", "/privacy-policy/", "/copyright/", "/contact/"];
 
 async function prepare(page, { consent = true } = {}) {
   if (consent) await page.addInitScript(() => localStorage.setItem("manabo-analytics-consent-v1", JSON.stringify({ choice: "denied", at: Date.now() })));
@@ -60,7 +60,44 @@ test.describe("a device that has not entered the code", () => {
     expect(errors).toEqual([]);
   });
 
-  test("every learning page sends the visitor to the guide; home, guide and policy pages stay open", async ({ page }) => {
+  test("the root sends a first visit to the guide and a returning visit straight to the catalog", async ({ page }) => {
+    await prepare(page);
+    const destinations = [];
+    page.on("request", request => {
+      if (request.isNavigationRequest()) destinations.push(new URL(request.url()).pathname);
+    });
+
+    await page.goto("/", { waitUntil: "commit" });
+    await expect(page).toHaveURL(/\/guide\/$/);
+    await expect(codeInput(page)).toBeVisible();
+    expect(destinations).toEqual(["/", "/guide/"]);
+
+    await codeInput(page).fill(accessCode);
+    await enter(page).click();
+    await expect(page).toHaveURL(/\/kanji\/$/);
+    await expect(page.getByRole("heading", { name: "한자 도감", exact: true })).toBeVisible();
+
+    destinations.length = 0;
+    await page.goto("/", { waitUntil: "commit" });
+    await expect(page).toHaveURL(/\/kanji\/$/);
+    await expect(page.getByRole("heading", { name: "한자 도감", exact: true })).toBeVisible();
+    expect(destinations).toEqual(["/", "/kanji/"]);
+  });
+
+  test("a historical home bookmark still returns to the original kanji after entry", async ({ page }) => {
+    await prepare(page);
+    const fragment = "#kanji=%E6%9C%A8";
+    await page.goto("/" + fragment, { waitUntil: "commit" });
+    await expect(codeInput(page)).toBeVisible();
+    expect(new URL(page.url()).searchParams.get("next")).toBe("/kanji/" + fragment);
+
+    await codeInput(page).fill(accessCode);
+    await enter(page).click();
+    await expect(page).toHaveURL(/\/kanji\/%E6%9C%A8\/$/);
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("木");
+  });
+
+  test("every learning page sends the visitor to the guide; the guide and policy pages stay open", async ({ page }) => {
     await prepare(page);
     for (const path of learningPaths) {
       await page.goto(path);
@@ -148,6 +185,8 @@ test.describe("a device that has not entered the code", () => {
     await enter(page).click();
     await expect(page).toHaveURL(/\/kanji\/%E6%9C%A8\/\?from=pdf#reading$/);
     await expect(page.getByRole("heading", { level: 1 })).toContainText("木");
+    await page.goto("/", { waitUntil: "commit" });
+    await expect(page).toHaveURL(/\/kanji\/$/);
     await page.goto("/learn/game/");
     await expect(page.locator("#map .cur")).toHaveAttribute("data-k", "門");
   });
@@ -188,12 +227,8 @@ test.describe("a device that has not entered the code", () => {
   });
 });
 
-test("the home page and every footer link to the guide", async ({ page }) => {
+test("every footer links to the guide", async ({ page }) => {
   await prepare(page);
-  await page.goto("/");
-  await expect(page.getByRole("link", { name: "한자 도감 열기" })).toHaveAttribute("href", "/kanji/");
-  await page.getByRole("link", { name: "구매자 입장 · 이용 가이드" }).click();
-  await expect(page).toHaveURL(/\/guide\/$/);
   for (const path of [...openPaths, "/kanji/", "/kanji/木/", "/learn/", "/learn/game/", "/reading/"]) {
     await page.goto(path);
     await expect(page.locator("footer").getByRole("link", { name: "이용 가이드" }).first(), path).toHaveAttribute("href", "/guide/");

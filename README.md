@@ -103,7 +103,7 @@ Google JSON·Drive 체크섬 비교 → 변경분 변환 → 검증 → 배포 �
 
 | 파일 | 역할 |
 | --- | --- |
-| `index.html`, `src/home.js`, `src/home.css` | 별도 홈 `/` |
+| `index.html`, `src/home.js` | `/` 입장 기록에 따라 이용 가이드 또는 한자 도감으로 이동 |
 | `src/study.html` | 학습 HTML 원본 |
 | `scripts/study-pages.mjs` | `/reading/`, `/learn/`, `/learn/choice/` HTML 생성 |
 | `scripts/story-pages.mjs` | 독해 글별 `/reading/<id>/` 페이지와 `/reading/`의 글 목록 |
@@ -121,6 +121,7 @@ Google JSON·Drive 체크섬 비교 → 변경분 변환 → 검증 → 배포 �
 | `.github/workflows/ci.yml` | 설치·테스트·빌드 CI |
 | `vite.config.js`, `wrangler.jsonc` | 다중 페이지 빌드·`dist` 산출물 설정 |
 
+홈 `/`은 입장 기록이 없는 브라우저를 `/guide/`로, 기록이 있는 브라우저를 `/kanji/`로 보냅니다.
 도감 목록은 `/kanji/`, 상세 페이지는 `/kanji/木/`와 같은 개별 주소에서 열립니다.
 사이트맵에는 각 글자의 대표 주소와 木·林·森 비교, 한자 도감·학습·독해 페이지와 독해 글별 페이지가 포함됩니다.
 `kanji/`, `book/`, `reading/`, `learn/` 아래의 HTML은 빌드 때 생성됩니다.
