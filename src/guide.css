@@ -1,0 +1,45 @@
+.guide-wrap { max-width: 760px; }
+.guide-main { margin-top: 16px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.guide-card { padding: 24px 18px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper); }
+.guide-card h2 { margin: 0; font-size: 20px; line-height: 1.5; letter-spacing: -0.03em; }
+.guide-card p, .guide-card li { color: var(--muted); font-size: 15px; line-height: 1.8; word-break: keep-all; }
+.guide-card a:not(.guide-button) { color: var(--accent); text-underline-offset: 3px; }
+.guide-hero { display: grid; justify-items: center; gap: 12px; text-align: center; }
+.guide-card .guide-badge { margin: 0; padding: 4px 12px; border-radius: 999px; color: var(--accent); background: var(--accent-soft); font-size: 13px; font-weight: 700; line-height: 1.6; }
+.guide-hero h1 { margin: 0; font-size: 24px; font-weight: 500; line-height: 1.45; letter-spacing: -0.03em; word-break: keep-all; }
+.guide-hero h1 strong { color: var(--accent); font-weight: 800; }
+.guide-lead { max-width: 34em; margin: 0; }
+.guide-button { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 12px 24px; border: 1px solid var(--line-dark); border-radius: var(--control-radius-lg); color: var(--ink); background: var(--paper); font: inherit; font-size: 16px; font-weight: 700; text-decoration: none; }
+.guide-button-primary { border-color: transparent; color: var(--on-accent, #fff); background: var(--accent-fill, var(--accent)); }
+.guide-button-primary:hover { background: var(--accent-hover, #980024); }
+.guide-button:disabled { cursor: not-allowed; opacity: 0.55; }
+.guide-steps { display: grid; margin: 16px 0 0; padding: 0; list-style: none; counter-reset: step; }
+.guide-steps li { position: relative; display: grid; grid-template-columns: 32px minmax(0, 1fr); column-gap: 14px; padding-bottom: 20px; counter-increment: step; }
+.guide-steps li:last-child { padding-bottom: 0; }
+.guide-steps li::before { content: counter(step); position: relative; z-index: 1; grid-row: span 2; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; color: var(--on-accent, #fff); background: var(--accent); font-weight: 700; }
+.guide-steps li:not(:last-child)::after { content: ""; position: absolute; top: 32px; bottom: 0; left: 15px; width: 2px; background: var(--accent); }
+.guide-steps strong { color: var(--ink); }
+.guide-main a:focus-visible, .guide-main button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+@media (min-width: 640px) {
+  .guide-card { padding: 32px; }
+  .guide-hero h1 { font-size: 30px; }
+}
+@media (max-width: 360px) {
+  .guide-button { padding-inline: 14px; }
+}
+.guide-entry { display: grid; gap: 16px; border-color: var(--accent); }
+.guide-code-form { display: grid; gap: 8px; }
+.guide-code-form label { font-size: 20px; font-weight: 700; line-height: 1.5; letter-spacing: -0.03em; }
+.guide-code-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.guide-code-row input { min-width: 0; min-height: 52px; padding: 0 14px; border: 1px solid var(--line-dark); border-radius: var(--control-radius-lg); color: var(--ink); background: var(--bg); font: inherit; font-size: 18px; letter-spacing: 0.04em; }
+.guide-code-row input[aria-invalid="true"] { border-color: var(--accent); }
+.guide-code-row .guide-button { width: auto; margin: 0; }
+.guide-card .guide-help, .guide-card .guide-status { margin: 0; font-size: 13px; line-height: 1.6; }
+.guide-status:empty { display: none; }
+.guide-code-form[data-state="empty"] .guide-status, .guide-code-form[data-state="invalid"] .guide-status { color: var(--accent); font-weight: 700; }
+.guide-code-form[data-state="success"] .guide-status { color: var(--ink); font-weight: 700; }
+.guide-purchase { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding-top: 16px; border-top: 1px solid var(--line); }
+.guide-purchase p { flex: 1 1 14em; margin: 0; font-size: 14px; }
+.guide-purchase strong { color: var(--ink); }
+.guide-button-secondary { min-height: 44px; padding: 8px 16px; font-size: 15px; }
+.guide-main input:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
