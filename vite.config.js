@@ -8,6 +8,7 @@ import { studyNavigation } from "./scripts/study-nav.mjs";
 import { studyPages, studyTemplatePath, writeStudyPages } from "./scripts/study-pages.mjs";
 import { readStories } from "./scripts/story-pages.mjs";
 import { writeKanjiListData } from "./scripts/kanji-list-data.mjs";
+import { accessCodeHash, accessKey, gatedPath } from "./src/access-code.js";
 
 const generator = fileURLToPath(new URL("./scripts/material-pages.mjs", import.meta.url));
 const starpathBuilder = fileURLToPath(new URL("./previews/starpath/scripts/build.mjs", import.meta.url));
@@ -22,19 +23,21 @@ writeKanjiListData();
 const materials = generateMaterials();
 const pageNames = ["index", "404", "textbook/index", "quiz/index", "quiz/choice/index",
   ...studyPages.map(page => page.path + "/index"), ...materials.map(page => page.path + "/index"),
-  "about/index", "privacy-policy/index", "copyright/index", "contact/index"];
+  "about/index", "guide/index", "privacy-policy/index", "copyright/index", "contact/index"];
+const accessGate = readFileSync(new URL("./src/access-gate.js", import.meta.url), "utf8")
+  .replaceAll("__ACCESS_KEY__", accessKey).replaceAll("__ACCESS_HASH__", accessCodeHash);
 const htmlPaths = new Set(pageNames.map(name => "/" + name + ".html"));
 // The Starpath publisher adds this page after Vite bundles the other HTML entries.
 htmlPaths.add("/learn/game/index.html");
-// Local-only previews: served by the dev server, never in the build input or dist.
-const devOnlyPaths = new Set(["/previews/intro/index.html"]);
+// Pages written after the AdSense decision (KS-40) carry no AdSense markup.
+const adFreePaths = new Set(["/guide/index.html"]);
 
 function notFoundPage(server, built) {
   return () => server.middlewares.use(async (req, res, next) => {
     if (!["GET", "HEAD"].includes(req.method)) return next();
     try {
       const path = decodeURIComponent(new URL(req.url, "http://localhost").pathname);
-      if (htmlPaths.has(path) || (!built && devOnlyPaths.has(path))) return next();
+      if (htmlPaths.has(path)) return next();
       const page = readFileSync(new URL(built ? "./dist/404.html" : "./404.html", import.meta.url), "utf8");
       const body = built ? page : await server.transformIndexHtml("/404.html", page);
       res.writeHead(404, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache" });
@@ -75,7 +78,7 @@ export default defineConfig({
     },
   }, {
     name: "adsense-site-verification",
-    transformIndexHtml: (html, context) => devOnlyPaths.has(context.path) ? undefined : [{
+    transformIndexHtml: (html, context) => adFreePaths.has(context.path) ? undefined : [{
       tag: "meta",
       attrs: { name: "google-adsense-account", content: "ca-pub-6751763449937427" },
       injectTo: "head",
@@ -89,6 +92,14 @@ export default defineConfig({
         children: readFileSync(new URL("./src/theme-init.js", import.meta.url), "utf8"),
         injectTo: "head-prepend",
       }],
+    },
+  }, {
+    name: "access-gate",
+    transformIndexHtml: {
+      order: "pre",
+      handler: (html, context) => gatedPath.test(context.path) ? [{
+        tag: "script", attrs: { "data-access-gate": "" }, children: accessGate, injectTo: "head-prepend",
+      }] : undefined,
     },
   }, {
     name: "study-pages",

@@ -4,7 +4,8 @@
 .home-start:hover { background: var(--accent-hover, #980024); }
 .home-guide { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "header actions" "steps steps"; gap: 24px; }
 .home-guide-header { grid-area: header; text-align: left; }
-.home-guide-actions { grid-area: actions; display: flex; justify-content: center; }
+.home-guide-actions { grid-area: actions; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.home-guide-link { display: inline-flex; align-items: center; min-height: 44px; color: var(--accent); font-size: 14px; font-weight: 600; text-underline-offset: 4px; }
 .home-guide-copy { min-width: 0; }
 .home-guide h1 { margin: 0; font-size: 28px; font-weight: 500; line-height: 1.4; letter-spacing: -0.03em; word-break: keep-all; }
 .home-guide-highlight { color: var(--accent); font-weight: 800; }

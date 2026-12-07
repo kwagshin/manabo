@@ -63,6 +63,7 @@ def game_page(dev=False):
     # Use just the study shell and its shared stylesheet and controls.
     # The choice and reading apps do not need to run on the map.
     theme = "" if dev else fragment(study, r"<script>[^<]*manabo-theme-v1[^<]*</script>")
+    gate = "" if dev else fragment(study, r"<script data-access-gate[^>]*>.*?</script>")
     consent_init = fragment(study, r'<script[^>]*>[^<]*window\.clarity\s*=[^<]*</script>')
     if dev:
         styles = '<link rel="stylesheet" href="/src/styles.css"><link rel="stylesheet" href="/src/site-info.css">'
@@ -83,7 +84,7 @@ def game_page(dev=False):
               f'<details class="game-footer-menu"><summary>사이트 정보</summary><div>{footer_contents}</div></details></footer>')
     # The site stylesheet already includes the theme control used by the single-file game.
     game = re.sub(r'<style data-standalone-theme>.*?</style>', '', game, count=1, flags=re.DOTALL)
-    game = game.replace('<link rel="icon" href="data:,">', "\n".join([theme, consent_init, styles, controls, icon]), 1)
+    game = game.replace('<link rel="icon" href="data:,">', "\n".join([gate, theme, consent_init, styles, controls, icon]), 1)
     game = game.replace('<body class="standalone">', f"<body>{navigation}\n{back}", 1)
     return game.replace("</body>", f"{footer}</div></body>", 1).encode("utf-8")
 
