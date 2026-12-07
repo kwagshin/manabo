@@ -1,58 +1,21 @@
 import { test, expect } from "@playwright/test";
-import { readFile } from "node:fs/promises";
-import { starGraph } from "../../previews/starpath/scripts/graph.mjs";
-
-const read = async name => JSON.parse(await readFile(new URL(`../../data/source/${name}.json`, import.meta.url), "utf8"));
-const rows = await read("kanji");
-const nodes = starGraph(rows, await read("media"));
-const catalog = new Map(rows.map(row => [row["한자"], row]));
-// The Starpath game shows these as links beside a character, with these names.
-const sideLabels = { similar: "닮은 한자", comparison: "모양 비교", form: "다른 글자꼴", game: "탐색 연결" };
-const relation = (info, glyph) => info[glyph]?.[0];
 
 test.use({ javaScriptEnabled: false });
 
-for (const ch of ["文", "木", "卵", "森"]) {
-  test(`${ch} shows its pieces and related characters, without range neighbours, without JavaScript`, async ({ page }) => {
+for (const ch of ["右", "森", "卵", "門"]) {
+  test(`${ch} only shows the Starpath link and guide in the related section without JavaScript`, async ({ page }) => {
     await page.goto(`/kanji/${encodeURIComponent(ch)}/`);
     const section = page.locator(".entry-related");
-    const node = nodes.get(ch);
-    async function expectList(name, glyphs) {
-      const list = section.getByRole("list", { name, exact: true });
-      if (!glyphs.length) return expect(list, name).toHaveCount(0);
-      const items = list.locator(":scope > li");
-      expect(await items.locator('[lang="ja"]').allTextContents(), name).toEqual(glyphs);
-      for (const [index, glyph] of glyphs.entries()) {
-        const link = items.nth(index).getByRole("link");
-        if (glyph === ch || !catalog.has(glyph)) {
-          await expect(link, `${name} ${glyph}`).toHaveCount(0);
-          continue;
-        }
-        await expect(link, `${name} ${glyph}`).toHaveAttribute("href", `/kanji/${glyph}/`);
-        await expect(link, `${name} ${glyph}`).toContainText(catalog.get(glyph)["훈, 음"]);
-      }
-    }
-
-    await expectList("이 한자를 이루는 조각", node.c.filter(k => ![...Object.keys(sideLabels), "overlap"].includes(relation(node.downInfo, k))));
-    for (const [glyph, [kind, note]] of Object.entries(node.downInfo)) {
-      if (kind === "overlap") await expect(section).toContainText(`겹쳐 보이는 조각 ${glyph} · ${note}`);
-    }
-    const sides = Object.entries({ ...node.downInfo, ...node.upInfo });
-    for (const [kind, label] of Object.entries(sideLabels)) {
-      await expectList(label, sides.filter(([, [k]]) => k === kind).map(([glyph]) => glyph));
-    }
-    const containing = node.up.filter(k => !(relation(node.upInfo, k) in sideLabels));
-    await expectList("이 조각이 들어간 한자", containing.slice(0, 40));
-    const all = section.getByRole("link", { name: `이 조각이 들어간 한자 ${containing.length}자 모두 한자 별길에서 보기 (새 창)` });
-    if (containing.length > 40) await expect(all).toHaveAttribute("href", `/learn/game/#${encodeURIComponent(ch)}`);
-    else await expect(all).toHaveCount(0);
-
-    await expect(section.getByRole("heading", { name: "같은 범위의 이웃 한자" })).toHaveCount(0);
-    for (const field of ["학년", "등급"]) {
-      const value = catalog.get(ch)[field];
-      await expect(section.getByRole("list", { name: `${value} 상용한자순` })).toHaveCount(0);
-      await expect(section.getByRole("link", { name: `${value} 한자 모아 보기` })).toHaveCount(0);
-    }
+    await expect(section.getByRole("heading")).toHaveText(["관련 한자"]);
+    const link = section.getByRole("link");
+    await expect(link).toHaveCount(1);
+    await expect(link).toHaveAccessibleName(`${ch}의 한자 별길 펼쳐보기 (새 창)`);
+    await expect(link).toHaveAttribute("href", `/learn/game/#${encodeURIComponent(ch)}`);
+    await expect(section.getByRole("list")).toHaveCount(0);
+    await expect(section.locator(":scope > p")).toHaveText([
+      `${ch}에서 시작해 이 한자를 이루는 조각과 그 조각이 들어간 다른 한자를 따라가 보세요.`,
+      "홈페이지 상단, [한자 학습] - [한자 별길]로 바로 찾아갈 수 있어요.",
+    ]);
   });
 }
 
@@ -65,16 +28,4 @@ test("the first HTML of kanji pages has no load-error or retry wording", async (
     expect(markup, path).toContain("획순");
     for (const phrase of ["불러오지 못했", "다시 시도"]) expect(markup, path).not.toContain(phrase);
   }
-});
-
-test.describe("with JavaScript", () => {
-  test.use({ javaScriptEnabled: true });
-
-  test("a related character opens its page and the page offers the way back", async ({ page }) => {
-    await page.goto(`/kanji/${encodeURIComponent("森")}/`);
-    await page.locator(".entry-related").getByRole("list", { name: "이 한자를 이루는 조각", exact: true }).getByRole("link").first().click();
-    await expect(page.locator("[data-entry-kanji]")).toHaveAttribute("data-entry-kanji", "木");
-    await page.getByRole("link", { name: "이전 한자 森" }).click();
-    await expect(page.locator("[data-entry-kanji]")).toHaveAttribute("data-entry-kanji", "森");
-  });
 });
