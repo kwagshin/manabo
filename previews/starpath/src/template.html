@@ -269,6 +269,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 .board-key ul { list-style: none; padding: 0; margin: 9px 0 0; display: grid; gap: 8px; }
 .board-key i { position: relative; display: inline-block; width: 16px; flex: none; }
 .piece-notes { color: var(--muted); font-size: 12px; line-height: 1.55; word-break: keep-all; }
+.piece-notes:empty { display: none; }
 .piece-notes p { margin: 4px 0 0; }
 .piece-notes b { color: var(--ink); }
 .piece-links { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; }
@@ -468,7 +469,6 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           <span class="location"><i class="key-current" aria-hidden="true"></i><span>현재 별: <span id="map-location" lang="ja" aria-live="polite">門</span></span></span>
           <ul aria-label="지도 범례">
             <li><i class="key-cell" aria-hidden="true"></i><h2 id="map-heading">이 한자를 이루는 조각</h2></li>
-            <li><i class="key-relation" aria-hidden="true"></i><span id="map-other-key">이 조각이 들어간 한자</span></li>
           </ul>
         </div>
         <div id="piece-notes" class="piece-notes"></div>
@@ -590,9 +590,7 @@ function annotate(d) {
     row.append(...label ? [title] : [], value);
     box.append(row);
   }
-  if (d.radical) line("부수", d.radical);
   if (d.k === "問" || d.k === "聞") line("門", "이 글자에서는 소리를 나타내는 조각이에요.");
-  if (d.otherRadicals) line("부수가 다른 한자", d.otherRadicals);
   const parts = d.c.filter(k => !sideRelations.has(d.downInfo[k]?.[0]) && d.downInfo[k]?.[0] !== "overlap");
   if (parts.length) line("한자의 조각", parts.join(" + "));
   for (const [glyph, [kind, note]] of Object.entries(d.downInfo)) {
@@ -727,8 +725,11 @@ function fitMap(width, height, count, hasParts) {
 
 const touchList = document.querySelector('.star-touch-list');
 function renderTouchList(needed, related, pieces) {
- const hidden = !touchMap.matches || !needed;
- if (touchList.dataset.k === cur && touchList.hidden === hidden) return;
+ const sameStar = touchList.dataset.k === cur;
+ // Showing the list can resize the map. Keep it available for this star across redraws.
+ const alreadyVisible = sameStar && !touchList.hidden;
+ const hidden = !touchMap.matches || (!needed && !alreadyVisible);
+ if (sameStar && touchList.hidden === hidden) return;
  touchList.dataset.k = cur;
  touchList.open = false;
  touchList.hidden = hidden;
@@ -801,13 +802,10 @@ function draw(fade = true, focus = false) {
 }
 
 const mapHeading = document.getElementById("map-heading");
-const otherKey = document.getElementById("map-other-key");
-const piecesTitle = mapHeading.textContent, containingTitle = otherKey.textContent;
+const piecesTitle = mapHeading.textContent;
 function showMapHeading(fromPiece) {
-  mapHeading.textContent = fromPiece ? containingTitle : piecesTitle;
+  mapHeading.textContent = fromPiece ? "이 조각이 들어간 한자" : piecesTitle;
   mapHeading.previousElementSibling.className = fromPiece ? "key-relation" : "key-cell";
-  otherKey.textContent = fromPiece ? piecesTitle : containingTitle;
-  otherKey.previousElementSibling.className = fromPiece ? "key-cell" : "key-relation";
 }
 function remember(k, fromPiece) {
   try {

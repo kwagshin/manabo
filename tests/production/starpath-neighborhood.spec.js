@@ -8,16 +8,20 @@ for (const width of [390, 1280]) {
     await page.goto("/learn/game/#門");
     await page.getByRole("button", {name: "거부", exact: true}).click();
     const map = page.locator("#map");
-    const heading = page.locator(".board-key").getByRole("heading", {level: 2});
+    const boardKey = page.locator(".board-key");
+    const heading = boardKey.getByRole("heading", {level: 2});
+    const notes = page.locator("#piece-notes");
     await expect(heading).toHaveText("이 한자를 이루는 조각");
+    await expect(boardKey.getByText("이 조각이 들어간 한자", {exact: true})).toHaveCount(0);
+    await expect(notes).not.toContainText(/부수 |부수가 다른 한자/);
     const move = async (glyph, kind) => {
       await map.locator(`.${kind}[data-k="${glyph}"]`).first().click();
       await expect(map.locator(".cur")).toHaveAttribute("data-k", glyph);
     };
     await move("間","rel");
     await move("簡","rel");
-    await expect(page.locator("#piece-notes")).toContainText("竹 (죽관머리 𥫗)");
-    await expect(page.locator("#piece-notes")).toContainText("𥫗 + 間");
+    await expect(notes).toContainText("𥫗 + 間");
+    await expect(notes).not.toContainText("竹 (죽관머리 𥫗)");
     await move("𥫗","part");
     await expect(heading).toHaveText("이 조각이 들어간 한자");
     await expect(map.locator('[data-k="竹"]')).toHaveCount(0);
@@ -59,9 +63,10 @@ for (const width of [390, 1280]) {
     await expect(page.locator("#piece-notes")).not.toContainText("닮은 한자");
     await page.locator("#piece-notes").getByRole("button", {name:"닮은 한자 卯, 이 별로 이동"}).click();
     await expect(page.locator("#piece-notes").getByRole("button",{name:"닮은 한자 卵, 이 별로 이동"})).toBeVisible();
-    for (const [glyph, radical] of [["問","口"], ["聞","耳"], ["闘","門"]]) {
+    for (const glyph of ["問", "聞", "闘"]) {
       await page.goto("/learn/game/#" + glyph);
-      await expect(page.locator("#piece-notes")).toContainText("부수 " + radical);
+      await expect(map.locator(".cur")).toHaveAttribute("data-k", glyph);
+      await expect(notes).not.toContainText(/부수 |부수가 다른 한자/);
     }
   });
 }
