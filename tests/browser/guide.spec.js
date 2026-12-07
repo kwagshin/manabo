@@ -130,6 +130,41 @@ test.describe("a device that has not entered the code", () => {
     await expect(page.getByRole("heading", { level: 1 })).toContainText("木");
   });
 
+  // Fills this origin's localStorage to its real quota: reads still work, every write throws QuotaExceededError.
+  const fillStorage = page => page.evaluate(() => {
+    let low = 0, high = 16 * 1024 * 1024;
+    while (low + 1 < high) {
+      const size = Math.floor((low + high) / 2);
+      try { localStorage.setItem("fill", "x".repeat(size)); low = size; } catch { high = size; }
+    }
+    try { localStorage.setItem("probe", "1"); return "writable"; } catch (error) { return error.name; }
+  });
+
+  test("a browser whose localStorage is full keeps the code in a cookie and reaches the original kanji", async ({ page }) => {
+    await prepare(page);
+    await page.goto("/kanji/%E6%9C%A8/?from=pdf#reading");
+    expect(await fillStorage(page)).toBe("QuotaExceededError");
+    await codeInput(page).fill(accessCode);
+    await enter(page).click();
+    await expect(page).toHaveURL(/\/kanji\/%E6%9C%A8\/\?from=pdf#reading$/);
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("木");
+    await page.goto("/learn/game/");
+    await expect(page.locator("#map .cur")).toHaveAttribute("data-k", "門");
+  });
+
+  test("a browser that can keep the code nowhere is told so and stays on the guide", async ({ page }) => {
+    await page.addInitScript(() => Object.defineProperty(Document.prototype, "cookie", { get: () => "", set: () => {}, configurable: true }));
+    await prepare(page);
+    await page.goto("/kanji/%E6%9C%A8/");
+    expect(await fillStorage(page)).toBe("QuotaExceededError");
+    await codeInput(page).fill(accessCode);
+    await enter(page).click();
+    await expect(status(page)).toHaveText("코드는 맞지만 이 브라우저에 입장 기록을 저장하지 못했어요. 브라우저 저장 공간을 비우거나 쿠키 차단을 풀고 다시 입장해 주세요.");
+    await expect(page).toHaveURL(/\/guide\/\?next=%2Fkanji%2F%25E6%259C%25A8%2F$/);
+    await expect(codeInput(page)).toHaveValue(accessCode);
+    await expect(enter(page)).toBeEnabled();
+  });
+
   // The existing analytics banner is kept as is. The code entry sits above it on a first visit;
   // the secondary purchase button does too except on a 320x568 screen, where it shows once the banner closes.
   for (const [width, height, purchaseAboveBanner] of [[320, 568, false], [360, 740, true], [375, 667, true], [390, 844, true], [412, 915, true]]) test(`a first-time phone visitor from a PDF link reaches the code entry without scrolling at ${width}x${height}`, async ({ page }, testInfo) => {

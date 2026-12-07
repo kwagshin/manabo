@@ -25,7 +25,7 @@ const pageNames = ["index", "404", "textbook/index", "quiz/index", "quiz/choice/
   ...studyPages.map(page => page.path + "/index"), ...materials.map(page => page.path + "/index"),
   "about/index", "guide/index", "privacy-policy/index", "copyright/index", "contact/index"];
 const accessGate = readFileSync(new URL("./src/access-gate.js", import.meta.url), "utf8")
-  .replace("__ACCESS_KEY__", accessKey).replace("__ACCESS_HASH__", accessCodeHash);
+  .replaceAll("__ACCESS_KEY__", accessKey).replaceAll("__ACCESS_HASH__", accessCodeHash);
 const htmlPaths = new Set(pageNames.map(name => "/" + name + ".html"));
 // The Starpath publisher adds this page after Vite bundles the other HTML entries.
 htmlPaths.add("/learn/game/index.html");
