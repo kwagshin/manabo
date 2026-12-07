@@ -1,6 +1,6 @@
 // Local preview only. The browser stands in for the planned Worker: a fixed mock code
 // table replaces D1, and localStorage replaces the signed device cookie.
-const mockCodes = new Map([["TEST-2324", "active"]]);
+const mockCodes = new Map([["manabo26", "active"]]);
 const deviceKey = "manabo-preview-mock-device-v1";
 const buyerPaths = /^\/(?:kanji|reading|learn)\//;
 
@@ -49,7 +49,7 @@ input.addEventListener("input", () => { if (form.dataset.state !== "checking") s
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
   if (form.dataset.state === "checking") return;
-  const code = input.value.trim().toUpperCase();
+  const code = input.value.trim().toLowerCase();
   if (!code) return show("empty");
   show("checking");
   await new Promise(resolve => setTimeout(resolve, 300));

@@ -18,7 +18,7 @@
   </head>
   <body>
     <div class="intro-preview-flag" role="note">
-      <p>비공개 로컬 미리보기 · 배포 안 됨 · 모의 코드 <code>TEST-2324</code></p>
+      <p>비공개 로컬 미리보기 · 배포 안 됨 · 모의 코드 <code>manabo26</code></p>
       <button type="button" data-mock-reset>모의 기기 등록 지우기</button>
     </div>
     <div class="wrap intro-wrap">
@@ -27,40 +27,35 @@
         <button class="theme-toggle" type="button" data-theme-toggle>다크모드로 전환</button>
       </header>
       <main class="intro-main">
+        <section class="intro-access" aria-label="구매자 입장과 책 구매">
+          <form class="intro-code-form" data-code-form novalidate>
+            <label for="access-code">구매자 접속코드</label>
+            <div class="intro-code-row">
+              <input id="access-code" name="code" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="go" aria-describedby="access-code-help access-code-status" />
+              <button class="intro-button intro-button-primary" type="submit">입장하기</button>
+            </div>
+            <p id="access-code-help" class="intro-help">「마나보 막 쓰는 한자 도감」을 구매할 때 받은 코드를 넣으면 이 기기가 등록됩니다.</p>
+            <p id="access-code-status" class="intro-status" role="status" aria-live="polite" data-code-status></p>
+          </form>
+          <div class="intro-purchase">
+            <p><strong>아직 책이 없으신가요?</strong> 판매처와 가격이 정해지면 구매 페이지로 연결합니다.</p>
+            <button class="intro-button" type="button" disabled data-placeholder="purchase">구매하기 (준비 중)</button>
+          </div>
+        </section>
+
         <section class="intro-hero" aria-labelledby="intro-title">
           <p class="intro-badge">마나보 PDF 책 연동 웹사이트</p>
           <h1 id="intro-title">아낌없이 쓰고,<br /><strong>그림으로 기억하는 한자 2,324자</strong></h1>
-        </section>
-
-        <section class="intro-video" aria-label="마나보 소개 영상">
           <div class="intro-video-slot" data-video-slot="intro">
             <p>마나보 소개 영상</p>
             <span>영상 주소가 정해지면 이 자리에 넣습니다. (테스트용 빈 자리)</span>
           </div>
         </section>
 
-        <section class="intro-entry" aria-label="구매자 입장">
-          <form class="intro-code-form" data-code-form novalidate>
-            <label for="access-code">구매자 접속코드</label>
-            <div class="intro-code-row">
-              <input id="access-code" name="code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" aria-describedby="access-code-help access-code-status" />
-              <button class="intro-button intro-button-primary" type="submit">입장하기</button>
-            </div>
-            <p id="access-code-help" class="intro-help">「마나보 막 쓰는 한자 도감」을 구매할 때 받은 코드를 넣으면 이 기기가 등록됩니다.</p>
-            <p id="access-code-status" class="intro-status" role="status" aria-live="polite" data-code-status></p>
-          </form>
-        </section>
-
-        <section class="intro-purchase" aria-labelledby="purchase-title">
-          <h2 id="purchase-title">아직 책이 없으신가요?</h2>
-          <p>판매처와 가격이 정해지면 구매 페이지로 연결합니다.</p>
-          <button class="intro-button" type="button" disabled data-placeholder="purchase">구매하기 (준비 중)</button>
-        </section>
-
         <section class="intro-section" aria-labelledby="howto-title">
           <h2 id="howto-title">책과 웹, 이렇게 써요</h2>
           <ol class="intro-steps">
-            <li><strong>PDF에서 한자를 누릅니다</strong><span>책의 한자마다 웹 상세 화면 링크가 들어 있습니다.</span></li>
+            <li><strong>PDF에서 한자를 고릅니다</strong><span>책의 한자마다 웹 상세 화면 링크가 들어 있습니다.</span></li>
             <li><strong>웹에서 한자 상세를 봅니다</strong><span>처음 한 번 접속코드를 넣으면 누른 한자로 돌아옵니다. 등록한 기기에서는 바로 열립니다.</span></li>
             <li><strong>문제를 풀고 별길을 따라갑니다</strong><span>사지선다·단어·독해 문제로 복습하고, 별길에서 모양이 이어지는 한자를 익힙니다.</span></li>
           </ol>
@@ -68,16 +63,6 @@
             <p>PDF → 웹 사용법 영상</p>
             <span>영상 주소가 정해지면 이 자리에 넣습니다. (테스트용 빈 자리)</span>
           </div>
-        </section>
-
-        <section class="intro-section" aria-labelledby="info-title">
-          <h2 id="info-title">이용 안내와 문의</h2>
-          <ul class="intro-links">
-            <li><a href="/about/">사이트 소개</a></li>
-            <li><a href="/copyright/">저작권 및 이용 안내</a></li>
-            <li><a href="/privacy-policy/">개인정보처리방침</a></li>
-            <li><a href="/contact/">문의하기</a></li>
-          </ul>
         </section>
       </main>
       <footer class="site-footer">

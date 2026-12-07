@@ -3,49 +3,53 @@
 .intro-preview-flag code { font-size: 13px; }
 .intro-preview-flag button { padding: 2px 8px; border: 1px solid currentColor; border-radius: var(--control-radius-sm); color: inherit; background: transparent; font: inherit; font-size: 12px; }
 .intro-wrap { max-width: 760px; }
-.intro-main { margin-top: 12px; display: grid; gap: 12px; }
-.intro-hero, .intro-entry, .intro-purchase, .intro-section { padding: 20px 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper); }
-.intro-hero { text-align: center; }
-.intro-badge { display: inline-block; margin: 0; padding: 4px 12px; border-radius: 999px; color: var(--accent); background: var(--accent-soft); font-size: 13px; font-weight: 700; }
-.intro-hero h1 { margin: 10px 0 0; font-size: 22px; font-weight: 500; line-height: 1.45; letter-spacing: -0.03em; word-break: keep-all; }
-.intro-hero h1 strong { color: var(--accent); font-weight: 800; }
-.intro-video-slot { display: grid; place-content: center; gap: 4px; aspect-ratio: 16 / 9; padding: 12px; border: 2px dashed var(--line-dark); border-radius: var(--control-radius-xl); background: var(--paper); text-align: center; }
-.intro-video-slot p { margin: 0; color: var(--ink); font-weight: 700; }
-.intro-video-slot span { color: var(--muted); font-size: 13px; }
-.intro-entry { border-color: var(--accent); }
-.intro-code-form label, .intro-purchase h2, .intro-section h2 { margin: 0; font-size: 20px; line-height: 1.5; letter-spacing: -0.03em; }
+.intro-main { margin-top: 12px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.intro-access, .intro-hero, .intro-section { padding: 20px 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper); }
+
+/* Card 1: buyer entry is the primary action, purchase the secondary one. */
+.intro-access { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; border-color: var(--accent); }
 .intro-code-form { display: grid; gap: 8px; }
-.intro-code-form label { font-weight: 700; }
+.intro-code-form label { font-size: 20px; font-weight: 700; line-height: 1.5; letter-spacing: -0.03em; }
 .intro-code-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
-.intro-code-row input { min-width: 0; min-height: 52px; padding: 0 14px; border: 1px solid var(--line-dark); border-radius: var(--control-radius-lg); color: var(--ink); background: var(--bg); font: inherit; font-size: 18px; letter-spacing: 0.06em; text-transform: uppercase; }
-.intro-code-row input::placeholder { text-transform: none; letter-spacing: 0; }
+.intro-code-row input { min-width: 0; min-height: 52px; padding: 0 14px; border: 1px solid var(--line-dark); border-radius: var(--control-radius-lg); color: var(--ink); background: var(--bg); font: inherit; font-size: 18px; letter-spacing: 0.04em; }
 .intro-code-row input[aria-invalid="true"] { border-color: var(--accent); }
 .intro-help, .intro-status { margin: 0; font-size: 13px; line-height: 1.6; }
 .intro-help { color: var(--muted); }
 .intro-status:empty { display: none; }
 .intro-code-form[data-state="empty"] .intro-status, .intro-code-form[data-state="invalid"] .intro-status { color: var(--accent); font-weight: 700; }
 .intro-code-form[data-state="success"] .intro-status { color: var(--ink); font-weight: 700; }
+.intro-purchase { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding-top: 16px; border-top: 1px solid var(--line); }
+.intro-purchase p { flex: 1 1 14em; margin: 0; color: var(--muted); font-size: 14px; line-height: 1.7; word-break: keep-all; }
+.intro-purchase strong { color: var(--ink); }
 .intro-button { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 12px 20px; border: 1px solid var(--line-dark); border-radius: var(--control-radius-lg); color: var(--ink); background: var(--paper); font: inherit; font-size: 16px; font-weight: 700; white-space: nowrap; text-decoration: none; }
+.intro-purchase .intro-button { min-height: 44px; padding: 8px 16px; font-size: 15px; }
 .intro-button-primary { border-color: transparent; color: var(--on-accent, #fff); background: var(--accent-fill, var(--accent)); }
 .intro-button-primary:hover:not(:disabled) { background: var(--accent-hover, #980024); }
 .intro-button:disabled { cursor: not-allowed; opacity: 0.55; }
-.intro-purchase { display: grid; gap: 8px; }
-.intro-purchase p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.7; }
-.intro-purchase .intro-button { justify-self: start; }
-.intro-section p, .intro-section li { color: var(--muted); font-size: 15px; line-height: 1.8; word-break: keep-all; }
-.intro-steps { display: grid; gap: 12px; margin: 16px 0; padding: 0; list-style: none; counter-reset: step; }
-.intro-steps li { display: grid; grid-template-columns: 32px 1fr; column-gap: 12px; counter-increment: step; }
-.intro-steps li::before { content: counter(step); grid-row: span 2; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; color: var(--on-accent, #fff); background: var(--accent); font-weight: 700; }
+
+/* Card 2: title with the intro video. */
+.intro-hero { display: grid; gap: 16px; text-align: center; }
+.intro-badge { justify-self: center; margin: 0; padding: 4px 12px; border-radius: 999px; color: var(--accent); background: var(--accent-soft); font-size: 13px; font-weight: 700; }
+.intro-hero h1 { margin: 0; font-size: 22px; font-weight: 500; line-height: 1.45; letter-spacing: -0.03em; word-break: keep-all; }
+.intro-hero h1 strong { color: var(--accent); font-weight: 800; }
+.intro-video-slot { display: grid; place-content: center; gap: 4px; aspect-ratio: 16 / 9; padding: 12px; border: 2px dashed var(--line-dark); border-radius: var(--control-radius-xl); text-align: center; }
+.intro-video-slot p { margin: 0; color: var(--ink); font-weight: 700; }
+.intro-video-slot span { color: var(--muted); font-size: 13px; }
+
+/* Card 3: one column of steps joined by a vertical line between the numbers. */
+.intro-section h2 { margin: 0; font-size: 20px; line-height: 1.5; letter-spacing: -0.03em; }
+.intro-section li { color: var(--muted); font-size: 15px; line-height: 1.8; word-break: keep-all; }
+.intro-steps { display: grid; margin: 16px 0; padding: 0; list-style: none; counter-reset: step; }
+.intro-steps li { position: relative; display: grid; grid-template-columns: 32px minmax(0, 1fr); column-gap: 14px; padding-bottom: 20px; counter-increment: step; }
+.intro-steps li:last-child { padding-bottom: 0; }
+.intro-steps li::before { content: counter(step); position: relative; z-index: 1; grid-row: span 2; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; color: var(--on-accent, #fff); background: var(--accent); font-weight: 700; }
+.intro-steps li:not(:last-child)::after { content: ""; position: absolute; top: 32px; bottom: 0; left: 15px; width: 2px; background: var(--accent); }
 .intro-steps strong { color: var(--ink); }
-.intro-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 16px 0 0; padding: 0; list-style: none; }
-.intro-links a { display: flex; align-items: center; min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: var(--control-radius-lg); color: var(--ink); font-size: 15px; text-decoration: none; }
-.intro-links a:hover { border-color: var(--accent); color: var(--accent); }
 .intro-main a:focus-visible, .intro-main button:focus-visible, .intro-main input:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 @media (min-width: 640px) {
-  .intro-hero, .intro-entry, .intro-purchase, .intro-section { padding: 32px; }
-  .intro-hero h1 { font-size: 32px; }
+  .intro-access, .intro-hero, .intro-section { padding: 28px 32px; }
+  .intro-hero h1 { font-size: 30px; }
 }
 @media (max-width: 360px) {
-  .intro-links { grid-template-columns: 1fr; }
   .intro-button { padding-inline: 14px; }
 }
