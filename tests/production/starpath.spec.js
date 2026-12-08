@@ -106,16 +106,17 @@ for (const viewport of [{ width: 320, height: 550 }, { width: 390, height: 620 }
   });
 }
 
-test("compact footer does not depend on game JavaScript finishing", async ({ browser }) => {
-  const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 620 } });
-  const page = await context.newPage();
+test("compact footer stays usable for buyers when the map cannot load", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 620 });
+  await page.route(url => decodeURI(url.pathname) === "/kanji/門/", route => route.abort());
   await page.goto("/learn/game/");
+  await page.getByRole("button", { name: "거부", exact: true }).click();
+  await expect(page.locator("#map-status")).toContainText("門의 별길을 불러오지 못했어요.");
   await expect(page.locator(".game-footer-full")).toBeHidden();
   const footer = page.locator(".game-footer-menu");
   await expect(footer).toBeVisible();
   await footer.locator("summary").click();
   await expect(footer.getByRole("link", { name: "문의하기" })).toBeVisible();
-  await context.close();
 });
 
 test("cards have no disclosures at any width and only desktop enables the hologram", async ({ page }) => {

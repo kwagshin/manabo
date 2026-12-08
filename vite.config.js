@@ -6,11 +6,13 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { studyPages, studyTemplatePath, writeStudyPages } from "./scripts/study-pages.mjs";
 import { writeKanjiListData } from "./scripts/kanji-list-data.mjs";
+import { renderGuideSamples } from "./scripts/guide-samples.mjs";
 import { accessCodeHash, accessKey, gatedPath } from "./src/access-code.js";
 
 const generator = fileURLToPath(new URL("./scripts/material-pages.mjs", import.meta.url));
 const starpathBuilder = fileURLToPath(new URL("./previews/starpath/scripts/build.mjs", import.meta.url));
 const starpathPreview = fileURLToPath(new URL("./previews/starpath/preview.py", import.meta.url));
+const guideContent = new URL("./src/guide-content.html", import.meta.url);
 function generateMaterials() {
   // A fresh Node process reads the newly generated route index on every data change.
   return JSON.parse(execFileSync(process.execPath, [generator], { encoding: "utf8" }));
@@ -28,7 +30,7 @@ const htmlPaths = new Set(pageNames.map(name => "/" + name + ".html"));
 // The Starpath publisher adds this page after Vite bundles the other HTML entries.
 htmlPaths.add("/learn/game/index.html");
 // Pages written after the AdSense decision (KS-40) carry no AdSense markup.
-const adFreePaths = new Set(["/guide/index.html"]);
+const adFreePaths = new Set(["/", "/index.html", "/guide/", "/guide/index.html"]);
 
 function notFoundPage(server, built) {
   return () => server.middlewares.use(async (req, res, next) => {
@@ -64,6 +66,16 @@ export default defineConfig({
       attrs: { name: "google-adsense-account", content: "ca-pub-6751763449937427" },
       injectTo: "head",
     }],
+  }, {
+    name: "guide-content",
+    transformIndexHtml: {
+      order: "pre",
+      handler(html) {
+        const marker = "<!-- guide-content -->";
+        if (!html.includes(marker)) return;
+        return renderGuideSamples(html.replace(marker, () => readFileSync(guideContent, "utf8").trim()));
+      },
+    },
   }, {
     name: "saved-theme-before-paint",
     transformIndexHtml: {

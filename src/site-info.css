@@ -39,7 +39,8 @@
 }
 .site-footer p { margin: 0 0 12px; }
 .footer-meta { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px 16px; }
-.footer-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 12px; margin-bottom: 16px; }
+.footer-links { display: none; flex-wrap: wrap; justify-content: center; gap: 8px 12px; margin-bottom: 16px; }
+:root[data-manabo-access] .footer-links { display: flex; }
 .footer-separator { color: var(--muted); }
 .site-footer a { color: var(--ink); text-decoration: none; }
 .site-footer a:hover, .site-footer a[aria-current="page"] { color: var(--accent); text-decoration: underline; }
@@ -104,7 +105,7 @@
 .brand-icon { display: block; width: 46px; height: 46px; flex-shrink: 0; }
 .wrap.info-wrap { max-width: 960px; }
 /* Keep short tabs aligned when the browser uses a classic vertical scrollbar. */
-:root:has(.info-wrap > .site-nav-wrap) { overflow-y: scroll; }
+:root:has(.info-wrap > :is(.site-nav-wrap, .guide-main)) { overflow-y: scroll; }
 @media (min-width: 601px) {
   .info-wrap .site-tab { min-width: 7.5em; }
 }

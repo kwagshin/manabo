@@ -5,3 +5,18 @@ export const accessCodeHash = "04342a15b6372b8f6ff699dbbbcad04f17f25261a782927ca
 export const accessKey = "manabo-access-v1";
 // Learning pages that ask for the code. Everything else (home, guide, policies) stays open.
 export const gatedPath = /^\/(?:kanji|learn|reading)(?:\/|$)/;
+
+export const accessCookie = `${accessKey}=${accessCodeHash}`;
+
+export function hasAccess({ allowBlockedStorage = true } = {}) {
+  try {
+    if (localStorage.getItem(accessKey) === accessCodeHash) return true;
+  } catch {
+    if (allowBlockedStorage) return true;
+  }
+  try {
+    return document.cookie.split("; ").includes(accessCookie);
+  } catch {
+    return false;
+  }
+}

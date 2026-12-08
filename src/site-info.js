@@ -1,5 +1,17 @@
 import "./analytics-consent.js";
 import "./theme.js";
+import { accessKey, hasAccess } from "./access-code.js";
+
+function updateFooterLinks() {
+  document.documentElement.toggleAttribute("data-manabo-access", hasAccess({ allowBlockedStorage: false }));
+}
+
+updateFooterLinks();
+window.addEventListener("pageshow", updateFooterLinks);
+window.addEventListener("focus", updateFooterLinks);
+window.addEventListener("storage", event => {
+  if (event.key === accessKey || event.key === null) updateFooterLinks();
+});
 
 // Images can be inserted later by the catalog, dialogs and games.
 document.addEventListener("contextmenu", (event) => {

@@ -1212,21 +1212,23 @@
         text-decoration: none;
       }
       @media (hover: hover) and (pointer: fine) {
-        :is(.directory-grid > a, .quiz-tile):hover {
+        :is(.directory-grid > a, .quiz-tile, .guide-sample-card):hover {
           box-shadow: 0 4px 10px var(--card-hover-shadow);
         }
 
         @media (prefers-reduced-motion: no-preference) {
           .directory-grid { --card-lift: 2px; }
-          .quiz-tile { --card-lift: 3px; }
-          :is(.directory-grid > a, .quiz-tile) {
+          .quiz-tile, .guide-button-primary, .guide-button-purchase, .guide-sample-card { --card-lift: 3px; }
+          :is(.directory-grid > a, .quiz-tile, .guide-button-primary, .guide-button-purchase, .guide-sample-card) {
             transition: transform 160ms ease-out, box-shadow 160ms ease-out;
           }
-          :is(.directory-grid > a, .quiz-tile):hover {
+          :is(.directory-grid > a, .quiz-tile, .guide-button-purchase, .guide-sample-card):hover,
+          .guide-button-primary:enabled:hover {
             transform: translateY(calc(-1 * var(--card-lift)));
           }
-          /* Keep the original bottom edge clickable while the card is raised. */
-          :is(.directory-grid > a, .quiz-tile):hover::after {
+          /* Keep the original bottom edge under the pointer while raised. */
+          :is(.directory-grid > a, .quiz-tile, .guide-button-purchase, .guide-sample-card):hover::after,
+          .guide-button-primary:enabled:hover::after {
             content: "";
             position: absolute;
             inset: 100% 0 auto;

@@ -7,5 +7,5 @@
   try { if (localStorage.getItem("__ACCESS_KEY__") === "__ACCESS_HASH__") return; } catch { return; }
   if (document.cookie.split("; ").includes("__ACCESS_KEY__=__ACCESS_HASH__")) return;
   document.documentElement.style.display = "none";
-  location.replace("/guide/?next=" + encodeURIComponent(location.pathname + location.search + location.hash));
+  location.replace("/?next=" + encodeURIComponent(location.pathname + location.search + location.hash));
 })();
