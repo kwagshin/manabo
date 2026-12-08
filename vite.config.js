@@ -7,12 +7,44 @@ import { join } from "node:path";
 import { studyPages, studyTemplatePath, writeStudyPages } from "./scripts/study-pages.mjs";
 import { writeKanjiListData } from "./scripts/kanji-list-data.mjs";
 import { renderGuideSamples } from "./scripts/guide-samples.mjs";
+import { escapeHtml } from "./scripts/html.mjs";
 import { accessCodeHash, accessKey, gatedPath } from "./src/access-code.js";
 
 const generator = fileURLToPath(new URL("./scripts/material-pages.mjs", import.meta.url));
 const starpathBuilder = fileURLToPath(new URL("./previews/starpath/scripts/build.mjs", import.meta.url));
 const starpathPreview = fileURLToPath(new URL("./previews/starpath/preview.py", import.meta.url));
 const guideContent = new URL("./src/guide-content.html", import.meta.url);
+const guideCopy = {
+  home: {
+    STUDY_WRITING: "PDF에 마음껏 써 보고, 막히는 글자는 눌러서 웹에서 이어 보세요.",
+    STEP_WRITE: "PDF에 쓰면서 외우기",
+    STEP_LOOKUP: "한자 도감에서 찾아보기",
+    STEP_REVIEW: "한자 학습에서 복습하기",
+    VIDEO: "소개 영상은 준비 중이에요",
+    WEB_CATALOG: "한자 도감에서는 JLPT 급수나 획수로 글자를 찾아 뜻과 읽기를 볼 수 있어요.",
+    WEB_STUDY: "한자 학습에서는 사지선다·단어·독해로 배운 글자를 다시 꺼내 봐요.",
+    FEATURE_CATALOG: "검색 한 번이면 그림, 획순, 읽는 법이 나와요.",
+    FEATURE_STUDY: "문제와 독해로 복습하고, 한자 별길로 이어진 한자도 만나 보세요.",
+    EXAMPLES_TITLE: "그림으로 이어서 기억해요",
+    EXAMPLES_PICTURES: "같은 조각이 들어간 한자끼리 이어 보면, 모양이 그림으로 남아요.",
+    EXAMPLES_CATALOG: "나머지 글자들은 한자 도감에서 기다리고 있어요.",
+  },
+  guide: {
+    STUDY_WRITING: "PDF에 직접 써보고, 책 속 한자를 클릭하여 웹으로 와 학습하세요.",
+    STEP_WRITE: "PDF 책으로 쓰면서 공부",
+    STEP_LOOKUP: "웹, 한자 도감에서 정보 확인",
+    STEP_REVIEW: "웹, 한자 학습에서 복습",
+    VIDEO: "홍보 및 가이드 영상 준비 중",
+    WEB_CATALOG: "한자 도감에서 JLPT 급수나 획수로 한자를 골라 뜻과 읽기를 확인하세요.",
+    WEB_STUDY: "한자 학습에서는 사지선다·단어·독해로 배운 글자를 복습하세요.",
+    FEATURE_CATALOG: "한자를 검색해 그림·획순·읽는 법을 확인하세요.",
+    FEATURE_STUDY: "문제·독해로 복습하고, 별길로 관련 한자를 찾아보세요.",
+    EXAMPLES_TITLE: "그림으로 쉽게 기억해요",
+    EXAMPLES_PICTURES: "같은 조각이 들어간 한자를 이어 보고, 글자 모양을 그림과 연결해 보세요.",
+    EXAMPLES_CATALOG: "한자 도감에서 더 많은 글자가 기다리고 있어요.",
+  },
+};
+
 function generateMaterials() {
   // A fresh Node process reads the newly generated route index on every data change.
   return JSON.parse(execFileSync(process.execPath, [generator], { encoding: "utf8" }));
@@ -70,10 +102,13 @@ export default defineConfig({
     name: "guide-content",
     transformIndexHtml: {
       order: "pre",
-      handler(html) {
+      handler(html, { path }) {
         const marker = "<!-- guide-content -->";
         if (!html.includes(marker)) return;
-        return renderGuideSamples(html.replace(marker, () => readFileSync(guideContent, "utf8").trim()));
+        const copy = path === "/" || path === "/index.html" ? guideCopy.home : guideCopy.guide;
+        const content = readFileSync(guideContent, "utf8").trim()
+          .replace(/\{\{(\w+)\}\}/g, (_, key) => escapeHtml(copy[key]));
+        return renderGuideSamples(html.replace(marker, () => content));
       },
     },
   }, {

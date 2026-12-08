@@ -5,8 +5,9 @@ test.use({ javaScriptEnabled: false });
 test("the root contains the guide even when scripts cannot run", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: /웹에서 찾아보고,\s*배운 한자를 복습해요/ })).toBeVisible();
-  await expect(page.getByRole("textbox", { name: "웹사이트 접속코드" })).toBeVisible();
-  await expect(page.getByText("PDF 책 2쪽, 접속 코드 입력", { exact: true })).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "웹사이트 접속 코드" })).toBeVisible();
+  await expect(page.getByText("PDF 2쪽에 있는 코드를 넣어 주세요", { exact: true })).toBeVisible();
+  await expect(page.locator(".guide-video-placeholder")).toHaveText(["소개 영상은 준비 중이에요", "소개 영상은 준비 중이에요"]);
   await expect(page.locator("#guide-examples a[href^='/kanji/']")).toHaveCount(0);
   await expect(page.getByText("마나보 학습 방법")).toHaveCount(0);
 });
@@ -15,6 +16,7 @@ test("the guide has learning content without entry or purchase markup even witho
   await page.goto("/guide/");
   await expect(page).toHaveURL("/guide/");
   await expect(page.getByRole("heading", { name: /웹에서 찾아보고,\s*배운 한자를 복습해요/ })).toBeVisible();
+  await expect(page.locator(".guide-video-placeholder")).toHaveText(["홍보 및 가이드 영상 준비 중", "홍보 및 가이드 영상 준비 중"]);
   await expect(page.locator(".guide-entry, .guide-buy-end")).toHaveCount(0);
   await expect(page.locator(".guide-sample-card")).toHaveCount(12);
 });

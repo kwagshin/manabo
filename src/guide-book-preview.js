@@ -3,8 +3,9 @@ export function setupBookPreview(preview) {
 
   const track = preview.querySelector("[data-book-pages]");
   const pages = Array.from(track.children);
+  const progress = preview.querySelector("[data-book-progress]");
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
-  let currentPage = 0;
+  let currentPage = Math.max(0, pages.findIndex(page => page.hasAttribute("data-current")));
   let inView = false;
   let hovered = false;
   let manualUntil = 0;
@@ -12,13 +13,23 @@ export function setupBookPreview(preview) {
   let timer;
   let scrollFrame;
 
+  function scrollToPage(index, behavior) {
+    track.scrollTo({
+      left: pages[index].offsetLeft - pages[0].offsetLeft,
+      behavior,
+    });
+  }
+
   function advance(direction) {
     const destination = (currentPage + direction + pages.length) % pages.length;
     const wraps = Math.abs(destination - currentPage) > 1;
-    track.scrollTo({
-      left: pages[destination].offsetLeft - pages[0].offsetLeft,
-      behavior: wraps || reducedMotion.matches ? "auto" : "smooth",
-    });
+    scrollToPage(destination, wraps || reducedMotion.matches ? "auto" : "smooth");
+  }
+
+  function updateProgress() {
+    progress.style.setProperty("--guide-book-page-index", String(currentPage));
+    progress.setAttribute("aria-valuenow", String(currentPage + 1));
+    progress.setAttribute("aria-valuetext", `PDF ${pages[currentPage].dataset.bookPage}쪽`);
   }
 
   function updateCurrentPage() {
@@ -30,6 +41,7 @@ export function setupBookPreview(preview) {
     pages[currentPage].removeAttribute("data-current");
     pages[nearest].setAttribute("data-current", "");
     currentPage = nearest;
+    updateProgress();
   }
 
   function updateTimer() {
@@ -86,7 +98,11 @@ export function setupBookPreview(preview) {
     inView = entry.intersectionRatio >= 0.25;
     updateTimer();
   }, { threshold: 0.25 });
+  progress.style.setProperty("--guide-book-page-count", String(pages.length));
+  progress.setAttribute("aria-valuemax", String(pages.length));
+  updateProgress();
+  progress.hidden = false;
+  scrollToPage(currentPage, "auto");
   observer.observe(track);
   preview.setAttribute("data-ready", "");
-  updateCurrentPage();
 }

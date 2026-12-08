@@ -2,24 +2,24 @@
         <div class="guide-heading">
           <p class="guide-section-label">마나보 학습 소개</p>
           <h1 id="guide-title">아낌없이 쓰고,<br />그림으로 기억하는 일본어 한자</h1>
-          <p class="guide-lead">일본 상용한자 2,136자를 JLPT 순서로 정리했어요.<br />PDF에 직접 써보고, 책 속 한자를 클릭하여 웹으로 와 학습하세요.</p>
+          <p class="guide-lead">일본 상용한자 2,136자를 JLPT 순서로 정리했어요.<br />{{STUDY_WRITING}}</p>
         </div>
         <div class="guide-media">
           <ol class="guide-steps" role="list">
             <li>
               <span class="guide-step-marker" aria-hidden="true"><span class="guide-step-number">1</span></span>
-              <span class="guide-step-label">PDF 책으로 쓰면서 공부</span>
+              <span class="guide-step-label">{{STEP_WRITE}}</span>
             </li>
             <li>
               <span class="guide-step-marker" aria-hidden="true"><span class="guide-step-number">2</span></span>
-              <span class="guide-step-label">웹, 한자 도감에서 정보 확인</span>
+              <span class="guide-step-label">{{STEP_LOOKUP}}</span>
             </li>
             <li>
               <span class="guide-step-marker" aria-hidden="true"><span class="guide-step-number">3</span></span>
-              <span class="guide-step-label">웹, 한자 학습에서 복습</span>
+              <span class="guide-step-label">{{STEP_REVIEW}}</span>
             </li>
           </ol>
-          <p class="guide-video-placeholder">홍보 및 가이드 영상 준비 중</p>
+          <p class="guide-video-placeholder">{{VIDEO}}</p>
         </div>
       </section>
 
@@ -27,7 +27,7 @@
         <div class="guide-heading">
           <p class="guide-section-label">웹 이용 가이드</p>
           <h2 id="web-guide-title">웹에서 찾아보고,<br />배운 한자를 복습해요</h2>
-          <p class="guide-lead">한자 도감에서 JLPT 급수나 획수로 한자를 골라 뜻과 읽기를 확인하세요.<br />한자 학습에서는 사지선다·단어·독해로 배운 글자를 복습하세요.</p>
+          <p class="guide-lead">{{WEB_CATALOG}}<br />{{WEB_STUDY}}</p>
         </div>
         <div class="guide-media">
           <dl class="guide-web-features">
@@ -40,7 +40,7 @@
                 </svg>
                 <span>한자 도감</span>
               </dt>
-              <dd>한자를 검색해 그림·획순·읽는 법을 확인하세요.</dd>
+              <dd>{{FEATURE_CATALOG}}</dd>
             </div>
             <div>
               <dt>
@@ -50,18 +50,18 @@
                 </svg>
                 <span>한자 학습</span>
               </dt>
-              <dd>문제·독해로 복습하고, 별길로 관련 한자를 찾아보세요.</dd>
+              <dd>{{FEATURE_STUDY}}</dd>
             </div>
           </dl>
-          <p class="guide-video-placeholder">홍보 및 가이드 영상 준비 중</p>
+          <p class="guide-video-placeholder">{{VIDEO}}</p>
         </div>
       </section>
 
       <section id="guide-examples" aria-labelledby="guide-examples-title" tabindex="-1">
         <div class="guide-heading">
           <p class="guide-section-label">그림으로 이어 보는 한자</p>
-          <h2 id="guide-examples-title">한 글자에서 다음 글자로,<br />그림으로 쉽게 기억해요</h2>
-          <p class="guide-lead">같은 조각이 들어간 한자를 이어 보고, 글자 모양을 그림과 연결해 보세요.<br />한자 도감에서 더 많은 글자가 기다리고 있어요.</p>
+          <h2 id="guide-examples-title">한 글자에서 다음 글자로,<br />{{EXAMPLES_TITLE}}</h2>
+          <p class="guide-lead">{{EXAMPLES_PICTURES}}<br />{{EXAMPLES_CATALOG}}</p>
         </div>
         <div class="guide-media guide-sample-gallery">
           <button class="entry-art-switch" type="button" role="switch" aria-label="애니 그림 보기" aria-checked="false" data-guide-art-switch>
@@ -77,58 +77,43 @@
         <div class="guide-heading">
           <p class="guide-section-label">PDF 책 미리보기</p>
           <h2 id="guide-book-preview-title">표지부터 학습 페이지까지</h2>
-          <p class="guide-lead">좌우로 스크롤해 보세요. 페이지를 누르면 크게 볼 수 있어요.</p>
+          <p class="guide-lead">JLPT 급수별로 한자의 뜻과 읽는 법, 예시 단어를 암기 그림과 함께 담았어요.</p>
         </div>
         <div class="guide-book-preview" data-book-preview>
           <ol class="guide-book-pages" data-book-pages role="list" aria-label="PDF 책 미리보기" tabindex="0">
-            <li class="guide-book-page" data-book-page="1" data-current>
-              <a href="/images/book-preview/page-001.webp" target="_blank" rel="noopener noreferrer">
-                <img src="/images/book-preview/page-001.webp" width="2415" height="3450" loading="lazy" decoding="async" alt="마나보 막 쓰는 한자 도감 표지" />
-                <span>PDF 1쪽</span>
-              </a>
+            <li class="guide-book-page" data-book-page="1">
+              <img src="/images/book-preview/page-001.webp" width="2415" height="3450" loading="lazy" decoding="async" draggable="false" alt="마나보 막 쓰는 한자 도감 표지" />
+              <span>PDF 1쪽</span>
             </li>
             <li class="guide-book-page" data-book-page="3">
-              <a href="/images/book-preview/page-003.webp" target="_blank" rel="noopener noreferrer">
-                <img src="/images/book-preview/page-003.webp" width="2415" height="3450" loading="lazy" decoding="async" alt="책을 펴내며 전하는 글" />
-                <span>PDF 3쪽</span>
-              </a>
+              <img src="/images/book-preview/page-003.webp" width="2415" height="3450" loading="lazy" decoding="async" draggable="false" alt="책을 펴내며 전하는 글" />
+              <span>PDF 3쪽</span>
             </li>
             <li class="guide-book-page" data-book-page="4">
-              <a href="/images/book-preview/page-004.webp" target="_blank" rel="noopener noreferrer">
-                <img src="/images/book-preview/page-004.webp" width="2754" height="3894" loading="lazy" decoding="async" alt="JLPT 급수별 목차" />
-                <span>PDF 4쪽</span>
-              </a>
+              <img src="/images/book-preview/page-004.webp" width="2754" height="3894" loading="lazy" decoding="async" draggable="false" alt="JLPT 급수별 목차" />
+              <span>PDF 4쪽</span>
             </li>
-            <li class="guide-book-page" data-book-page="5">
-              <a href="/images/book-preview/page-005.webp" target="_blank" rel="noopener noreferrer">
-                <img src="/images/book-preview/page-005.webp" width="2481" height="3508" loading="lazy" decoding="async" alt="JLPT N5 시작 페이지" />
-                <span>PDF 5쪽</span>
-              </a>
+            <li class="guide-book-page" data-book-page="5" data-current>
+              <img src="/images/book-preview/page-005.webp" width="2481" height="3508" loading="lazy" decoding="async" draggable="false" alt="JLPT N5 시작 페이지" />
+              <span>PDF 5쪽</span>
             </li>
             <li class="guide-book-page" data-book-page="22">
-              <a href="/images/book-preview/page-022.webp" target="_blank" rel="noopener noreferrer">
-                <img src="/images/book-preview/page-022.webp" width="2481" height="3508" loading="lazy" decoding="async" alt="木, 休, 東, 本 학습 페이지" />
-                <span>PDF 22쪽</span>
-              </a>
+              <img src="/images/book-preview/page-022.webp" width="2481" height="3508" loading="lazy" decoding="async" draggable="false" alt="木, 休, 東, 本 학습 페이지" />
+              <span>PDF 22쪽</span>
             </li>
             <li class="guide-book-page" data-book-page="34">
-              <a href="/images/book-preview/page-034.webp" target="_blank" rel="noopener noreferrer">
-                <img src="/images/book-preview/page-034.webp" width="2481" height="3508" loading="lazy" decoding="async" alt="JLPT N4 시작 페이지" />
-                <span>PDF 34쪽</span>
-              </a>
+              <img src="/images/book-preview/page-034.webp" width="2481" height="3508" loading="lazy" decoding="async" draggable="false" alt="JLPT N4 시작 페이지" />
+              <span>PDF 34쪽</span>
             </li>
             <li class="guide-book-page" data-book-page="73">
-              <a href="/images/book-preview/page-073.webp" target="_blank" rel="noopener noreferrer">
-                <img src="/images/book-preview/page-073.webp" width="2481" height="3508" loading="lazy" decoding="async" alt="重, 動, 働, 黒 학습 페이지" />
-                <span>PDF 73쪽</span>
-              </a>
+              <img src="/images/book-preview/page-073.webp" width="2481" height="3508" loading="lazy" decoding="async" draggable="false" alt="重, 動, 働, 黒 학습 페이지" />
+              <span>PDF 73쪽</span>
             </li>
             <li class="guide-book-page" data-book-page="84">
-              <a href="/images/book-preview/page-084.webp" target="_blank" rel="noopener noreferrer">
-                <img src="/images/book-preview/page-084.webp" width="2481" height="3508" loading="lazy" decoding="async" alt="JLPT N3 勝, 殺 학습 페이지" />
-                <span>PDF 84쪽</span>
-              </a>
+              <img src="/images/book-preview/page-084.webp" width="2481" height="3508" loading="lazy" decoding="async" draggable="false" alt="JLPT N3 勝, 殺 학습 페이지" />
+              <span>PDF 84쪽</span>
             </li>
           </ol>
+          <div class="guide-book-progress" data-book-progress role="progressbar" aria-label="PDF 미리보기 페이지 위치" aria-valuemin="1" hidden></div>
         </div>
       </section>

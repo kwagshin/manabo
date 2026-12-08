@@ -10,7 +10,7 @@ async function prepare(page, { consent = true } = {}) {
   await page.route("**/*", route => new URL(route.request().url()).hostname === "127.0.0.1" ? route.continue() : route.abort());
 }
 
-const codeInput = page => page.getByRole("textbox", { name: "웹사이트 접속코드", exact: true });
+const codeInput = page => page.getByRole("textbox", { name: "웹사이트 접속 코드", exact: true });
 const enter = page => page.getByRole("button", { name: "입장하기" });
 const status = page => page.locator("[data-code-status]");
 const purchaseLinks = page => page.getByRole("link", { name: "PDF 책 구매하기", exact: true });
@@ -147,11 +147,13 @@ test.describe("a device that has not entered the code", () => {
     await expect(heading).toHaveText(/아낌없이 쓰고,\s*그림으로 기억하는 일본어 한자/);
     await expect(webGuide).toBeVisible();
     const webLead = page.locator("#web-guide .guide-lead");
-    await expect(webLead).toHaveText(/한자 도감에서 JLPT 급수나 획수로 한자를 골라 뜻과 읽기를 확인하세요\.\s*한자 학습에서는 사지선다·단어·독해로 배운 글자를 복습하세요\./);
+    await expect(webLead).toHaveText(/한자 도감에서는 JLPT 급수나 획수로 글자를 찾아 뜻과 읽기를 볼 수 있어요\.\s*한자 학습에서는 사지선다·단어·독해로 배운 글자를 다시 꺼내 봐요\./);
     await expect(webLead.locator("br")).toHaveCount(1);
     const studyLead = page.locator("#study-intro .guide-lead");
-    await expect(studyLead).toHaveText(/일본 상용한자 2,136자를 JLPT 순서로 정리했어요\.\s*PDF에 직접 써보고, 책 속 한자를 클릭하여 웹으로 와 학습하세요\./);
+    await expect(studyLead).toHaveText(/일본 상용한자 2,136자를 JLPT 순서로 정리했어요\.\s*PDF에 마음껏 써 보고, 막히는 글자는 눌러서 웹에서 이어 보세요\./);
     await expect(studyLead.locator("br")).toHaveCount(1);
+    await expect(main.locator("#guide-examples-title")).toHaveText(/한 글자에서 다음 글자로,\s*그림으로 이어서 기억해요/);
+    await expect(main.locator("#guide-examples .guide-lead")).toHaveText(/같은 조각이 들어간 한자끼리 이어 보면, 모양이 그림으로 남아요\.\s*나머지 글자들은 한자 도감에서 기다리고 있어요\./);
     await expect(page.getByRole("heading", { name: "학습 방법" })).toHaveCount(0);
     await expect(page.locator(".site-header .brand-subtitle")).toHaveText("그림으로 배우는 일본어 한자");
     await expect(page.locator("body")).toHaveCSS("background-color", "rgb(241, 241, 241)");
@@ -164,15 +166,23 @@ test.describe("a device that has not entered the code", () => {
     await expect(main.locator("#web-guide")).toHaveCSS("border-top-width", "0px");
     await expect(main.locator(".guide-buy-end")).toHaveCSS("border-top-width", "0px");
     const studyQuestion = entry.locator(".guide-study-question");
-    await expect(studyQuestion).toHaveText("어떤 책인지 궁금해요");
+    await expect(studyQuestion).toHaveText("어떤 책인지 먼저 볼래요");
     const bookPreview = main.getByRole("region", { name: "표지부터 학습 페이지까지" });
     const bookPages = bookPreview.getByRole("list", { name: "PDF 책 미리보기" });
     await expect(bookPages.getByRole("listitem")).toHaveText(
       [1, 3, 4, 5, 22, 34, 73, 84].map(pageNumber => `PDF ${pageNumber}쪽`)
     );
     await expect(bookPreview.getByRole("button")).toHaveCount(0);
+    await expect(bookPages.getByRole("link")).toHaveCount(0);
+    await expect(bookPages).toHaveCSS("scrollbar-width", "none");
+    await expect(bookPreview.getByRole("progressbar")).toHaveAttribute("aria-valuetext", "PDF 5쪽");
     await expect(bookPages).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
     expect(await bookPages.evaluate(element => element.scrollWidth > element.clientWidth)).toBe(true);
+    const paperSizes = await bookPages.evaluate(track => ({
+      width: track.querySelector("img").getBoundingClientRect().width,
+      previous: Math.min(track.clientWidth * 0.63, 405),
+    }));
+    expect(paperSizes.width).toBeCloseTo(paperSizes.previous * 0.8, 0);
 
     const gaps = await main.evaluate(element => {
       const box = selector => element.querySelector(selector).getBoundingClientRect();
@@ -210,7 +220,7 @@ test.describe("a device that has not entered the code", () => {
       expect(bookBox.x).toBe(formBox.x);
       expect(bookBox.y).toBeGreaterThan(formBox.y + formBox.height);
       await expect(bookOffer).toHaveCSS("border-top-width", "1px");
-      await expect(arrow).toBeHidden();
+      await expect(arrow).toBeVisible();
     } else {
       expect(bookBox.x).toBeGreaterThan(formBox.x + formBox.width);
       expect(bookBox.y).toBe(formBox.y);
@@ -245,16 +255,16 @@ test.describe("a device that has not entered the code", () => {
       expect(await fontSize(lead)).toBeCloseTo(width === 1280 ? 16.2 : 13.5);
     }
     const codeLabel = entry.locator('label[for="access-code"]');
-    await expect(codeLabel).toHaveText("웹사이트 접속코드");
+    await expect(codeLabel).toHaveText("웹사이트 접속 코드");
     await expect(codeLabel).toBeVisible();
     const labelBox = await codeLabel.boundingBox();
     const fieldBox = await entry.locator(".guide-code-field").boundingBox();
     expect(labelBox.y + labelBox.height).toBeLessThan(fieldBox.y);
     const bookHeadingBox = await bookHeading.boundingBox();
     if (width > 600) expect(bookHeadingBox.y).toBeCloseTo(labelBox.y, 0);
-    for (const title of [heading, webGuide]) {
+    for (const title of await main.locator(".guide-heading :is(h1, h2)").all()) {
       await expect(title).toHaveCSS("font-weight", "700");
-      expect(await fontSize(title)).toBeCloseTo(width === 1280 ? 52.2 : 27);
+      expect(await fontSize(title)).toBeCloseTo((width === 1280 ? 52.2 : 27) * 0.9);
       const lineHeight = await title.evaluate(element => {
         const style = getComputedStyle(element);
         return parseFloat(style.lineHeight) / parseFloat(style.fontSize);
@@ -263,20 +273,23 @@ test.describe("a device that has not entered the code", () => {
     }
     await expect(page.locator("main")).not.toContainText(/2,324|2324/);
     const hint = entry.locator("#access-code-hint");
-    const hintText = "PDF 책 2쪽, 접속 코드 입력";
+    const hintText = "PDF 2쪽에 있는 코드를 넣어 주세요";
     await expect(entry.locator("#access-code-help")).toHaveCount(0);
     await expect(hint).toBeVisible();
     await expect(hint).toHaveText(hintText);
     await expect(hint).toHaveCSS("color", "rgb(112, 112, 112)");
+    await expect(hint).toHaveCSS("white-space", "nowrap");
+    await expect(hint).toHaveCSS("overflow-x", "hidden");
     await expect(codeInput(page)).toHaveAccessibleDescription(hintText);
     await expect(codeInput(page)).toHaveCSS("padding-inline-start", width === 1280 ? "20px" : "16px");
     await expect(codeInput(page)).toHaveCSS("background-color", "rgb(248, 248, 248)");
     const hintFits = await hint.evaluate(element => {
       const text = document.createRange();
       text.selectNodeContents(element);
-      const box = text.getBoundingClientRect();
+      const box = element.getBoundingClientRect();
       const field = element.previousElementSibling.getBoundingClientRect();
-      return box.left >= field.left && box.right <= field.right && box.top >= field.top && box.bottom <= field.bottom;
+      return text.getClientRects().length === 1 && box.left >= field.left && box.right <= field.right
+        && box.top >= field.top && box.bottom <= field.bottom;
     });
     expect(hintFits).toBe(true);
     const [inputBox, enterBox, buyButtonBox] = await Promise.all([
@@ -297,6 +310,15 @@ test.describe("a device that has not entered the code", () => {
     if (width <= 600) {
       expect(buyButtonBox.x).toBeGreaterThan(factsBox.x + factsBox.width);
       expect(buyButtonBox.x + buyButtonBox.width).toBeCloseTo(bookBox.x + bookBox.width, 0);
+      const arrowBox = await arrow.boundingBox();
+      expect(centerX(arrowBox)).toBeCloseTo(centerX(questionBox), 0);
+      expect(arrowBox.y).toBeGreaterThan(questionBox.y + questionBox.height);
+      expect(arrowBox.y + arrowBox.height).toBeGreaterThan(bookBox.y);
+      expect(arrowBox.y + arrowBox.height).toBeLessThan(bookHeadingBox.y);
+      const headRotation = await arrow.evaluate(element =>
+        new DOMMatrix(getComputedStyle(element, "::after").transform).b
+      );
+      expect(headRotation).toBeGreaterThan(0);
     } else {
       expect(bookHeadingBox.x).toBeCloseTo(buyButtonBox.x, 0);
       expect(factsBox.x).toBeCloseTo(buyButtonBox.x, 0);
@@ -384,7 +406,7 @@ test.describe("a device that has not entered the code", () => {
     }
     await expect(page.locator("main iframe, main video, #study-intro img, #web-guide img")).toHaveCount(0);
     const videoPlaceholders = main.locator(".guide-video-placeholder");
-    await expect(videoPlaceholders).toHaveText(["홍보 및 가이드 영상 준비 중", "홍보 및 가이드 영상 준비 중"]);
+    await expect(videoPlaceholders).toHaveText(["소개 영상은 준비 중이에요", "소개 영상은 준비 중이에요"]);
     for (const placeholder of await videoPlaceholders.all()) {
       await expect(placeholder).toHaveCSS("background-color", "rgb(0, 0, 0)");
       await expect(placeholder).toHaveCSS("color", "rgb(255, 255, 255)");
@@ -392,7 +414,7 @@ test.describe("a device that has not entered the code", () => {
     await expect(page.getByRole("textbox", { name: /이메일|아이디/ })).toHaveCount(0);
 
     const stepLabels = main.locator(".guide-step-label");
-    await expect(stepLabels).toHaveText(["PDF 책으로 쓰면서 공부", "웹, 한자 도감에서 정보 확인", "웹, 한자 학습에서 복습"]);
+    await expect(stepLabels).toHaveText(["PDF에 쓰면서 외우기", "한자 도감에서 찾아보기", "한자 학습에서 복습하기"]);
     const stepGeometry = await main.locator(".guide-steps").evaluate(steps => ({
       width: steps.getBoundingClientRect().width,
       sectionWidth: steps.parentElement.getBoundingClientRect().width,
@@ -435,8 +457,8 @@ test.describe("a device that has not entered the code", () => {
       await expect(studyFeature).toHaveCSS("border-left-width", "1px");
     }
     await expect(features.locator("dd")).toHaveText([
-      "한자를 검색해 그림·획순·읽는 법을 확인하세요.",
-      "문제·독해로 복습하고, 별길로 관련 한자를 찾아보세요.",
+      "검색 한 번이면 그림, 획순, 읽는 법이 나와요.",
+      "문제와 독해로 복습하고, 한자 별길로 이어진 한자도 만나 보세요.",
     ]);
     await expect(features).toHaveCSS("border-top-width", "1px");
     await expect(features).toHaveCSS("border-right-width", "1px");
@@ -513,7 +535,7 @@ test.describe("a device that has not entered the code", () => {
       await expect(number).toHaveCSS("background-color", "rgb(188, 0, 45)");
       await expect(number).toHaveCSS("color", "rgb(255, 255, 255)");
     }
-    await page.getByText("어떤 책인지 궁금해요", { exact: true }).click();
+    await page.getByText("어떤 책인지 먼저 볼래요", { exact: true }).click();
     await expect(page).toHaveURL(entryUrl);
     await page.goto(entryUrl + "#study-intro");
     await expect(page).toHaveURL(entryUrl + "#study-intro");
@@ -706,25 +728,35 @@ test.describe("a device that has not entered the code", () => {
     const preview = page.getByRole("region", { name: "표지부터 학습 페이지까지" });
     const track = preview.getByRole("list", { name: "PDF 책 미리보기" });
     const current = track.locator("[data-current]");
-    await expect(current).toHaveAttribute("data-book-page", "1");
+    const progress = preview.getByRole("progressbar");
+    await expect(current).toHaveAttribute("data-book-page", "5");
+    await expect(progress).toHaveAttribute("aria-valuenow", "4");
+    await expect.poll(() => track.evaluate(element => {
+      const bounds = element.getBoundingClientRect();
+      const selected = element.querySelector("[data-current]").getBoundingClientRect();
+      return Math.abs(selected.x + selected.width / 2 - bounds.x - bounds.width / 2);
+    })).toBeLessThan(1.5);
     await track.evaluate(element => {
       window.scrollTo({ top: scrollY + element.getBoundingClientRect().top - 150, behavior: "instant" });
     });
-    await expect(current).toHaveAttribute("data-book-page", "3", { timeout: 3500 });
+    await expect(current).toHaveAttribute("data-book-page", "22", { timeout: 3500 });
+    await expect(progress).toHaveAttribute("aria-valuenow", "5");
     await track.focus();
     await track.press("ArrowRight");
-    await expect(current).toHaveAttribute("data-book-page", "4");
+    await expect(current).toHaveAttribute("data-book-page", "34");
+    await expect(progress).toHaveAttribute("aria-valuenow", "6");
     await expect(current).toHaveCSS("opacity", "1");
-    await expect(track.locator('[data-book-page="3"]')).toHaveCSS("opacity", "0.56");
+    await expect(track.locator('[data-book-page="22"]')).toHaveCSS("opacity", "0.56");
 
     await track.press("ArrowRight");
-    await expect(current).toHaveAttribute("data-book-page", "5");
+    await expect(current).toHaveAttribute("data-book-page", "73");
     await track.evaluate(element => {
       const page = element.querySelector('[data-book-page="22"]');
       element.scrollTo({ left: page.offsetLeft - element.firstElementChild.offsetLeft, behavior: "instant" });
     });
     await expect(current).toHaveAttribute("data-book-page", "22");
-    await expect(current.getByRole("link")).toHaveAttribute("href", "/images/book-preview/page-022.webp");
+    await expect(progress).toHaveAttribute("aria-valuetext", "PDF 22쪽");
+    await expect(current.getByRole("img")).toHaveAttribute("src", "/images/book-preview/page-022.webp");
     await expect.poll(() => current.getByRole("img").evaluate(image => image.naturalWidth)).toBe(2481);
     await track.evaluate(element => element.blur());
     await expect(current).toHaveAttribute("data-book-page", "34", { timeout: 4500 });
@@ -738,6 +770,7 @@ test.describe("a device that has not entered the code", () => {
 
     await enter(page).click();
     await expect(status(page)).toHaveText("접속코드를 입력해 주세요.");
+    await expect(page.locator(".guide-entry-arrow")).toBeHidden();
     await expect(codeInput(page)).toHaveAttribute("aria-invalid", "true");
     await expect(codeInput(page)).toHaveCSS("border-color", "rgb(188, 0, 45)");
     await expect(codeInput(page)).toBeFocused();
@@ -752,6 +785,7 @@ test.describe("a device that has not entered the code", () => {
 
     await codeInput(page).fill(` ${accessCode.toUpperCase()} `);
     await expect(status(page)).toHaveText("");
+    await expect(page.locator(".guide-entry-arrow")).toBeVisible();
     await codeInput(page).press("Enter");
     await expect(page).toHaveURL(/\/kanji\/%E6%9C%A8\/$/);
     await expect(page.getByRole("heading", { level: 1 })).toContainText("木");
