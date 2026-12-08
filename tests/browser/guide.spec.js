@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 
 const accessCode = "manabo26";
+const purchaseFormUrl = "https://docs.google.com/forms/d/e/1FAIpQLSdg95mGMGIhPD8eBTFfvzsqKIOWj8OnEGpgFCT-FYPNEVAKyw/viewform";
 const learningPaths = ["/kanji/", "/kanji/%E6%9C%A8/", "/kanji/compare/trees/", "/learn/", "/learn/choice/", "/learn/words/", "/learn/game/", "/reading/", "/reading/story-1/"];
 const openPaths = ["/about/", "/privacy-policy/", "/copyright/", "/contact/"];
 
@@ -12,8 +13,8 @@ async function prepare(page, { consent = true } = {}) {
 const codeInput = page => page.getByRole("textbox", { name: "웹사이트 접속코드", exact: true });
 const enter = page => page.getByRole("button", { name: "입장하기" });
 const status = page => page.locator("[data-code-status]");
-const purchaseButtons = page => page.getByRole("button", { name: "PDF 책 구매하기", exact: true });
-const purchase = page => purchaseButtons(page).first();
+const purchaseLinks = page => page.getByRole("link", { name: "PDF 책 구매하기", exact: true });
+const purchase = page => purchaseLinks(page).first();
 const footerLinks = page => page.locator("footer .footer-links");
 const footerLabels = ["홈", "이용 가이드", "사이트 소개", "개인정보처리방침", "저작권 및 이용 안내", "문의하기", "후원하기"];
 const fontSize = locator => locator.evaluate(element => parseFloat(getComputedStyle(element).fontSize));
@@ -62,6 +63,61 @@ test.describe("a device that has not entered the code", () => {
     await expect(arrow).toBeVisible();
     await expect(light).toBeHidden();
   });
+
+  for (const width of [390, 1280]) test(`the study light follows the arrow at ${width}px`, async ({ page }) => {
+    await prepare(page);
+    await page.setViewportSize({ width, height: 844 });
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.goto("/");
+
+    const arrow = page.locator(".guide-study-arrow");
+    const light = arrow.locator(".guide-study-spark");
+    await expect(light).toBeVisible();
+    const track = await arrow.boundingBox();
+    const [start, fadeIn, firstTurn, secondTurn, tip, fadeOut] = await light.evaluate(async element => {
+      const [animation] = element.getAnimations();
+      const { delay, duration } = animation.effect.getComputedTiming();
+      animation.pause();
+      await animation.ready;
+      return [0, 0.03, 0.12, 0.59, 0.62, 0.71].map(progress => {
+        animation.currentTime = delay + duration * progress;
+        const { x, y } = element.getBoundingClientRect();
+        return { x, y, opacity: Number(getComputedStyle(element).opacity) };
+      });
+    });
+
+    expect(start.x).toBeCloseTo(track.x + track.width - 3.5, 0);
+    expect(start.y).toBeCloseTo(track.y, 0);
+    expect(start.opacity).toBe(0);
+    expect(fadeIn.opacity).toBeGreaterThan(0);
+    expect(fadeIn.opacity).toBeLessThan(1);
+    expect(firstTurn.y).toBeGreaterThan(start.y);
+    expect(tip.y).toBeCloseTo(track.y + track.height, 0);
+    expect(fadeOut.opacity).toBeCloseTo(0);
+    expect(await light.evaluate(element => getComputedStyle(element, "::before").content)).toBe("none");
+    if (width > 600) {
+      const corner = await arrow.evaluate(element => {
+        const style = getComputedStyle(element, "::before");
+        return { size: parseFloat(style.blockSize), boxSizing: style.boxSizing };
+      });
+      expect(corner.boxSizing).toBe("border-box");
+      expect(firstTurn.x).toBeCloseTo(start.x, 0);
+      expect(secondTurn.y).toBeCloseTo(track.y + corner.size - 0.5, 0);
+      expect(secondTurn.y).toBeCloseTo(firstTurn.y, 0);
+      expect(secondTurn.x).toBeCloseTo(track.x + 0.5, 0);
+      expect(tip.x).toBeCloseTo(secondTurn.x, 0);
+    } else {
+      expect(firstTurn.x).toBeCloseTo(start.x, 0);
+      expect(secondTurn.x).toBeCloseTo(start.x, 0);
+      expect(tip.x).toBeCloseTo(start.x, 0);
+      expect(secondTurn.y).toBeGreaterThan(firstTurn.y);
+    }
+
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await expect(arrow).toBeVisible();
+    await expect(light).toBeHidden();
+  });
+
   test.use({ storageState: { cookies: [], origins: [] } });
 
   for (const width of [320, 390, 1280]) test(`the guide puts code entry and book details first, then learning and web help at ${width}px`, async ({ page }, testInfo) => {
@@ -82,6 +138,10 @@ test.describe("a device that has not entered the code", () => {
     const webGuide = page.getByRole("heading", { level: 2, name: /웹에서 찾아보고,\s*배운 한자를 복습해요/ });
     const bookHeading = entry.getByRole("heading", { name: "책 상세 정보" });
     await expect(bookHeading).toBeVisible();
+    const price = entry.locator(".guide-book-price");
+    await expect(price).toHaveText("25,000원");
+    await expect(price).toHaveCSS("font-weight", await bookHeading.evaluate(element => getComputedStyle(element).fontWeight));
+    expect(await fontSize(price)).toBeGreaterThan(await fontSize(bookHeading));
     await expect(entry.getByRole("listitem")).toHaveText(["총 622쪽(N5~N1)", "PDF 책 + 웹 접속 코드"]);
     await expect(main.getByText(/가격 미정|판매처.*준비 중/)).toHaveCount(0);
     await expect(heading).toHaveText(/아낌없이 쓰고,\s*그림으로 기억하는 일본어 한자/);
@@ -103,7 +163,8 @@ test.describe("a device that has not entered the code", () => {
     await expect(contents).toHaveCount(0);
     await expect(main.locator("#web-guide")).toHaveCSS("border-top-width", "0px");
     await expect(main.locator(".guide-buy-end")).toHaveCSS("border-top-width", "0px");
-    await expect(main.getByRole("link", { name: "학습 소개로 이동" })).toHaveCount(0);
+    const studyQuestion = entry.locator(".guide-study-question");
+    await expect(studyQuestion).toHaveText("어떤 책인지 궁금해요");
 
     const gaps = await main.evaluate(element => {
       const box = selector => element.querySelector(selector).getBoundingClientRect();
@@ -112,6 +173,7 @@ test.describe("a device that has not entered the code", () => {
         study: gap(".guide-entry", "#study-intro .guide-section-label"),
         web: gap("#study-intro .guide-video-placeholder", "#web-guide .guide-section-label"),
         finalPurchase: gap("#guide-examples", ".guide-buy-end .guide-button"),
+        finalPurchaseAfter: box(".guide-buy-end").bottom - box(".guide-buy-end .guide-button").bottom,
         content: [
           gap("#study-intro .guide-section-label", "#guide-title"),
           gap("#guide-title", "#study-intro .guide-lead"),
@@ -125,9 +187,10 @@ test.describe("a device that has not entered the code", () => {
       };
     });
     const previousStudyGap = Math.min(129, Math.max(78, 27 + width * 0.078));
-    expect(gaps.study).toBeCloseTo(previousStudyGap * 2 / 3, 0);
+    if (width <= 600) expect(gaps.study).toBeCloseTo(previousStudyGap * 2 / 3, 0);
     expect(gaps.web).toBeCloseTo(previousStudyGap / 2, 0);
     expect(gaps.finalPurchase).toBeCloseTo(previousStudyGap * 2 / 3, 0);
+    expect(gaps.finalPurchaseAfter).toBeCloseTo(gaps.finalPurchase, 0);
     expect(Math.max(...gaps.content)).toBeLessThan(gaps.web);
 
     const form = entry.locator(".guide-code-form");
@@ -262,19 +325,21 @@ test.describe("a device that has not entered the code", () => {
     await expect(codeInput(page)).toHaveCSS("outline-offset", "-2px");
     await codeInput(page).blur();
 
-    const order = [entry, heading, page.locator(".guide-steps"), webGuide, purchaseButtons(page).last()];
+    const order = [entry, heading, page.locator(".guide-steps"), webGuide, purchaseLinks(page).last()];
     const tops = [];
     for (const locator of order) tops.push((await locator.boundingBox()).y);
     expect(tops).toEqual([...tops].sort((a, b) => a - b));
 
     await expect(enter(page)).toHaveCSS("background-color", "rgb(188, 0, 45)");
-    await expect(purchaseButtons(page)).toHaveCount(2);
-    for (const button of await purchaseButtons(page).all()) {
-      await expect(button).toBeDisabled();
-      await expect(button).toHaveCSS("background-color", "rgb(188, 0, 45)");
-      await expect(button).toHaveCSS("color", "rgb(255, 255, 255)");
-      await expect(button).not.toHaveCSS("box-shadow", "none");
-      const labelFits = await button.evaluate(element => {
+    await expect(purchaseLinks(page)).toHaveCount(2);
+    for (const link of await purchaseLinks(page).all()) {
+      await expect(link).toHaveAttribute("href", purchaseFormUrl);
+      await expect(link).toHaveAttribute("target", "_blank");
+      await expect(link).toHaveCSS("background-color", "rgb(188, 0, 45)");
+      await expect(link).toHaveCSS("color", "rgb(255, 255, 255)");
+      await expect(link).toHaveCSS("text-decoration-line", "none");
+      await expect(link).not.toHaveCSS("box-shadow", "none");
+      const labelFits = await link.evaluate(element => {
         const label = document.createRange();
         label.selectNodeContents(element);
         const text = label.getBoundingClientRect();
@@ -283,8 +348,32 @@ test.describe("a device that has not entered the code", () => {
       });
       expect(labelFits).toBe(true);
     }
-    await expect(entry.locator("a")).toHaveCount(0);
-    await expect(page.locator("main")).not.toContainText(/\d\s*원|₩|\$/);
+    await expect(entry.getByRole("link")).toHaveText(["PDF 책 구매하기"]);
+    const studyArrow = studyQuestion.locator(".guide-study-arrow");
+    const [entryBox, priceBox, studyQuestionBox, studyArrowBox, introLabelBox] = await Promise.all([
+      entry.boundingBox(),
+      price.boundingBox(),
+      studyQuestion.boundingBox(),
+      studyArrow.boundingBox(),
+      main.locator("#study-intro .guide-section-label").boundingBox(),
+    ]);
+    expect(priceBox.x).toBeGreaterThan(bookHeadingBox.x + bookHeadingBox.width);
+    expect(priceBox.x + priceBox.width).toBeCloseTo(bookBox.x + bookBox.width, 0);
+    expect(studyQuestionBox.y).toBeGreaterThan(buyButtonBox.y + buyButtonBox.height);
+    expect(studyArrowBox.y).toBeGreaterThan(studyQuestionBox.y + studyQuestionBox.height);
+    const entryBottom = entryBox.y + entryBox.height;
+    const gapBelowQuestion = entryBottom - (studyQuestionBox.y + studyQuestionBox.height);
+    expect(gapBelowQuestion).toBeGreaterThan(0);
+    expect(introLabelBox.y - (studyArrowBox.y + studyArrowBox.height)).toBeCloseTo(gapBelowQuestion, 0);
+    expect(studyArrowBox.x + studyArrowBox.width - 3.5).toBeCloseTo(centerX(studyQuestionBox), 0);
+    expect(width <= 600 ? centerX(studyArrowBox) : studyArrowBox.x + 0.5).toBeCloseTo(centerX(introLabelBox), 0);
+    if (width > 600) {
+      const turnOffset = await studyArrow.evaluate(element => parseFloat(getComputedStyle(element, "::before").height) - 0.5);
+      expect(studyArrowBox.y + turnOffset - entryBottom).toBeCloseTo(gapBelowQuestion, 0);
+      expect(centerX(studyQuestionBox)).toBeCloseTo(centerX(buyButtonBox), 0);
+      const purchaseArrowBox = await arrow.boundingBox();
+      expect(studyQuestionBox.y).toBeGreaterThan(purchaseArrowBox.y + purchaseArrowBox.height);
+    }
     await expect(page.locator("main iframe, main video, #study-intro img, #web-guide img")).toHaveCount(0);
     const videoPlaceholders = main.locator(".guide-video-placeholder");
     await expect(videoPlaceholders).toHaveText(["홍보 및 가이드 영상 준비 중", "홍보 및 가이드 영상 준비 중"]);
@@ -366,7 +455,7 @@ test.describe("a device that has not entered the code", () => {
     await page.screenshot({ path: testInfo.outputPath(`guide-${width}.png`), fullPage: true });
     if (width === 1280) {
       await page.emulateMedia({ reducedMotion: "no-preference" });
-      for (const button of [enter(page), ...await purchaseButtons(page).all()]) {
+      for (const button of [enter(page), ...await purchaseLinks(page).all()]) {
         const shadow = await button.evaluate(element => getComputedStyle(element).boxShadow);
         await button.hover();
         await expect(button).toHaveCSS("transform", "matrix(1, 0, 0, 1, 0, -3)");
@@ -411,10 +500,16 @@ test.describe("a device that has not entered the code", () => {
     await expect(codeInput(page)).toHaveCSS("background-color", "rgb(32, 32, 32)");
     await expect(page.locator(".guide-entry-arrow")).toHaveCSS("background-color", "rgb(20, 20, 20)");
     await expect(page.locator(".guide-book-facts")).toHaveCSS("color", "rgb(245, 245, 245)");
+    await expect(page.locator(".guide-book-price")).toHaveCSS("color", "rgb(245, 245, 245)");
     for (const number of await page.locator(".guide-step-number").all()) {
       await expect(number).toHaveCSS("background-color", "rgb(188, 0, 45)");
       await expect(number).toHaveCSS("color", "rgb(255, 255, 255)");
     }
+    await page.getByText("어떤 책인지 궁금해요", { exact: true }).click();
+    await expect(page).toHaveURL(entryUrl);
+    await page.goto(entryUrl + "#study-intro");
+    await expect(page).toHaveURL(entryUrl + "#study-intro");
+    await expect(page.locator("#guide-title")).toBeInViewport();
     await page.goto(entryUrl + "#web-guide");
     await expect(page).toHaveURL(entryUrl + "#web-guide");
     await expect.poll(() => page.locator("#web-guide").evaluate(element => Math.abs(element.getBoundingClientRect().top))).toBeLessThanOrEqual(1);
@@ -716,7 +811,7 @@ test.describe("a device that has not entered the code", () => {
     await prepare(page);
     await page.goto("/");
     await expect(codeInput(page)).toBeVisible();
-    await expect(purchaseButtons(page)).toHaveCount(2);
+    await expect(purchaseLinks(page)).toHaveCount(2);
     await expect(footerLinks(page)).toBeHidden();
     await expect(page.locator("footer").getByRole("button", { name: "방문 분석 설정" })).toBeVisible();
     await page.goto("/guide/");
