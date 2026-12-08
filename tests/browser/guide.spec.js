@@ -19,6 +19,39 @@ const footerLabels = ["홈", "이용 가이드", "사이트 소개", "개인정�
 const fontSize = locator => locator.evaluate(element => parseFloat(getComputedStyle(element).fontSize));
 
 test.describe("a device that has not entered the code", () => {
+
+  test("the purchase light follows the arrow and respects reduced motion", async ({ page }) => {
+    await prepare(page);
+    await page.setViewportSize({ width: 1280, height: 844 });
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.goto("/");
+
+    const arrow = page.locator(".guide-entry-arrow");
+    const light = arrow.locator(".guide-entry-spark");
+    await expect(light).toBeVisible();
+    const points = await light.evaluate(element => {
+      const [animation] = element.getAnimations();
+      const { duration } = animation.effect.getComputedTiming();
+      animation.pause();
+      return [0.18, 0.50, 0.54].map(progress => {
+        animation.currentTime = duration * progress;
+        const { x, y } = element.getBoundingClientRect();
+        return { x, y };
+      });
+    });
+    const [straight, corner, tip] = points;
+    const track = await arrow.boundingBox();
+    expect(straight.x).toBeGreaterThan(track.x);
+    expect(corner.x).toBeGreaterThan(straight.x);
+    expect(corner.x).toBeCloseTo(track.x + track.width - 0.5, 1);
+    expect(corner.y).toBeCloseTo(straight.y, 1);
+    expect(tip.x).toBeCloseTo(corner.x, 1);
+    expect(tip.y).toBeCloseTo(corner.y - 10.5, 1);
+
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await expect(arrow).toBeVisible();
+    await expect(light).toBeHidden();
+  });
   test.use({ storageState: { cookies: [], origins: [] } });
 
   for (const width of [320, 390, 1280]) test(`the guide puts code entry and book details first, then learning and web help at ${width}px`, async ({ page }, testInfo) => {
