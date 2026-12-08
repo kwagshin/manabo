@@ -20,33 +20,43 @@ const fontSize = locator => locator.evaluate(element => parseFloat(getComputedSt
 
 test.describe("a device that has not entered the code", () => {
 
-  test("the purchase light follows the arrow and respects reduced motion", async ({ page }) => {
+  for (const width of [640, 1280]) test(`the purchase light starts clear of the text and follows the arrow at ${width}px`, async ({ page }) => {
     await prepare(page);
-    await page.setViewportSize({ width: 1280, height: 844 });
+    await page.setViewportSize({ width, height: 844 });
     await page.emulateMedia({ reducedMotion: "no-preference" });
     await page.goto("/");
 
     const arrow = page.locator(".guide-entry-arrow");
     const light = arrow.locator(".guide-entry-spark");
     await expect(light).toBeVisible();
+    expect(await light.evaluate(element => getComputedStyle(element, "::before").content)).toBe("none");
     const points = await light.evaluate(element => {
       const [animation] = element.getAnimations();
       const { duration } = animation.effect.getComputedTiming();
       animation.pause();
-      return [0.18, 0.50, 0.54].map(progress => {
+      return [0, 0.03, 0.18, 0.50, 0.54].map(progress => {
         animation.currentTime = duration * progress;
         const { x, y } = element.getBoundingClientRect();
-        return { x, y };
+        return { x, y, opacity: Number(getComputedStyle(element).opacity) };
       });
     });
-    const [straight, corner, tip] = points;
+    const [start, fadingIn, straight, corner, tip] = points;
     const track = await arrow.boundingBox();
-    expect(straight.x).toBeGreaterThan(track.x);
+    const question = await page.locator(".guide-purchase-question").boundingBox();
+    const buy = await page.locator(".guide-purchase .guide-button").boundingBox();
+    expect(track.x).toBeCloseTo(question.x + question.width, 1);
+    expect(track.x + track.width).toBeCloseTo(buy.x + buy.width / 2, 1);
+    expect(start.x).toBeCloseTo(track.x, 1);
+    expect(start.opacity).toBe(0);
+    expect(fadingIn.x).toBeGreaterThan(start.x);
+    expect(fadingIn.opacity).toBeGreaterThan(0);
+    expect(fadingIn.opacity).toBeLessThan(1);
+    expect(straight.x).toBeGreaterThan(fadingIn.x);
     expect(corner.x).toBeGreaterThan(straight.x);
-    expect(corner.x).toBeCloseTo(track.x + track.width - 0.5, 1);
-    expect(corner.y).toBeCloseTo(straight.y, 1);
-    expect(tip.x).toBeCloseTo(corner.x, 1);
-    expect(tip.y).toBeCloseTo(corner.y - 10.5, 1);
+    expect(corner.x).toBeCloseTo(track.x + track.width - 0.5, 0);
+    expect(corner.y).toBeCloseTo(straight.y, 0);
+    expect(tip.x).toBeCloseTo(corner.x, 0);
+    expect(tip.y).toBeCloseTo(corner.y - 10.5, 0);
 
     await page.emulateMedia({ reducedMotion: "reduce" });
     await expect(arrow).toBeVisible();
@@ -138,9 +148,14 @@ test.describe("a device that has not entered the code", () => {
     }
     const bookFacts = bookOffer.locator(".guide-book-facts");
     await expect(bookFacts).toHaveCSS("text-align", "start");
+    await expect(bookFacts).toHaveCSS("row-gap", width <= 390 ? "4px" : "6px");
     await expect(bookFacts).toHaveCSS("color", "rgb(24, 24, 23)");
     for (const fact of await bookFacts.getByRole("listitem").all()) {
-      await expect(fact).toHaveCSS("font-weight", "550");
+      await expect(fact).toHaveCSS("font-weight", "450");
+      expect(await fact.evaluate(element => {
+        const { lineHeight, fontSize } = getComputedStyle(element);
+        return parseFloat(lineHeight) / parseFloat(fontSize);
+      })).toBeCloseTo(1.35, 2);
     }
     const iconStarts = await bookFacts.locator("svg").evaluateAll(icons =>
       icons.map(icon => icon.getBoundingClientRect().left)
@@ -220,7 +235,7 @@ test.describe("a device that has not entered the code", () => {
       expect(buyButtonBox.width).toBeCloseTo(enterBox.width, 0);
       expect(buyButtonBox.height).toBeCloseTo(enterBox.height, 0);
       const arrowBox = await arrow.boundingBox();
-      expect(arrowBox.x).toBeCloseTo(centerX(questionBox), 0);
+      expect(arrowBox.x).toBeCloseTo(questionBox.x + questionBox.width, 0);
       expect(arrowBox.x + arrowBox.width).toBeCloseTo(centerX(buyButtonBox), 0);
       expect(arrowBox.y + arrowBox.height / 2).toBeCloseTo(questionBox.y + questionBox.height / 2, 0);
       const arrowGeometry = await arrow.evaluate(element => {

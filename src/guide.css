@@ -63,16 +63,13 @@
 
 .guide-entry-arrow {
   --guide-arrow-rise: 11px;
-  position: relative;
-  z-index: 1;
-  grid-column: 1 / -1;
-  grid-row: 4;
-  justify-self: center;
-  align-self: start;
-  /* The arrow spans between the centers of the two equal columns. */
-  inline-size: calc((100% + var(--guide-entry-divider-width)) / 2);
+  position: absolute;
+  inset-inline-start: 100%;
+  inset-block-start: 50%;
+  /* Start at the question's edge and end at the other column's center. */
+  inline-size: calc(100cqi + var(--guide-entry-divider-width) - 50%);
   block-size: 14px;
-  margin-block-start: calc((var(--guide-purchase-question-height) - 14px) / 2);
+  translate: 0 -50%;
   background: var(--paper);
   color: var(--muted);
   pointer-events: none;
@@ -101,31 +98,19 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .guide-entry-spark {
-    --guide-spark-cycle: 3.2s;
     --guide-spark-corner: calc(100% - 0.5px);
     --guide-spark-tip-rise: calc(0.5px - var(--guide-arrow-rise));
     position: absolute;
     inset: 0;
     display: block;
     color: color-mix(in srgb, var(--muted) 75%, transparent);
-    animation: guide-entry-light var(--guide-spark-cycle) linear infinite;
+    animation: guide-entry-light 3.2s linear infinite;
   }
-  .guide-entry-spark::before, .guide-entry-spark::after {
+  .guide-entry-spark::after {
     position: absolute;
     inset-block-start: calc(50% - 0.5px);
     border-radius: 999px;
     content: "";
-  }
-  .guide-entry-spark::before {
-    inset-inline-end: 100%;
-    inline-size: 24px;
-    block-size: 2px;
-    translate: 0 -50%;
-    transform-origin: right center;
-    background: linear-gradient(90deg, transparent, currentColor 75%, white);
-    animation: guide-entry-light-tail var(--guide-spark-cycle) linear infinite;
-  }
-  .guide-entry-spark::after {
     inset-inline-start: 0;
     inline-size: 5px;
     block-size: 5px;
@@ -136,15 +121,11 @@
 
   @keyframes guide-entry-light {
     0% { transform: translate(0, 0); opacity: 0; }
-    9% { opacity: 1; }
+    6% { opacity: 1; }
     /* Stay on the horizontal line until the turn, then rise at the tip. */
     50% { transform: translateX(var(--guide-spark-corner)); }
     54% { transform: translate(var(--guide-spark-corner), var(--guide-spark-tip-rise)); opacity: 1; }
     62%, 100% { transform: translate(var(--guide-spark-corner), var(--guide-spark-tip-rise)); opacity: 0; }
-  }
-  @keyframes guide-entry-light-tail {
-    0%, 50% { transform: rotate(0deg); }
-    54%, 100% { transform: rotate(-90deg) scaleX(0.42); }
   }
 }
 
@@ -186,7 +167,7 @@
 }
 /* The hint can wrap inside the field on phones. */
 .guide-code-field input:placeholder-shown:not(:focus) + .guide-code-hint { display: grid; }
-.guide-code-feedback { display: grid; gap: 5px; }
+.guide-code-feedback { container-type: inline-size; display: grid; gap: 5px; }
 .guide-purchase-question {
   position: relative;
   z-index: 2;
@@ -238,7 +219,7 @@
   display: grid;
   align-content: start;
   justify-items: start;
-  gap: 8px;
+  gap: 6px;
   margin: 0;
   padding: 0;
   color: var(--ink);
@@ -250,8 +231,8 @@
   align-items: flex-start;
   gap: 9px;
   font-size: clamp(14px, 1.4vw, 16px);
-  font-weight: 550;
-  line-height: 1.5;
+  font-weight: 450;
+  line-height: 1.35;
 }
 .guide-book-facts svg { flex: none; width: 19px; height: 19px; margin-top: 2px; color: var(--guide-accent-ink); }
 .guide-purchase .guide-button { min-inline-size: 0; }
@@ -482,7 +463,7 @@
 @media (max-width: 390px) {
   .guide-steps { --guide-step-size: 28px; }
   .guide-web-features dd { font-size: 13px; }
-  .guide-book-facts { gap: 5px; }
+  .guide-book-facts { gap: 4px; }
   .guide-book-facts li { gap: 6px; font-size: 13px; }
   .guide-book-facts svg { width: 16px; height: 16px; }
   .guide-purchase-question { font-size: 12px; }
