@@ -28,7 +28,7 @@
   word-break: keep-all;
 }
 .guide-main > :is(section, .guide-buy-end) { padding-inline: var(--guide-inset); }
-.guide-only #guide-examples { padding-block-end: var(--guide-content-gap-limit); }
+.guide-only #guide-book-preview { padding-block-end: var(--guide-content-gap-limit); }
 
 .guide-main > .guide-entry {
   --guide-entry-divider-width: clamp(44px, 8vw, 80px);
@@ -360,6 +360,7 @@
 .guide-only #study-intro,
 #web-guide,
 #guide-examples { padding-block-start: var(--guide-section-gap); }
+#guide-book-preview { padding-block-start: calc(var(--guide-section-gap) * 1.5); }
 .guide-heading {
   display: grid;
   justify-items: center;
@@ -505,6 +506,48 @@
 .guide-sample-gallery:has([data-guide-art-switch][aria-checked="true"]) .guide-sample-tcg { opacity: 1; }
 .guide-sample-mnemonic { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
 
+.guide-book-preview {
+  max-inline-size: 900px;
+  margin-inline: auto;
+  container-type: inline-size;
+}
+.guide-book-pages {
+  --guide-book-page-width: min(63cqi, 405px);
+  position: relative;
+  display: flex;
+  gap: clamp(10px, 2cqi, 18px);
+  margin: 0;
+  padding: clamp(12px, 2.2cqi, 20px) calc((100cqi - var(--guide-book-page-width)) / 2) 10px;
+  list-style: none;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-inline: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-dark) transparent;
+}
+.guide-book-pages:focus-visible { outline: 2px solid var(--guide-accent-ink); outline-offset: 3px; }
+.guide-book-page { flex: 0 0 var(--guide-book-page-width); scroll-snap-align: center; }
+.guide-book-preview[data-ready] .guide-book-page:not([data-current], :focus-within) { opacity: 0.56; }
+.guide-book-page a {
+  display: grid;
+  gap: 8px;
+  color: var(--muted);
+  text-align: center;
+  text-decoration: none;
+  font-size: 13px;
+}
+.guide-book-page img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 7 / 10;
+  object-fit: contain;
+  border-radius: 4px;
+  background: #fff;
+  box-shadow: 0 3px 14px var(--card-hover-shadow);
+}
+
 .guide-buy-end {
   display: grid;
   justify-items: center;
@@ -583,6 +626,7 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .guide-book-page { transition: opacity 200ms ease; }
   .guide-heading > * {
     transition: opacity 550ms ease-out, transform 620ms cubic-bezier(.22, .61, .36, 1);
   }

@@ -165,6 +165,14 @@ test.describe("a device that has not entered the code", () => {
     await expect(main.locator(".guide-buy-end")).toHaveCSS("border-top-width", "0px");
     const studyQuestion = entry.locator(".guide-study-question");
     await expect(studyQuestion).toHaveText("어떤 책인지 궁금해요");
+    const bookPreview = main.getByRole("region", { name: "표지부터 학습 페이지까지" });
+    const bookPages = bookPreview.getByRole("list", { name: "PDF 책 미리보기" });
+    await expect(bookPages.getByRole("listitem")).toHaveText(
+      [1, 3, 4, 5, 22, 34, 73, 84].map(pageNumber => `PDF ${pageNumber}쪽`)
+    );
+    await expect(bookPreview.getByRole("button")).toHaveCount(0);
+    await expect(bookPages).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    expect(await bookPages.evaluate(element => element.scrollWidth > element.clientWidth)).toBe(true);
 
     const gaps = await main.evaluate(element => {
       const box = selector => element.querySelector(selector).getBoundingClientRect();
@@ -172,7 +180,7 @@ test.describe("a device that has not entered the code", () => {
       return {
         study: gap(".guide-entry", "#study-intro .guide-section-label"),
         web: gap("#study-intro .guide-video-placeholder", "#web-guide .guide-section-label"),
-        finalPurchase: gap("#guide-examples", ".guide-buy-end .guide-button"),
+        finalPurchase: gap("#guide-book-preview", ".guide-buy-end .guide-button"),
         finalPurchaseAfter: box(".guide-buy-end").bottom - box(".guide-buy-end .guide-button").bottom,
         content: [
           gap("#study-intro .guide-section-label", "#guide-title"),
@@ -325,7 +333,7 @@ test.describe("a device that has not entered the code", () => {
     await expect(codeInput(page)).toHaveCSS("outline-offset", "-2px");
     await codeInput(page).blur();
 
-    const order = [entry, heading, page.locator(".guide-steps"), webGuide, purchaseLinks(page).last()];
+    const order = [entry, heading, page.locator(".guide-steps"), webGuide, main.locator("#guide-examples"), bookPreview, purchaseLinks(page).last()];
     const tops = [];
     for (const locator of order) tops.push((await locator.boundingBox()).y);
     expect(tops).toEqual([...tops].sort((a, b) => a - b));
@@ -687,6 +695,39 @@ test.describe("a device that has not entered the code", () => {
     await expect(examples.locator(".guide-sample-tcg").first()).toHaveCSS("opacity", "1");
     await expect(examples.getByRole("link")).toHaveCount(0);
     expect(destinations).toEqual(["/"]);
+  });
+
+  test("the book preview advances one page and pauses for manual navigation", async ({ page }) => {
+    await prepare(page);
+    await page.setViewportSize({ width: 1280, height: 850 });
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.goto("/guide/");
+
+    const preview = page.getByRole("region", { name: "표지부터 학습 페이지까지" });
+    const track = preview.getByRole("list", { name: "PDF 책 미리보기" });
+    const current = track.locator("[data-current]");
+    await expect(current).toHaveAttribute("data-book-page", "1");
+    await track.evaluate(element => {
+      window.scrollTo({ top: scrollY + element.getBoundingClientRect().top - 150, behavior: "instant" });
+    });
+    await expect(current).toHaveAttribute("data-book-page", "3", { timeout: 3500 });
+    await track.focus();
+    await track.press("ArrowRight");
+    await expect(current).toHaveAttribute("data-book-page", "4");
+    await expect(current).toHaveCSS("opacity", "1");
+    await expect(track.locator('[data-book-page="3"]')).toHaveCSS("opacity", "0.56");
+
+    await track.press("ArrowRight");
+    await expect(current).toHaveAttribute("data-book-page", "5");
+    await track.evaluate(element => {
+      const page = element.querySelector('[data-book-page="22"]');
+      element.scrollTo({ left: page.offsetLeft - element.firstElementChild.offsetLeft, behavior: "instant" });
+    });
+    await expect(current).toHaveAttribute("data-book-page", "22");
+    await expect(current.getByRole("link")).toHaveAttribute("href", "/images/book-preview/page-022.webp");
+    await expect.poll(() => current.getByRole("img").evaluate(image => image.naturalWidth)).toBe(2481);
+    await track.evaluate(element => element.blur());
+    await expect(current).toHaveAttribute("data-book-page", "34", { timeout: 4500 });
   });
 
   test("a PDF link visitor sees empty and wrong-code guidance, retries, and lands on the original kanji", async ({ page }, testInfo) => {

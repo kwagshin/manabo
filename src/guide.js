@@ -1,4 +1,5 @@
 import { accessCodeHash, accessCookie, accessKey, gatedPath, hasAccess } from "./access-code.js";
+import { setupBookPreview } from "./guide-book-preview.js";
 
 // Return only to a same-site learning page; anything else lands on the directory.
 function returnPath(next) {
@@ -90,6 +91,7 @@ function setupEntryForm(form) {
 
 const form = document.querySelector("[data-code-form]");
 if (form) setupEntryForm(form);
+setupBookPreview(document.querySelector("[data-book-preview]"));
 
 const topLink = document.querySelector("#guide-top");
 const guideHeadings = document.querySelectorAll(".guide-heading");
