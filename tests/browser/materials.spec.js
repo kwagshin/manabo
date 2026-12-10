@@ -55,7 +55,7 @@ test("only the theme switch sits beside the brand and the site information remai
   for (const path of ["/", "/kanji/", "/kanji/木/", "/learn/", "/learn/words/", "/learn/game/", "/about/", "/copyright/", "/contact/", "/privacy-policy/"]) {
     await page.goto(path);
     const header = page.locator(".site-header");
-    await expect(header.getByRole("button", { name: "다크모드로 전환", exact: true })).toBeVisible();
+    await expect(header.getByRole("button", { name: "라이트모드로 전환", exact: true })).toBeVisible();
     await expect(header.locator("details, nav")).toHaveCount(0);
     await expect(header.locator("a")).toHaveCount(1);
     await expect(header.locator("a")).toHaveAttribute("href", "/");

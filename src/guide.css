@@ -73,6 +73,7 @@
   --guide-code-end: clamp(8px, 1vw, 12px);
   position: relative;
   display: grid;
+  align-self: end;
 }
 .guide-code-field input {
   min-width: 0;
@@ -162,9 +163,12 @@
 }
 .guide-book-facts {
   display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(2, auto);
+  grid-auto-flow: column;
   align-content: start;
   justify-items: start;
-  gap: 6px;
+  gap: 6px 8px;
   margin: 0;
   padding: 0;
   color: var(--ink);
@@ -174,12 +178,12 @@
 .guide-book-facts li {
   display: flex;
   align-items: flex-start;
-  gap: 9px;
-  font-size: clamp(14px, 1.4vw, 16px);
+  gap: 7px;
+  font-size: clamp(13px, 1.2vw, 14px);
   font-weight: 450;
   line-height: 1.35;
 }
-.guide-book-facts svg { flex: none; width: 19px; height: 19px; margin-top: 2px; color: var(--guide-accent-ink); }
+.guide-book-facts svg { flex: none; width: 17px; height: 17px; margin-top: 2px; color: var(--guide-accent-ink); }
 .guide-purchase .guide-button { min-inline-size: 0; }
 .guide-button-purchase {
   text-align: center;
@@ -494,13 +498,10 @@
   }
   .guide-code-form { grid-template-columns: minmax(0, 380px); justify-content: center; }
   .guide-purchase {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: center;
     gap: 9px;
     padding-block-start: 12px;
     border-block-start: 1px solid var(--line);
   }
-  .guide-purchase-heading { grid-column: 1 / -1; }
   .guide-purchase .guide-button { padding-inline: 6px; white-space: normal; }
   .guide-sample-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .guide-web-features { grid-template-columns: minmax(0, 1fr); }
@@ -515,8 +516,8 @@
 @media (max-width: 390px) {
   .guide-steps { --guide-step-size: 28px; }
   .guide-web-feature-description { font-size: 13px; }
-  .guide-book-facts { gap: 4px; }
-  .guide-book-facts li { gap: 6px; font-size: 13px; }
+  .guide-book-facts { row-gap: 4px; }
+  .guide-book-facts li { gap: 6px; }
   .guide-book-facts svg { width: 16px; height: 16px; }
   .guide-button { padding-inline: 10px; font-size: 15px; }
   .guide-status { font-size: 13px; }

@@ -29,6 +29,9 @@ test.describe("a device that has not entered the code", () => {
     await prepare(page);
     await page.setViewportSize({ width, height: 900 });
     await page.emulateMedia({ colorScheme: "light" });
+    await page.addInitScript(() => {
+      if (window === window.top) localStorage.setItem("manabo-theme-v1", "light");
+    });
     const errors = [];
     page.on("pageerror", error => errors.push(error.message));
     await page.goto("/");
@@ -52,7 +55,9 @@ test.describe("a device that has not entered the code", () => {
     await expect(entry.locator(".guide-book-discount")).toHaveText("22% 할인");
     await expect(price).toHaveCSS("font-weight", await bookHeading.evaluate(element => getComputedStyle(element).fontWeight));
     expect(await fontSize(price)).toBeGreaterThan(await fontSize(bookHeading));
-    await expect(entry.getByRole("listitem")).toHaveText(["PDF 책 + 웹 접속 코드", "총 622쪽(N5~N1)"]);
+    await expect(entry.getByRole("listitem")).toHaveText([
+      "PDF 책 + 웹 접속 코드", "책, 총 622쪽(N5~N1)", "웹사이트, 한자 도감", "웹사이트, 학습 콘텐츠",
+    ]);
     await expect(main.getByText(/가격 미정|판매처.*준비 중/)).toHaveCount(0);
     await expect(heading).toHaveText(/아낌없이 쓰고,\s*그림으로 기억하는 일본어 한자/);
     await expect(webGuide).toBeVisible();
@@ -145,10 +150,11 @@ test.describe("a device that has not entered the code", () => {
         return parseFloat(lineHeight) / parseFloat(fontSize);
       })).toBeCloseTo(1.35, 2);
     }
-    const iconStarts = await bookFacts.locator("svg").evaluateAll(icons =>
+    const [pdfIcon, pagesIcon, catalogIcon, learningIcon] = await bookFacts.locator("svg").evaluateAll(icons =>
       icons.map(icon => icon.getBoundingClientRect().left)
     );
-    expect(Math.max(...iconStarts) - Math.min(...iconStarts)).toBeLessThanOrEqual(1);
+    expect(pdfIcon).toBe(pagesIcon);
+    expect(catalogIcon).toBe(learningIcon);
     for (const label of await page.locator(".guide-section-label").all()) {
       await expect(label).toHaveCSS("color", "rgb(188, 0, 45)");
       await expect(label).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
@@ -202,6 +208,7 @@ test.describe("a device that has not entered the code", () => {
     const [inputBox, enterBox, buyButtonBox] = await Promise.all([
       codeInput(page).boundingBox(), enter(page).boundingBox(), purchase(page).boundingBox(),
     ]);
+    expect(inputBox.height).toBe(width === 1280 ? 56 : 52);
     await expect(codeInput(page)).toHaveCSS("border-top-width", "1px");
     await expect(codeInput(page)).toHaveCSS("box-shadow", "none");
     const controlGap = enterBox.y - (inputBox.y + inputBox.height);
@@ -210,9 +217,18 @@ test.describe("a device that has not entered the code", () => {
     expect(centerX(inputBox)).toBeCloseTo(centerX(formBox), 0);
     const factsBox = await bookFacts.boundingBox();
     expect(bookHeadingBox.y + bookHeadingBox.height).toBeLessThan(factsBox.y);
+    const [pdf, pages, catalogFact, learningFact] = await Promise.all(
+      (await bookFacts.getByRole("listitem").all()).map(item => item.boundingBox())
+    );
+    expect(pdf.x).toBe(pages.x);
+    expect(catalogFact.x).toBe(learningFact.x);
+    expect(catalogFact.x).toBeGreaterThan(pdf.x);
+    expect(pdf.y).toBe(catalogFact.y);
+    expect(pages.y).toBe(learningFact.y);
     if (width <= 600) {
-      expect(buyButtonBox.x).toBeGreaterThan(factsBox.x + factsBox.width);
-      expect(buyButtonBox.x + buyButtonBox.width).toBeCloseTo(bookBox.x + bookBox.width, 0);
+      expect(buyButtonBox.y).toBeGreaterThan(factsBox.y + factsBox.height);
+      expect(buyButtonBox.x).toBeCloseTo(factsBox.x, 0);
+      expect(buyButtonBox.width).toBeCloseTo(factsBox.width, 0);
     } else {
       expect(bookHeadingBox.x).toBeCloseTo(buyButtonBox.x, 0);
       expect(factsBox.x).toBeCloseTo(buyButtonBox.x, 0);
@@ -384,7 +400,6 @@ test.describe("a device that has not entered the code", () => {
     await page.emulateMedia({ colorScheme: "light" });
     const entryUrl = "/?next=" + encodeURIComponent("/kanji/木/?jlpt=N5#strokes");
     await page.goto(entryUrl);
-    await page.getByRole("button", { name: "다크모드로 전환" }).click();
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
     await expect(page.locator("body")).toHaveCSS("background-color", "rgb(0, 0, 0)");
     await expect(page.locator("#study-intro h1")).toHaveCSS("color", "rgb(245, 245, 245)");

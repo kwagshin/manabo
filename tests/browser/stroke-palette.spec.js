@@ -30,7 +30,10 @@ async function colorsMatch(image, first, last) {
 
 test("車 keeps the page's ink and guide colors when an embedded SVG prefers the opposite scheme", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "dark", reducedMotion: "no-preference" });
-  await page.addInitScript(() => localStorage.setItem("manabo-analytics-consent-v1", JSON.stringify({ choice: "denied", at: Date.now() })));
+  await page.addInitScript(() => {
+    if (!localStorage.getItem("manabo-theme-v1")) localStorage.setItem("manabo-theme-v1", "light");
+    localStorage.setItem("manabo-analytics-consent-v1", JSON.stringify({ choice: "denied", at: Date.now() }));
+  });
   await page.route("**/media/stroke/**", route => route.fulfill({
     contentType: "image/svg+xml", body: carSvg,
   }));

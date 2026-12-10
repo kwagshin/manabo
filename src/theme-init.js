@@ -1,11 +1,11 @@
-// Inlined before styles by Vite so a saved dark theme is applied before paint.
+// Inlined before styles by Vite so the selected theme is applied before paint.
 (() => {
   const key = "manabo-theme-v1";
   const root = document.documentElement;
   function readTheme() {
     try {
-      return localStorage.getItem(key) === "dark" ? "dark" : "light";
-    } catch { return "light"; }
+      return localStorage.getItem(key) === "light" ? "light" : "dark";
+    } catch { return "dark"; }
   }
   root.dataset.theme = readTheme();
   window.addEventListener("storage", event => {
