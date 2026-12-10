@@ -15,8 +15,9 @@ async function prepare(page, { consent = true } = {}) {
 const codeInput = page => page.getByRole("textbox", { name: "웹사이트 접속 코드", exact: true });
 const enter = page => page.getByRole("button", { name: "입장하기" });
 const status = page => page.locator("[data-code-status]");
-const purchaseLinks = page => page.getByRole("link", { name: "PDF 책 구매하기", exact: true });
-const purchase = page => purchaseLinks(page).first();
+const purchase = page => page.getByRole("link", { name: "구매하기", exact: true });
+const endPurchase = page => page.getByRole("link", { name: "PDF 책 + 웹 이용권 구매하기", exact: true });
+const purchaseLinks = page => purchase(page).or(endPurchase(page));
 const footerLinks = page => page.locator("footer .footer-links");
 const footerLabels = ["홈", "이용 가이드", "사이트 소개", "개인정보처리방침", "저작권 및 이용 안내", "문의하기", "후원하기"];
 const fontSize = locator => locator.evaluate(element => parseFloat(getComputedStyle(element).fontSize));
@@ -40,13 +41,18 @@ test.describe("a device that has not entered the code", () => {
     const contents = main.getByRole("navigation", { name: "가이드 목차" });
     const heading = page.getByRole("heading", { level: 1 });
     const webGuide = page.getByRole("heading", { level: 2, name: /웹에서 찾아보고,\s*배운 한자를 복습해요/ });
-    const bookHeading = entry.getByRole("heading", { name: "책 상세 정보" });
+    const bookHeading = entry.getByRole("heading", { name: "학습 패키지", exact: true });
     await expect(bookHeading).toBeVisible();
     const price = entry.locator(".guide-book-price");
     await expect(price).toHaveText("25,000원");
+    await expect(price).toHaveCSS("color", "rgb(24, 24, 23)");
+    const listPrice = entry.locator(".guide-book-list-price");
+    await expect(listPrice).toHaveText("32,000원");
+    await expect(listPrice).toHaveCSS("text-decoration-line", "line-through");
+    await expect(entry.locator(".guide-book-discount")).toHaveText("22% 할인");
     await expect(price).toHaveCSS("font-weight", await bookHeading.evaluate(element => getComputedStyle(element).fontWeight));
     expect(await fontSize(price)).toBeGreaterThan(await fontSize(bookHeading));
-    await expect(entry.getByRole("listitem")).toHaveText(["총 622쪽(N5~N1)", "PDF 책 + 웹 접속 코드"]);
+    await expect(entry.getByRole("listitem")).toHaveText(["PDF 책 + 웹 접속 코드", "총 622쪽(N5~N1)"]);
     await expect(main.getByText(/가격 미정|판매처.*준비 중/)).toHaveCount(0);
     await expect(heading).toHaveText(/아낌없이 쓰고,\s*그림으로 기억하는 일본어 한자/);
     await expect(webGuide).toBeVisible();
@@ -174,12 +180,12 @@ test.describe("a device that has not entered the code", () => {
     }
     await expect(page.locator("main")).not.toContainText(/2,324|2324/);
     const hint = entry.locator("#access-code-hint");
-    const hintText = "PDF 2쪽에 있는 코드를 넣어 주세요";
+    const hintText = "학습 패키지 구매 후, PDF 책 2쪽에 있는 접속 코드를 넣어 주세요";
     await expect(entry.locator("#access-code-help")).toHaveCount(0);
     await expect(hint).toBeVisible();
     await expect(hint).toHaveText(hintText);
     await expect(hint).toHaveCSS("color", "rgb(112, 112, 112)");
-    await expect(hint).toHaveCSS("white-space", "nowrap");
+    await expect(hint).toHaveCSS("white-space", "normal");
     await expect(hint).toHaveCSS("overflow-x", "hidden");
     await expect(codeInput(page)).toHaveAccessibleDescription(hintText);
     await expect(codeInput(page)).toHaveCSS("padding-inline-start", width === 1280 ? "20px" : "16px");
@@ -187,10 +193,10 @@ test.describe("a device that has not entered the code", () => {
     const hintFits = await hint.evaluate(element => {
       const text = document.createRange();
       text.selectNodeContents(element);
-      const box = element.getBoundingClientRect();
-      const field = element.previousElementSibling.getBoundingClientRect();
-      return text.getClientRects().length === 1 && box.left >= field.left && box.right <= field.right
-        && box.top >= field.top && box.bottom <= field.bottom;
+      const box = text.getBoundingClientRect();
+      const bounds = element.getBoundingClientRect();
+      return box.left >= bounds.left && box.right <= bounds.right
+        && box.top >= bounds.top && box.bottom <= bounds.bottom;
     });
     expect(hintFits).toBe(true);
     const [inputBox, enterBox, buyButtonBox] = await Promise.all([
@@ -223,7 +229,7 @@ test.describe("a device that has not entered the code", () => {
     await expect(codeInput(page)).toHaveCSS("outline-offset", "-2px");
     await codeInput(page).blur();
 
-    const order = [entry, heading, page.locator(".guide-steps"), webGuide, main.locator("#guide-examples"), bookPreview, purchaseLinks(page).last()];
+    const order = [entry, heading, page.locator(".guide-steps"), webGuide, main.locator("#guide-examples"), bookPreview, endPurchase(page)];
     const tops = [];
     for (const locator of order) tops.push((await locator.boundingBox()).y);
     expect(tops).toEqual([...tops].sort((a, b) => a - b));
@@ -246,8 +252,10 @@ test.describe("a device that has not entered the code", () => {
       });
       expect(labelFits).toBe(true);
     }
-    await expect(entry.getByRole("link")).toHaveText(["PDF 책 구매하기"]);
+    await expect(entry.getByRole("link")).toHaveText(["구매하기"]);
+    await expect(main.locator(".guide-buy-end").getByRole("link")).toHaveText(["PDF 책 + 웹 이용권 구매하기"]);
     const priceBox = await price.boundingBox();
+    expect((await listPrice.boundingBox()).y).toBeGreaterThan(priceBox.y + priceBox.height);
     expect(priceBox.x).toBeGreaterThan(bookHeadingBox.x + bookHeadingBox.width);
     expect(priceBox.x + priceBox.width).toBeCloseTo(bookBox.x + bookBox.width, 0);
     const entryBottomGap = await entry.evaluate(element => {

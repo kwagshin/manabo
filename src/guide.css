@@ -96,7 +96,6 @@
   font-size: clamp(12px, 2.4vw, 16px);
   line-height: 1.35;
   overflow: hidden;
-  white-space: nowrap;
   pointer-events: none;
 }
 .guide-code-field input:placeholder-shown:not(:focus) + .guide-code-hint { display: grid; }
@@ -140,13 +139,26 @@
   justify-content: space-between;
   gap: 8px;
 }
-.guide-book-price {
-  margin: 0;
+.guide-book-pricing {
+  display: grid;
+  justify-items: end;
+  gap: 4px;
+  white-space: nowrap;
+}
+.guide-book-price-row {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
   color: var(--ink);
-  font-size: clamp(21px, 3vw, 30px);
   font-weight: 700;
   line-height: 1;
-  white-space: nowrap;
+}
+.guide-book-price { font-size: clamp(18px, 2.4vw, 24px); }
+.guide-book-discount { color: var(--guide-accent-ink); font-size: clamp(11px, 1.3vw, 13px); }
+.guide-book-list-price {
+  color: var(--muted);
+  font-size: clamp(12px, 1.4vw, 14px);
+  line-height: 1.2;
 }
 .guide-book-facts {
   display: grid;

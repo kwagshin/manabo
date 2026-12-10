@@ -9,7 +9,7 @@ test("the root contains the guide even when scripts cannot run", async ({ page }
   await page.goto("/");
   await expect(page.getByRole("heading", { name: /웹에서 찾아보고,\s*배운 한자를 복습해요/ })).toBeVisible();
   await expect(page.getByRole("textbox", { name: "웹사이트 접속 코드" })).toBeVisible();
-  await expect(page.getByText("PDF 2쪽에 있는 코드를 넣어 주세요", { exact: true })).toBeVisible();
+  await expect(page.getByText("학습 패키지 구매 후, PDF 책 2쪽에 있는 접속 코드를 넣어 주세요", { exact: true })).toBeVisible();
   await expect(page.locator("#study-intro iframe")).toHaveAttribute("src", /\/embed\/Slj7vDIhslU$/);
   await expect(page.locator("#web-guide iframe")).toHaveAttribute("src", /\/embed\/lDpCVK0KJD8$/);
   await expect(page.locator("#guide-examples a[href^='/kanji/']")).toHaveCount(0);
