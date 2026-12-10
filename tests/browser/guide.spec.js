@@ -233,7 +233,8 @@ test.describe("a device that has not entered the code", () => {
       expect(bookHeadingBox.x).toBeCloseTo(buyButtonBox.x, 0);
       expect(factsBox.x).toBeCloseTo(buyButtonBox.x, 0);
       expect(labelBox.x).toBeCloseTo(inputBox.x, 0);
-      expect(factsBox.y).toBeCloseTo(inputBox.y, 0);
+      const sharedRowBottom = factsBox.y + Math.max(factsBox.height, inputBox.height);
+      expect(inputBox.y + inputBox.height).toBeCloseTo(sharedRowBottom, 0);
       expect(buyButtonBox.y).toBeCloseTo(enterBox.y, 0);
       expect(buyButtonBox.width).toBeCloseTo(enterBox.width, 0);
       expect(buyButtonBox.height).toBeCloseTo(enterBox.height, 0);

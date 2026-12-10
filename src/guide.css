@@ -523,6 +523,14 @@
   .guide-status { font-size: 13px; }
 }
 
+@media (max-width: 390px) and (max-height: 700px) {
+  .guide-main > .guide-entry {
+    --guide-entry-padding: 12px;
+    row-gap: 8px;
+  }
+  .guide-purchase { gap: 7px; padding-block-start: 6px; }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .guide-book-page { transition: opacity 200ms ease; }
   .guide-book-progress::before { transition: transform 240ms ease; }

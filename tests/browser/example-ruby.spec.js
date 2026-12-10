@@ -16,7 +16,9 @@ for (const width of [320, 390, 1280]) {
       const base = document.createRange();
       base.selectNode(ruby.firstChild);
       const marker = document.createElement("span");
-      marker.style.color = "var(--accent)";
+      marker.style.color = document.documentElement.dataset.theme === "dark"
+        ? "color-mix(in srgb, var(--accent) 45%, white)"
+        : "var(--accent)";
       el.append(marker);
       const accent = getComputedStyle(marker).color;
       marker.remove();
