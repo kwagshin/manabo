@@ -93,6 +93,23 @@ const form = document.querySelector("[data-code-form]");
 if (form) setupEntryForm(form);
 setupBookPreview(document.querySelector("[data-book-preview]"));
 
+const webGuide = document.querySelector("#web-guide");
+const guideVideoButtons = webGuide.querySelectorAll("[data-guide-video]");
+const guideVideo = webGuide.querySelector("#guide-web-video iframe");
+for (const button of guideVideoButtons) {
+  button.addEventListener("click", () => {
+    if (button.getAttribute("aria-pressed") === "true") return;
+
+    for (const choice of guideVideoButtons) {
+      choice.setAttribute("aria-pressed", String(choice === button));
+    }
+    const name = button.querySelector(".guide-web-feature-name").textContent.trim();
+    const title = name + " 안내 영상";
+    guideVideo.title = title;
+    guideVideo.src = "https://www.youtube-nocookie.com/embed/" + button.dataset.guideVideo;
+  });
+}
+
 const topLink = document.querySelector("#guide-top");
 const guideHeadings = document.querySelectorAll(".guide-heading");
 const motionAllowed = window.matchMedia("(prefers-reduced-motion: no-preference)");

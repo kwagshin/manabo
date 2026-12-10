@@ -19,7 +19,9 @@
               <span class="guide-step-label">{{STEP_REVIEW}}</span>
             </li>
           </ol>
-          <p class="guide-video-placeholder">{{VIDEO}}</p>
+          <div class="guide-video">
+            <iframe src="https://www.youtube-nocookie.com/embed/Slj7vDIhslU" title="마나보로 공부하는 일상 애니메이션" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="encrypted-media; picture-in-picture" allowfullscreen></iframe>
+          </div>
         </div>
       </section>
 
@@ -30,30 +32,44 @@
           <p class="guide-lead">{{WEB_CATALOG}}<br />{{WEB_STUDY}}</p>
         </div>
         <div class="guide-media">
-          <dl class="guide-web-features">
-            <div>
-              <dt>
-                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M11 6v12m0-12C8.5 4.4 5.5 4.1 3 5v12c2.5-.9 5.5-.6 8 1 .9-.6 1.9-1 3-1.2M11 6c2.5-1.6 5.5-1.9 8-1v4.5" />
-                  <circle cx="17.5" cy="13.5" r="3.5" />
-                  <path d="m20 16 2 2" />
-                </svg>
-                <span>한자 도감</span>
-              </dt>
-              <dd>{{FEATURE_CATALOG}}</dd>
-            </div>
-            <div>
-              <dt>
-                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M18 7V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2M7 8h7M7 12h4" />
-                  <path d="m13 17 1-3.5 5.1-5.1a1.7 1.7 0 0 1 2.4 2.4l-5.1 5.1L13 17Zm4.9-7.4 2.4 2.4" />
-                </svg>
-                <span>한자 학습</span>
-              </dt>
-              <dd>{{FEATURE_STUDY}}</dd>
-            </div>
-          </dl>
-          <p class="guide-video-placeholder">{{VIDEO}}</p>
+          <div class="guide-web-features" role="group" aria-label="이용 안내 영상 선택">
+            <button class="guide-web-feature" type="button" aria-pressed="true" aria-controls="guide-web-video" aria-labelledby="guide-catalog-name guide-catalog-action" aria-describedby="guide-catalog-description" data-guide-video="lDpCVK0KJD8">
+              <span class="guide-web-feature-heading">
+                <span class="guide-web-feature-name">
+                  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M11 6v12m0-12C8.5 4.4 5.5 4.1 3 5v12c2.5-.9 5.5-.6 8 1 .9-.6 1.9-1 3-1.2M11 6c2.5-1.6 5.5-1.9 8-1v4.5" />
+                    <circle cx="17.5" cy="13.5" r="3.5" />
+                    <path d="m20 16 2 2" />
+                  </svg>
+                  <span id="guide-catalog-name">한자 도감</span>
+                </span>
+                <span class="guide-web-feature-action" id="guide-catalog-action">
+                  안내 영상 보기
+                  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6" /></svg>
+                </span>
+              </span>
+              <span class="guide-web-feature-description" id="guide-catalog-description">{{FEATURE_CATALOG}}</span>
+            </button>
+            <button class="guide-web-feature" type="button" aria-pressed="false" aria-controls="guide-web-video" aria-labelledby="guide-study-name guide-study-action" aria-describedby="guide-study-description" data-guide-video="xyII0HHU6z8">
+              <span class="guide-web-feature-heading">
+                <span class="guide-web-feature-name">
+                  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M18 7V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2M7 8h7M7 12h4" />
+                    <path d="m13 17 1-3.5 5.1-5.1a1.7 1.7 0 0 1 2.4 2.4l-5.1 5.1L13 17Zm4.9-7.4 2.4 2.4" />
+                  </svg>
+                  <span id="guide-study-name">한자 학습</span>
+                </span>
+                <span class="guide-web-feature-action" id="guide-study-action">
+                  안내 영상 보기
+                  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6" /></svg>
+                </span>
+              </span>
+              <span class="guide-web-feature-description" id="guide-study-description">{{FEATURE_STUDY}}</span>
+            </button>
+          </div>
+          <div class="guide-video" id="guide-web-video">
+            <iframe src="https://www.youtube-nocookie.com/embed/lDpCVK0KJD8" title="한자 도감 안내 영상" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="encrypted-media; picture-in-picture" allowfullscreen></iframe>
+          </div>
         </div>
       </section>
 

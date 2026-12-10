@@ -6,7 +6,9 @@ const learningPaths = ["/kanji/", "/kanji/%E6%9C%A8/", "/kanji/compare/trees/", 
 const openPaths = ["/about/", "/privacy-policy/", "/copyright/", "/contact/"];
 
 async function prepare(page, { consent = true } = {}) {
-  if (consent) await page.addInitScript(() => localStorage.setItem("manabo-analytics-consent-v1", JSON.stringify({ choice: "denied", at: Date.now() })));
+  if (consent) await page.addInitScript(() => {
+    if (window === window.top) localStorage.setItem("manabo-analytics-consent-v1", JSON.stringify({ choice: "denied", at: Date.now() }));
+  });
   await page.route("**/*", route => new URL(route.request().url()).hostname === "127.0.0.1" ? route.continue() : route.abort());
 }
 
@@ -91,18 +93,18 @@ test.describe("a device that has not entered the code", () => {
       const gap = (above, below) => box(below).top - box(above).bottom;
       return {
         study: gap(".guide-entry", "#study-intro .guide-section-label"),
-        web: gap("#study-intro .guide-video-placeholder", "#web-guide .guide-section-label"),
+        web: gap("#study-intro .guide-video", "#web-guide .guide-section-label"),
         finalPurchase: gap("#guide-book-preview", ".guide-buy-end .guide-button"),
         finalPurchaseAfter: box(".guide-buy-end").bottom - box(".guide-buy-end .guide-button").bottom,
         content: [
           gap("#study-intro .guide-section-label", "#guide-title"),
           gap("#guide-title", "#study-intro .guide-lead"),
           gap("#study-intro .guide-lead", ".guide-steps"),
-          gap(".guide-steps", "#study-intro .guide-video-placeholder"),
+          gap(".guide-steps", "#study-intro .guide-video"),
           gap("#web-guide .guide-section-label", "#web-guide-title"),
           gap("#web-guide-title", "#web-guide .guide-lead"),
           gap("#web-guide .guide-lead", ".guide-web-features"),
-          gap(".guide-web-features", "#web-guide .guide-video-placeholder"),
+          gap(".guide-web-features", "#web-guide .guide-video"),
         ],
       };
     });
@@ -255,12 +257,14 @@ test.describe("a device that has not entered the code", () => {
         - parseFloat(style.paddingBlockEnd) - parseFloat(style.borderBlockEndWidth);
     });
     expect(entryBottomGap).toBeCloseTo(0, 0);
-    await expect(page.locator("main iframe, main video, #study-intro img, #web-guide img")).toHaveCount(0);
-    const videoPlaceholders = main.locator(".guide-video-placeholder");
-    await expect(videoPlaceholders).toHaveText(["소개 영상은 준비 중이에요", "소개 영상은 준비 중이에요"]);
-    for (const placeholder of await videoPlaceholders.all()) {
-      await expect(placeholder).toHaveCSS("background-color", "rgb(0, 0, 0)");
-      await expect(placeholder).toHaveCSS("color", "rgb(255, 255, 255)");
+    const introVideo = main.locator("#study-intro iframe");
+    const webVideo = main.locator("#guide-web-video iframe");
+    await expect(main.locator("iframe")).toHaveCount(2);
+    await expect(introVideo).toHaveAttribute("src", "https://www.youtube-nocookie.com/embed/Slj7vDIhslU");
+    await expect(webVideo).toHaveAttribute("src", "https://www.youtube-nocookie.com/embed/lDpCVK0KJD8");
+    for (const video of [introVideo, webVideo]) {
+      const { width, height } = await video.boundingBox();
+      expect(width / height).toBeCloseTo(16 / 9, 2);
     }
     await expect(page.getByRole("textbox", { name: /이메일|아이디/ })).toHaveCount(0);
 
@@ -290,47 +294,46 @@ test.describe("a device that has not entered the code", () => {
     expect(secondStep.left).toBeLessThan(thirdStep.left);
     expect(firstStep.top).toBe(thirdStep.top);
     const features = main.locator(".guide-web-features");
-    const [catalogBox, studyBox] = await features.locator(":scope > div").evaluateAll(items =>
-      items.map(item => {
-        const box = item.getBoundingClientRect();
-        return { left: box.left, top: box.top };
-      })
-    );
-    const studyFeature = features.locator(":scope > div").last();
+    const catalog = features.getByRole("button", { name: "한자 도감 안내 영상 보기" });
+    const study = features.getByRole("button", { name: "한자 학습 안내 영상 보기" });
+    const [catalogBox, studyBox] = await Promise.all([catalog.boundingBox(), study.boundingBox()]);
     if (width <= 600) {
-      expect(catalogBox.left).toBe(studyBox.left);
-      expect(catalogBox.top).toBeLessThan(studyBox.top);
-      await expect(studyFeature).toHaveCSS("border-top-width", "1px");
-      await expect(studyFeature).toHaveCSS("border-left-width", "0px");
+      expect(catalogBox.x).toBe(studyBox.x);
+      expect(studyBox.y).toBeCloseTo(catalogBox.y + catalogBox.height - 1, 0);
     } else {
-      expect(catalogBox.top).toBe(studyBox.top);
-      expect(catalogBox.left).toBeLessThan(studyBox.left);
-      await expect(studyFeature).toHaveCSS("border-left-width", "1px");
+      expect(catalogBox.y).toBe(studyBox.y);
+      expect(studyBox.x).toBeCloseTo(catalogBox.x + catalogBox.width - 1, 0);
     }
-    await expect(features.locator("dd")).toHaveText([
+    for (const card of [catalog, study]) {
+      const title = card.locator(".guide-web-feature-name");
+      const action = card.locator(".guide-web-feature-action");
+      await expect(action).toHaveText("안내 영상 보기");
+      await expect(action.locator('svg[aria-hidden="true"]')).toBeVisible();
+      const [titleBox, actionBox] = await Promise.all([title.boundingBox(), action.boundingBox()]);
+      expect(actionBox.x).toBeGreaterThan(titleBox.x + titleBox.width);
+      expect(actionBox.y + actionBox.height / 2).toBeCloseTo(titleBox.y + titleBox.height / 2, 0);
+    }
+    await expect(features.locator(".guide-web-feature-description")).toHaveText([
       "검색 한 번이면 그림, 획순, 읽는 법이 나와요.",
       "문제와 독해로 복습하고, 한자 별길로 이어진 한자도 만나 보세요.",
     ]);
-    await expect(features).toHaveCSS("border-top-width", "1px");
-    await expect(features).toHaveCSS("border-right-width", "1px");
-    await expect(features).toHaveCSS("border-bottom-width", "1px");
-    await expect(features).toHaveCSS("border-left-width", "1px");
-    const featureTitles = features.locator("dt");
-    await expect(featureTitles).toHaveText(["한자 도감", "한자 학습"]);
-    for (const subheading of await featureTitles.all()) {
-      await expect(subheading).toHaveCSS("font-size", "16px");
-      await expect(subheading).toHaveCSS("font-weight", "700");
-      const icon = subheading.locator('svg[aria-hidden="true"]');
-      await expect(icon).toBeVisible();
-      const iconBox = await icon.boundingBox();
-      const textBox = await subheading.locator("span").boundingBox();
-      expect(iconBox.x + iconBox.width).toBeLessThan(textBox.x);
+    await expect(catalog).toHaveAttribute("aria-pressed", "true");
+    await expect(catalog).toHaveCSS("background-color", "rgb(188, 0, 45)");
+    await expect(study).toHaveAttribute("aria-pressed", "false");
+    if (width === 1280) {
+      await study.hover();
+      await expect(study).toHaveCSS("border-right-color", "rgb(188, 0, 45)");
+      await expect(study).not.toHaveCSS("border-top-right-radius", "0px");
     }
-
-    for (const placeholder of await videoPlaceholders.all()) {
-      const { width, height } = await placeholder.boundingBox();
-      expect(width / height).toBeCloseTo(16 / 9, 2);
-    }
+    await study.locator(".guide-web-feature-description").click();
+    await expect(catalog).toHaveAttribute("aria-pressed", "false");
+    await expect(study).toHaveAttribute("aria-pressed", "true");
+    await expect(study).toHaveCSS("background-color", "rgb(188, 0, 45)");
+    await expect(study.locator(".guide-web-feature-description")).toHaveCSS("color", "rgb(255, 255, 255)");
+    await expect(webVideo).toHaveAttribute("title", "한자 학습 안내 영상");
+    await expect(webVideo).toHaveAttribute("src", "https://www.youtube-nocookie.com/embed/xyII0HHU6z8");
+    await catalog.press("Enter");
+    await expect(webVideo).toHaveAttribute("src", "https://www.youtube-nocookie.com/embed/lDpCVK0KJD8");
 
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.screenshot({ path: testInfo.outputPath(`guide-${width}.png`), fullPage: true });
@@ -391,10 +394,7 @@ test.describe("a device that has not entered the code", () => {
     await page.goto(entryUrl + "#web-guide");
     await expect(page).toHaveURL(entryUrl + "#web-guide");
     await expect.poll(() => page.locator("#web-guide").evaluate(element => Math.abs(element.getBoundingClientRect().top))).toBeLessThanOrEqual(1);
-    for (const icon of await page.locator(".guide-web-features dt svg").all()) {
-      await expect(icon).toHaveCSS("color", "rgb(248, 36, 45)");
-    }
-    await expect(page.locator("#web-guide .guide-video-placeholder")).toHaveCSS("background-color", "rgb(0, 0, 0)");
+    await expect(page.locator(".guide-web-feature[aria-pressed='false'] .guide-web-feature-action svg")).toHaveCSS("color", "rgb(248, 36, 45)");
 
     const topLink = page.getByRole("link", { name: "페이지 맨 위로 이동" });
     await expect(topLink).toBeVisible();
@@ -461,7 +461,7 @@ test.describe("a device that has not entered the code", () => {
     await prepare(page);
     const destinations = [];
     page.on("request", request => {
-      if (request.isNavigationRequest()) destinations.push(new URL(request.url()).pathname);
+      if (request.isNavigationRequest() && request.frame() === page.mainFrame()) destinations.push(new URL(request.url()).pathname);
     });
 
     await page.goto("/", { waitUntil: "commit" });
@@ -533,7 +533,7 @@ test.describe("a device that has not entered the code", () => {
     await page.emulateMedia({ reducedMotion: "no-preference" });
     const destinations = [];
     page.on("request", request => {
-      if (request.isNavigationRequest()) destinations.push(new URL(request.url()).pathname);
+      if (request.isNavigationRequest() && request.frame() === page.mainFrame()) destinations.push(new URL(request.url()).pathname);
     });
     await page.goto("/");
 
@@ -608,6 +608,38 @@ test.describe("a device that has not entered the code", () => {
     await expect.poll(() => current.getByRole("img").evaluate(image => image.naturalWidth)).toBe(2481);
     await track.evaluate(element => element.blur());
     await expect(current).toHaveAttribute("data-book-page", "34", { timeout: 4500 });
+  });
+
+  test("dragging the PDF pages with a mouse snaps to the nearest page in either direction", async ({ page }) => {
+    await prepare(page);
+    await page.setViewportSize({ width: 1280, height: 850 });
+    await page.goto("/guide/");
+
+    const preview = page.locator("#guide-book-preview");
+    const track = preview.getByRole("list", { name: "PDF 책 미리보기" });
+    const progress = preview.getByRole("progressbar");
+    await expect(progress).toHaveAttribute("aria-valuetext", "PDF 5쪽");
+    await track.scrollIntoViewIfNeeded();
+    const bounds = await track.boundingBox();
+    const distance = await track.evaluate(element =>
+      (element.children[1].offsetLeft - element.children[0].offsetLeft) * 0.8
+    );
+    const x = bounds.x + bounds.width / 2;
+    const y = bounds.y + 80;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x - distance, y, { steps: 6 });
+    await expect(track).toHaveAttribute("data-dragging", "");
+    await page.mouse.move(x - distance, bounds.y - 4);
+    await page.mouse.up();
+    await expect(track).not.toHaveAttribute("data-dragging");
+    await expect(progress).toHaveAttribute("aria-valuetext", "PDF 22쪽");
+
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + distance, y, { steps: 6 });
+    await page.mouse.up();
+    await expect(progress).toHaveAttribute("aria-valuetext", "PDF 5쪽");
   });
 
   for (const width of [390, 1280]) test("a PDF link visitor sees empty and wrong-code guidance before entering at " + width + "px", async ({ page }, testInfo) => {

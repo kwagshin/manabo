@@ -10,6 +10,7 @@ export function setupBookPreview(preview) {
   let hovered = false;
   let manualUntil = 0;
   let activePointer;
+  let mouseDrag;
   let timer;
   let scrollFrame;
 
@@ -32,11 +33,14 @@ export function setupBookPreview(preview) {
     progress.setAttribute("aria-valuetext", `PDF ${pages[currentPage].dataset.bookPage}쪽`);
   }
 
+  function nearestPage() {
+    const stride = pages[1].offsetLeft - pages[0].offsetLeft;
+    return stride ? Math.max(0, Math.min(pages.length - 1, Math.round(track.scrollLeft / stride))) : currentPage;
+  }
+
   function updateCurrentPage() {
     scrollFrame = undefined;
-    const stride = pages[1].offsetLeft - pages[0].offsetLeft;
-    if (!stride) return;
-    const nearest = Math.max(0, Math.min(pages.length - 1, Math.round(track.scrollLeft / stride)));
+    const nearest = nearestPage();
     if (nearest === currentPage) return;
     pages[currentPage].removeAttribute("data-current");
     pages[nearest].setAttribute("data-current", "");
@@ -63,6 +67,32 @@ export function setupBookPreview(preview) {
     if (event.pointerId !== activePointer) return;
     activePointer = undefined;
     pauseForReading();
+
+    if (track.hasAttribute("data-dragging")) {
+      const destination = nearestPage();
+      track.removeAttribute("data-dragging");
+      scrollToPage(destination, reducedMotion.matches ? "auto" : "smooth");
+    } else if (mouseDrag && event.type === "pointerup" && track.contains(event.target)) {
+      track.focus({ preventScroll: true });
+    }
+    mouseDrag = undefined;
+  }
+
+  function movePointer(event) {
+    if (event.pointerId !== activePointer || !mouseDrag) return;
+    if (!(event.buttons & 1)) {
+      endPointerInteraction(event);
+      return;
+    }
+
+    const distance = mouseDrag.x - event.clientX;
+    if (mouseDrag.startLeft === undefined) {
+      if (Math.abs(distance) < 5) return;
+      mouseDrag.startLeft = track.scrollLeft;
+      track.setPointerCapture(event.pointerId);
+      track.setAttribute("data-dragging", "");
+    }
+    track.scrollLeft = mouseDrag.startLeft + distance;
   }
 
   track.addEventListener("keydown", event => {
@@ -72,11 +102,18 @@ export function setupBookPreview(preview) {
     advance(event.key === "ArrowRight" ? 1 : -1);
   });
   track.addEventListener("pointerdown", event => {
+    if (!event.isPrimary || event.button !== 0) return;
     activePointer = event.pointerId;
     pauseForReading();
+
+    if (event.pointerType !== "mouse") return;
+    mouseDrag = { x: event.clientX };
+    event.preventDefault();
   });
+  window.addEventListener("pointermove", movePointer, { passive: true });
   window.addEventListener("pointerup", endPointerInteraction);
   window.addEventListener("pointercancel", endPointerInteraction);
+  track.addEventListener("lostpointercapture", endPointerInteraction);
   track.addEventListener("focusout", pauseForReading);
   track.addEventListener("wheel", event => {
     if (event.deltaX || event.shiftKey) pauseForReading();
