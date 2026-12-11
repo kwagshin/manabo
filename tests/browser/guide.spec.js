@@ -47,12 +47,12 @@ test.describe("a device that has not entered the code", () => {
     const bookHeading = entry.getByRole("heading", { name: "학습 패키지", exact: true });
     await expect(bookHeading).toBeVisible();
     const price = entry.locator(".guide-book-price");
-    await expect(price).toHaveText("25,000원");
+    await expect(price).toHaveText("19,000원");
     await expect(price).toHaveCSS("color", "rgb(24, 24, 23)");
     const listPrice = entry.locator(".guide-book-list-price");
     await expect(listPrice).toHaveText("32,000원");
     await expect(listPrice).toHaveCSS("text-decoration-line", "line-through");
-    await expect(entry.locator(".guide-book-discount")).toHaveText("22% 할인");
+    await expect(entry.locator(".guide-book-discount")).toHaveText("41% 할인");
     await expect(price).toHaveCSS("font-weight", await bookHeading.evaluate(element => getComputedStyle(element).fontWeight));
     expect(await fontSize(price)).toBeGreaterThan(await fontSize(bookHeading));
     await expect(entry.getByRole("listitem")).toHaveText([
