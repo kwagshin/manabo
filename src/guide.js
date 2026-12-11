@@ -91,6 +91,35 @@ function setupEntryForm(form) {
 
 const form = document.querySelector("[data-code-form]");
 if (form) setupEntryForm(form);
+
+function setupPurchaseCountdown(countdown) {
+  const dayLength = 24 * 60 * 60 * 1000;
+  const koreaTimeOffset = 9 * 60 * 60 * 1000;
+  const deadline = Date.parse(countdown.dataset.purchaseDeadline);
+  let timer;
+
+  function update() {
+    clearTimeout(timer);
+    const now = Date.now() + koreaTimeOffset;
+    const today = Math.floor(now / dayLength) * dayLength;
+    const daysLeft = (deadline - today) / dayLength;
+
+    countdown.hidden = daysLeft < 0;
+    if (countdown.hidden) return;
+    countdown.textContent = daysLeft === 0 ? "D-Day" : `D-${daysLeft}일`;
+    timer = setTimeout(update, today + dayLength - now);
+  }
+
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) update();
+  });
+  window.addEventListener("pageshow", update);
+  update();
+}
+
+const purchaseCountdown = document.querySelector("[data-purchase-deadline]");
+if (purchaseCountdown) setupPurchaseCountdown(purchaseCountdown);
+
 setupBookPreview(document.querySelector("[data-book-preview]"));
 
 const webGuide = document.querySelector("#web-guide");

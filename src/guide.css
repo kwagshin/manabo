@@ -156,6 +156,8 @@
 }
 .guide-book-price { font-size: clamp(18px, 2.4vw, 24px); }
 .guide-book-discount { color: var(--guide-accent-ink); font-size: clamp(11px, 1.3vw, 13px); }
+.guide-book-price-note { display: flex; align-items: baseline; gap: 8px; }
+.guide-book-countdown { color: var(--muted); font-size: 11px; line-height: 1.2; }
 .guide-book-list-price {
   color: var(--muted);
   font-size: clamp(12px, 1.4vw, 14px);

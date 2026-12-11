@@ -787,6 +787,30 @@ test.describe("a device that has not entered the code", () => {
     const box = await purchase(page).boundingBox();
     expect(box.y + box.height).toBeLessThanOrEqual(height);
   });
+  test("the purchase countdown updates at midnight in Korea and ends after its last day", async ({ page }) => {
+    await prepare(page);
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.clock.install({ time: new Date("2026-12-11T23:59:00+09:00") });
+    await page.goto("/");
+
+    const countdown = page.locator(".guide-book-countdown");
+    const listPrice = page.locator(".guide-book-list-price");
+    await expect(countdown).toHaveText("D-30일");
+    await expect(countdown).toHaveCSS("text-decoration-line", "none");
+    const [countdownBox, priceBox] = await Promise.all([countdown.boundingBox(), listPrice.boundingBox()]);
+    expect(countdownBox.x + countdownBox.width).toBeLessThan(priceBox.x);
+    expect(countdownBox.y).toBeLessThan(priceBox.y + priceBox.height);
+    expect(countdownBox.y + countdownBox.height).toBeGreaterThan(priceBox.y);
+
+    await page.clock.fastForward(60_000);
+    await expect(countdown).toHaveText("D-29일");
+    await page.clock.setSystemTime(new Date("2027-01-10T23:59:00+09:00"));
+    await page.reload();
+    await expect(countdown).toHaveText("D-Day");
+    await page.clock.fastForward(60_000);
+    await expect(countdown).toBeHidden();
+  });
+
   test("before entry the root and direct guide omit footer navigation", async ({ page }) => {
     await prepare(page);
     await page.goto("/");
