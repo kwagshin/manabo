@@ -23,7 +23,7 @@ export const tips = [
   },
 ];
 
-export function tipLinks(current) {
+function tipLinks(current) {
   const links = tips.filter(tip => tip !== current)
     .map(tip => `<a href="/${tip.path}/">${escape(tip.label)}</a>`);
   return `<nav class="study-links" aria-label="일본어 한자 공부">${links.join("\n")}</nav>`;

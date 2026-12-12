@@ -39,8 +39,8 @@ test("free articles are readable and connected even without JavaScript", async (
   try {
     await page.route("**/*", route => new URL(route.request().url()).hostname === "127.0.0.1" ? route.continue() : route.abort());
     await page.goto("/");
-    const links = page.locator("main .study-links a");
-    expect(await links.evaluateAll(items => items.map(a => a.pathname))).toEqual(lessons);
+    await expect(page.locator('.study-links, a[href^="/tips/"]')).toHaveCount(0);
+    await expect(page.locator("#guide-examples + #guide-book-preview")).toHaveCount(1);
     for (const path of lessons) {
       await page.goto(path);
       const heading = page.locator("article h1");

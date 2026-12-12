@@ -166,7 +166,6 @@
   margin-inline: auto;
   font-size: 15px;
 }
-.guide-main > .study-links { margin-top: 22px; padding-inline: var(--guide-inset); }
 .study-links a, .info-page .study-links a {
   display: inline-flex;
   gap: 10px;

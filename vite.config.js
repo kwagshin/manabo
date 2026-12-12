@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { studyPages, studyTemplatePath, writeStudyPages } from "./scripts/study-pages.mjs";
 import { writeKanjiListData } from "./scripts/kanji-list-data.mjs";
-import { renderTip, tipLinks, tips } from "./scripts/study-tips.mjs";
+import { renderTip, tips } from "./scripts/study-tips.mjs";
 import { renderGuideSamples } from "./scripts/guide-samples.mjs";
 import { escapeHtml } from "./scripts/html.mjs";
 import { accessCodeHash, accessKey, gatedPath } from "./src/access-code.js";
@@ -111,7 +111,6 @@ export default defineConfig({
         if (!html.includes(marker)) return;
         const copy = path === "/" || path === "/index.html" ? guideCopy.home : guideCopy.guide;
         const content = readFileSync(guideContent, "utf8").trim()
-          .replace("<!-- study-links -->", () => copy === guideCopy.home ? tipLinks() : "")
           .replace(/\{\{(\w+)\}\}/g, (_, key) => escapeHtml(copy[key]));
         return renderGuideSamples(html.replace(marker, () => content));
       },

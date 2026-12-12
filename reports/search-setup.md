@@ -2,7 +2,7 @@
 
 ## 공개 글과 구매자 전용 콘텐츠
 
-홈에서 그림 예시와 PDF 미리보기 사이에 공개 글 세 편을 연결합니다. 각 글에는 읽기 연습과 정답이 HTML로 들어 있어 자바스크립트 없이도 읽을 수 있습니다. 아래 경로는 로그인이나 접속 코드가 필요 없습니다.
+홈에는 공개 글로 가는 버튼을 두지 않습니다. 검색이나 직접 주소로 들어온 방문자는 세 글을 이어서 읽을 수 있습니다. 각 글에는 읽기 연습과 정답이 HTML로 들어 있어 자바스크립트 없이도 읽을 수 있습니다. 아래 경로는 로그인이나 접속 코드가 필요 없습니다.
 
 - `/` 마나보 홈과 PDF 샘플 안내
 - `/tips/` 그림으로 일본어 한자 외우기
@@ -16,7 +16,7 @@
 ## 글을 추가할 때
 
 1. `tips/` 아래에 글을 작성하고 `scripts/study-tips.mjs`의 목록에 제목과 설명을 등록합니다. 레이아웃은 `src/tip-layout.html`을 사용합니다.
-2. 공개할 글의 대표 주소를 `public/sitemap.xml`과 `tests/production/search.spec.js`에 추가합니다. 새 경로는 공개 글이나 홈에서 실제 링크를 통해 방문할 수 있어야 합니다.
+2. 공개할 글의 대표 주소를 `public/sitemap.xml`과 `tests/production/search.spec.js`에 추가합니다. 관련 글 링크는 공개 글 안에만 표시합니다.
 3. `npm run build` 실행 후 `npm run test:browser:production -- tests/production/search.spec.js tests/production/admission.spec.js`로 대표 주소, 페이지 접근, 정답 열기와 입장 동작을 확인합니다.
 
 ## 성과 확인
