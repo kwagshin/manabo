@@ -270,7 +270,17 @@ test.describe("a device that has not entered the code", () => {
       expect(labelFits).toBe(true);
     }
     await expect(entry.getByRole("link")).toHaveText(["구매하기"]);
-    await expect(main.locator(".guide-buy-end").getByRole("link")).toHaveText(["PDF 책 + 웹 이용권 구매하기"]);
+    const actions = main.locator("#free-sample.guide-buy-end");
+    await expect(actions.getByRole("link")).toHaveText(["무료 샘플 먼저 보기", "PDF 책 + 웹 이용권 구매하기"]);
+    const sample = actions.getByRole("link", { name: "무료 샘플 먼저 보기" });
+    await expect(sample).toHaveAttribute("href", "https://drive.google.com/file/d/16mbLpf9oOaxMjWtdHry1Ll2Q3TNV3Nnv/view?usp=sharing");
+    await expect(sample).toHaveAttribute("target", "_blank");
+    await expect(sample).toHaveAttribute("rel", "noopener noreferrer");
+    const sampleBox = await sample.boundingBox();
+    const buyBox = await endPurchase(page).boundingBox();
+    expect(sampleBox.x + sampleBox.width).toBeLessThan(buyBox.x);
+    expect(sampleBox.y).toBeCloseTo(buyBox.y, 0);
+    expect(sampleBox.height).toBeCloseTo(buyBox.height, 0);
     const priceBox = await price.boundingBox();
     expect((await listPrice.boundingBox()).y).toBeGreaterThan(priceBox.y + priceBox.height);
     expect(priceBox.x).toBeGreaterThan(bookHeadingBox.x + bookHeadingBox.width);
@@ -364,7 +374,7 @@ test.describe("a device that has not entered the code", () => {
     await page.screenshot({ path: testInfo.outputPath(`guide-${width}.png`), fullPage: true });
     if (width === 1280) {
       await page.emulateMedia({ reducedMotion: "no-preference" });
-      for (const button of [enter(page), ...await purchaseLinks(page).all()]) {
+      for (const button of [enter(page), sample, ...await purchaseLinks(page).all()]) {
         const shadow = await button.evaluate(element => getComputedStyle(element).boxShadow);
         await button.hover();
         await expect(button).toHaveCSS("transform", "matrix(1, 0, 0, 1, 0, -3)");

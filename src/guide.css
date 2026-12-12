@@ -187,7 +187,12 @@
 }
 .guide-book-facts svg { flex: none; width: 17px; height: 17px; margin-top: 2px; color: var(--guide-accent-ink); }
 .guide-purchase .guide-button { min-inline-size: 0; }
-.guide-button-purchase {
+.guide-button-sample {
+  border-color: currentColor;
+  color: var(--guide-accent-ink);
+  background: var(--paper);
+}
+a.guide-button {
   text-align: center;
   text-decoration: none;
 }
@@ -199,7 +204,7 @@
   text-align: center;
 }
 @media (hover: hover) and (pointer: fine) {
-  .guide-button-primary:enabled:hover, .guide-button-purchase:hover {
+  .guide-button-primary:enabled:hover, a.guide-button:hover {
     box-shadow: 0 6px 16px var(--card-hover-shadow);
   }
 }
@@ -469,10 +474,12 @@
 
 .guide-buy-end {
   display: grid;
-  justify-items: center;
+  grid-template-columns: repeat(2, minmax(0, 240px));
+  justify-content: center;
+  gap: 12px;
   padding-block: var(--guide-intro-gap);
 }
-.guide-buy-end .guide-button { min-width: min(100%, 215px); }
+.guide-buy-end .guide-button { padding-inline: 12px; white-space: normal; text-wrap: balance; }
 
 .guide-main :is(a, button, input):focus-visible { outline: 2px solid var(--guide-accent-ink); outline-offset: 3px; }
 .guide-code-field input:focus-visible { outline: 2px solid var(--muted); outline-offset: -2px; }
@@ -520,6 +527,11 @@
     margin-block-start: -1px;
     border-radius: 0 0 var(--control-radius-lg) var(--control-radius-lg);
   }
+}
+
+@media (max-width: 520px) {
+  .guide-buy-end { grid-template-columns: 4fr 5fr; gap: 8px; }
+  .guide-buy-end .guide-button { padding-inline: 4px; font-size: clamp(13px, 3.5vw, 15px); }
 }
 
 @media (max-width: 390px) {

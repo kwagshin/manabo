@@ -12,6 +12,9 @@ const publicData = [
   /^data\/jlpt-words\/(?:N[1-5]|counts|spelling)\.json$/,
 ];
 const originalReference = /media-ref:[a-f0-9]{64}|"sourceMd5"|(?:drive\.google\.com\/(?:file\/d\/|drive\/folders\/|thumbnail\?id=|open\?id=)|lh3\.googleusercontent\.com\/d\/)[\w-]{16,}/;
+// Only the homepage may link to this public sample. Keep checking every other Drive reference.
+const sampleHref = 'href="https://drive.google.com/file/d/16mbLpf9oOaxMjWtdHry1Ll2Q3TNV3Nnv/view?usp=sharing"';
+
 async function checkPublicFile(root, path) {
   const name = relative(root, path);
   if (name.startsWith("data/") && !publicData.some(pattern => pattern.test(name)))
@@ -20,7 +23,8 @@ async function checkPublicFile(root, path) {
     throw Error("원본 또는 전체 자료를 배포할 수 없습니다: " + name);
   if (!/\.(?:js|html|json|svg|xml|css|txt)$/.test(name) || name.startsWith("media/")) return;
   const contents = await readFile(path, "utf8");
-  if (originalReference.test(contents)) throw Error("원본 정보가 포함된 배포 파일: " + name);
+  const checked = name === "index.html" ? contents.replace(sampleHref, "") : contents;
+  if (originalReference.test(checked)) throw Error("원본 정보가 포함된 배포 파일: " + name);
   if (name === "learn/game/index.html" && !contents.includes("const offline = null;"))
     throw Error("별길 전체 데이터가 웹용 파일에 들어 있습니다.");
 }
