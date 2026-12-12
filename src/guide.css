@@ -204,7 +204,7 @@ a.guide-button {
   text-align: center;
 }
 @media (hover: hover) and (pointer: fine) {
-  .guide-button-primary:enabled:hover, a.guide-button:hover {
+  .guide-button-primary:enabled:hover, .guide-purchase .guide-button:hover {
     box-shadow: 0 6px 16px var(--card-hover-shadow);
   }
 }
@@ -479,7 +479,12 @@ a.guide-button {
   gap: 12px;
   padding-block: var(--guide-intro-gap);
 }
-.guide-buy-end .guide-button { padding-inline: 12px; white-space: normal; text-wrap: balance; }
+.guide-buy-end .guide-button {
+  padding-inline: 12px;
+  box-shadow: none;
+  white-space: normal;
+  text-wrap: balance;
+}
 
 .guide-main :is(a, button, input):focus-visible { outline: 2px solid var(--guide-accent-ink); outline-offset: 3px; }
 .guide-code-field input:focus-visible { outline: 2px solid var(--muted); outline-offset: -2px; }

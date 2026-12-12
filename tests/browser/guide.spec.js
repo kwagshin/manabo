@@ -259,7 +259,6 @@ test.describe("a device that has not entered the code", () => {
       await expect(link).toHaveCSS("background-color", "rgb(188, 0, 45)");
       await expect(link).toHaveCSS("color", "rgb(255, 255, 255)");
       await expect(link).toHaveCSS("text-decoration-line", "none");
-      await expect(link).not.toHaveCSS("box-shadow", "none");
       const labelFits = await link.evaluate(element => {
         const label = document.createRange();
         label.selectNodeContents(element);
@@ -276,6 +275,9 @@ test.describe("a device that has not entered the code", () => {
     await expect(sample).toHaveAttribute("href", "https://drive.google.com/file/d/16mbLpf9oOaxMjWtdHry1Ll2Q3TNV3Nnv/view?usp=sharing");
     await expect(sample).toHaveAttribute("target", "_blank");
     await expect(sample).toHaveAttribute("rel", "noopener noreferrer");
+    await expect(purchase(page)).not.toHaveCSS("box-shadow", "none");
+    await expect(sample).toHaveCSS("box-shadow", "none");
+    await expect(endPurchase(page)).toHaveCSS("box-shadow", "none");
     const sampleBox = await sample.boundingBox();
     const buyBox = await endPurchase(page).boundingBox();
     expect(sampleBox.x + sampleBox.width).toBeLessThan(buyBox.x);
@@ -374,11 +376,13 @@ test.describe("a device that has not entered the code", () => {
     await page.screenshot({ path: testInfo.outputPath(`guide-${width}.png`), fullPage: true });
     if (width === 1280) {
       await page.emulateMedia({ reducedMotion: "no-preference" });
-      for (const button of [enter(page), sample, ...await purchaseLinks(page).all()]) {
+      const bottomActions = [sample, endPurchase(page)];
+      for (const button of [enter(page), purchase(page), ...bottomActions]) {
         const shadow = await button.evaluate(element => getComputedStyle(element).boxShadow);
         await button.hover();
         await expect(button).toHaveCSS("transform", "matrix(1, 0, 0, 1, 0, -3)");
-        await expect(button).not.toHaveCSS("box-shadow", shadow);
+        if (bottomActions.includes(button)) await expect(button).toHaveCSS("box-shadow", "none");
+        else await expect(button).not.toHaveCSS("box-shadow", shadow);
         await page.mouse.move(0, 0);
         await expect(button).toHaveCSS("transform", "none");
       }
