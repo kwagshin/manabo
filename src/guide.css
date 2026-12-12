@@ -191,6 +191,13 @@
   text-align: center;
   text-decoration: none;
 }
+.guide-purchase-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.45;
+  text-align: center;
+}
 @media (hover: hover) and (pointer: fine) {
   .guide-button-primary:enabled:hover, .guide-button-purchase:hover {
     box-shadow: 0 6px 16px var(--card-hover-shadow);
