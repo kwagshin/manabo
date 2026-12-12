@@ -1,3 +1,4 @@
+import { renderStarpath } from "./render.mjs";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -23,16 +24,7 @@ function offlineData() {
 }
 const offline = web ? null : offlineData();
 const extras = [...nodes.values()].filter(d => d.ext).map(d => d.k).join("");
-let html = readFileSync(path.join(root, "src/template.html"), "utf8");
-for (const [marker, value] of [
-  ["/*THEME_TOGGLE_CSS*/", readFileSync(new URL("../../../src/theme-toggle.css", import.meta.url), "utf8")],
-  ["/*READING_SEARCH*/", readFileSync(new URL("../../../src/reading-search.js", import.meta.url), "utf8").replace(/^export /gm, "")],
-  ["/*STARPATH_RELATIONS*/", readFileSync(new URL("../../../src/starpath-relations.js", import.meta.url), "utf8").replace(/^export /gm, "")],
-  ["/*OFFLINE_NODES*/", JSON.stringify(offline)], ["/*EXTRA_GLYPHS*/", JSON.stringify(extras)],
-]) {
-  if (html.split(marker).length !== 2) throw Error("템플릿 자리표시 " + marker);
-  html = html.replace(marker, () => value);
-}
+const html = renderStarpath({ offline, extras });
 mkdirSync(path.dirname(output), { recursive: true });
 writeFileSync(output, html);
 console.log(`별길 ${nodes.size}자 검증 · ${web ? "웹" : "파일용"} ${Math.round(Buffer.byteLength(html)/1024)}KB`);

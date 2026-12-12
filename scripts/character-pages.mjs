@@ -4,6 +4,7 @@ import { characterDetailPath, studyDetailHref, studyDirectory } from "../src/stu
 import { mediaCandidates, strokeMediaEntry } from "../src/media.js";
 import { mediaSourceId } from "../src/image-sources.js";
 import { starGraph, searchRows } from "../previews/starpath/scripts/graph.mjs";
+import { sampleCharacters, sampleData, sampleStarPage } from "./sample-pages.mjs";
 import { writeGeneratedFile } from "./generated-file.mjs";
 import { escapeHtml as e } from "./html.mjs";
 
@@ -51,11 +52,16 @@ function art(row, media, compact) {
   return `<a class="entry-zoom" data-entry-zoom href="${e(selected[0])}" aria-label="${e(row["한자"])} 암기 이미지 크게 보기">${img}</a><figcaption class="entry-art-caption">${toggle}</figcaption>`;
 }
 
-function linkedText(text, known, current = "") {
+function linkedText(text, known, current = "", previews) {
   return Array.from(String(text ?? ""), ch => {
     if (ch === current || !known.has(ch)) return e(ch);
-    const target = studyDetailHref(ch);
-    return `<a lang="ja" data-study-kanji="${e(ch)}" href="${e(target)}" aria-label="${e(ch)} 간단 정보 보기" aria-haspopup="dialog" aria-expanded="false">${e(ch)}</a>`;
+    const attrs = `lang="ja" data-study-kanji="${e(ch)}"`;
+    const label = `aria-label="${e(ch)} 간단 정보 보기" aria-haspopup="dialog" aria-expanded="false"`;
+    if (previews) {
+      previews.add(ch);
+      return `<button type="button" ${attrs} ${label}>${e(ch)}</button>`;
+    }
+    return `<a ${attrs} href="${e(studyDetailHref(ch))}" ${label}>${e(ch)}</a>`;
   }).join("");
 }
 
@@ -76,7 +82,15 @@ function words(row, block, linkText) {
   }).join("");
 }
 
-function starpathSection(ch) {
+function starpathSection(ch, sample) {
+  if (sample) return `<section class="entry-section entry-related"><h2>관련 한자</h2>
+    <button class="entry-starpath-link" type="button" data-sample-map aria-haspopup="dialog"><span><span lang="ja">${e(ch)}</span>의 한자 별길 펼쳐보기</span></button>
+    <p>가운데 별을 눌러 카드를 펼쳐 보세요. 주변 한자에 마우스를 올리거나 손가락으로 터치하면 뜻을 볼 수 있어요.</p>
+    <dialog class="entry-map-dialog" aria-label="${e(ch)}의 한자 별길">
+      <form method="dialog"><button>별길 닫기</button></form>
+      <iframe title="${e(ch)}의 한자 별길" data-src="/sample/${e(ch)}/stars/"></iframe>
+    </dialog>
+  </section>`;
   return `<section class="entry-section entry-related"><h2>관련 한자</h2>
     <a class="entry-starpath-link" href="/learn/game/#${encodeURIComponent(ch)}" target="_blank" rel="noopener noreferrer"><span><span lang="ja">${e(ch)}</span>의 한자 별길 펼쳐보기</span> <span aria-hidden="true">↗</span><span class="entry-new-window"> (새 창)</span></a>
     <p><span lang="ja">${e(ch)}</span>에서 시작해 이 한자를 이루는 조각과 그 조각이 들어간 다른 한자를 따라가 보세요.</p>
@@ -84,7 +98,7 @@ function starpathSection(ch) {
   </section>`;
 }
 
-function categoryLinks(row) {
+function categoryLinks(row, sample) {
   const grade = row["학년"];
   const shortGrade = String(grade ?? "").replace(/^(초등학교|중학|고교)\s*(\d+)(?:학년)?$/, (_, school, year) => school[0] + year);
   const categories = [
@@ -96,14 +110,15 @@ function categoryLinks(row) {
     const text = key === "grade" && shortGrade !== grade
       ? `<span class="grade-full">${e(label)}</span><span class="grade-short">${e(shortGrade)}</span>`
       : e(label);
+    if (sample) return `<span>${text}</span>`;
     return `<a href="${studyDirectory}?${key}=${encodeURIComponent(value)}" aria-label="${e(label)} 한자 모아 보기">${text}</a>`;
   }).join("");
 }
 
-function characterEntry(row, media, block, known, bookNumber) {
+function characterEntry(row, media, block, known, bookNumber, previews) {
   const ch = row["한자"];
   const ko = row["훈, 음"];
-  const linkText = text => linkedText(text, known, ch);
+  const linkText = text => linkedText(text, known, ch, previews);
   const readings = parseReadings(row["발음"]).map(part =>
     `<dt>${e(part.label)}</dt><dd lang="ja">${linkText(part.value)}</dd>`).join("");
   const exampleGroups = words(row, block, linkText);
@@ -112,17 +127,18 @@ function characterEntry(row, media, block, known, bookNumber) {
   const topics = ["암기 풀이", readings && "일본어 읽기", exampleGroups && "예시 단어"].filter(Boolean);
   const note = ch === "機" ? `<p>${linkText("機会와 機械는 둘 다 ")}<span lang="ja">きかい</span>${linkText("로 읽습니다. 기회를 뜻할 때는 会, 기계를 뜻할 때는 械를 씁니다.")}</p>` : "";
   return {
-    path: characterPath(ch).slice(1,-1), title, description: `${title}의 ${row["획"]}획 획순을 따라 쓰고 ${topics.join(" · ")}를 확인하세요.`,
-    back: '<a data-previous-kanji hidden>← 이전 한자</a>',
-    body: `<article class="entry-page" data-entry-kanji="${e(ch)}">${bookLabel}<div class="entry-header"><h1><strong lang="ja">${e(ch)}</strong> <span class="entry-meaning">${e(ko)}</span></h1><nav class="entry-meta" aria-label="학습 범위">${categoryLinks(row)}</nav></div>
+    path: previews ? `sample/${ch}` : characterPath(ch).slice(1,-1),
+    title: previews ? `${title} 한자 상세보기 · 무료 체험` : title, description: `${title}의 ${row["획"]}획 획순을 따라 쓰고 ${topics.join(" · ")}를 확인하세요.`,
+    back: previews ? '' : '<a data-previous-kanji hidden>← 이전 한자</a>',
+    body: `<article class="entry-page" data-entry-kanji="${e(ch)}">${bookLabel}<div class="entry-header"><h1><strong lang="ja">${e(ch)}</strong> <span class="entry-meaning">${e(ko)}</span></h1><nav class="entry-meta" aria-label="학습 범위">${categoryLinks(row, previews)}</nav></div>
       <div class="entry-pair"><figure>${art(row, media, false)}</figure><figure>${stroke(row, media)}<figcaption>획순 · ${e(row["획"])}획</figcaption></figure></div>
       <section class="entry-section"><h2>암기 풀이</h2><p class="entry-explanation">${linkText(row["풀이"])}</p></section>
       ${readings && `<section class="entry-section"><h2>일본어 읽기</h2><dl class="entry-readings">${readings}</dl></section>`}
       ${exampleGroups && `<section class="entry-section">
-        <div class="entry-word-header"><h2>예시 단어</h2><p class="study-link-hint">모르는 한자는 눌러 뜻을 확인하세요.</p></div>
+        <div class="entry-word-header"><h2>예시 단어</h2><p class="study-link-hint">${previews ? "모르는 한자에 마우스를 올리거나 터치해 보세요." : "모르는 한자는 눌러 뜻을 확인하세요."}</p></div>
         <div class="entry-word-groups">${exampleGroups}</div>${note}
       </section>`}
-      ${starpathSection(ch)}</article>`,
+      ${starpathSection(ch, previews)}</article>`,
   };
 }
 
@@ -134,6 +150,7 @@ export function characterPages(kanji, media, index) {
   const bookNumbers = new Map(index.rows.map(row => [row["한자"], row.bookNumber]));
   const known = new Map(kanji.map(row => [row["한자"], row]));
   if (known.size !== kanji.length) throw Error("도감 원본에 한자가 중복되어 있습니다.");
+  for (const ch of sampleCharacters) if (!known.has(ch)) throw Error("무료 샘플 한자 누락: " + ch);
   const nodes = starGraph(kanji, media);
   const extraDir = new URL("starpath/", data);
   mkdirSync(extraDir, { recursive: true });
@@ -158,6 +175,12 @@ export function characterPages(kanji, media, index) {
       const neighborhood = JSON.stringify(nodes.get(ch)).replaceAll("<", "\\u003c");
       page.body += `<script type="application/json" id="star-neighborhood">${neighborhood}</script>`;
       pages.push(page);
+      if (sampleCharacters.has(ch)) {
+        const previews = new Set();
+        const sample = characterEntry(known.get(ch), media, block, known, bookNumbers.get(ch), previews);
+        sample.body += sampleData(previews, known);
+        pages.push({ ...sample, sample: true, index: false }, sampleStarPage(nodes.get(ch), known));
+      }
     }
   }
   if (remaining.size) throw Error("상세 데이터 누락: " + [...remaining].join(" "));

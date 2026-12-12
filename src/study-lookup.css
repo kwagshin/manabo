@@ -17,3 +17,5 @@
 .study-lookup:modal .popover-main { padding-inline-end: 18px; }
 .study-lookup-hover .study-lookup-close { display: none; }
 .study-lookup :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* A read-only preview must not intercept the next star or example beneath it. */
+.study-lookup-hover:not(:has(.popover-go)) { pointer-events: none; }

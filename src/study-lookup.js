@@ -3,7 +3,8 @@ import { studyDetailHref } from "./study-path.js";
 import { fillPopoverMeta, placeKanjiPopover } from "./kanji-popover.js";
 import "./study-lookup.css";
 
-const linkSelector = "a[data-study-kanji]";
+const sample = JSON.parse(document.getElementById("sample-data")?.textContent || "null");
+const linkSelector = sample ? "button[data-study-kanji]" : "a[data-study-kanji]";
 const directRegion = "[data-directory-grid], .material-character-index, .entry-relations";
 const inlineRegion = "[data-entry-kanji], [data-study-lookup-inline]";
 const dialog = document.createElement("dialog");
@@ -16,7 +17,7 @@ dialog.innerHTML = `
   </div>
   <div class="popover-meta"></div>
   <p class="popover-note" aria-live="polite"></p>
-  <a class="popover-go">자세히 보기 →</a>
+  ${sample ? "" : '<a class="popover-go">자세히 보기 →</a>'}
   <button type="button" class="study-lookup-close" aria-label="간단 정보 닫기">×</button>`;
 document.body.append(dialog);
 const glyph = dialog.querySelector(".popover-glyph");
@@ -30,6 +31,7 @@ let mode = "hover";
 let returningFocus = false;
 let revision = 0;
 let hoverTimer;
+let pointerType;
 
 function dismiss(restoreFocus = false) {
   clearTimeout(hoverTimer);
@@ -63,6 +65,14 @@ async function fill(anchor) {
   glyph.textContent = ch;
   meaning.textContent = "";
   meta.textContent = "";
+  if (sample) {
+    const row = sample.lookups[ch];
+    meaning.textContent = row.meaning;
+    fillPopoverMeta(meta, [row.grade, row.level, row.strokes && row.strokes + "획"]);
+    note.textContent = row.note || "";
+    position();
+    return;
+  }
   note.textContent = "불러오는 중…";
   more.href = anchor.closest(inlineRegion) ? anchor.href : studyDetailHref(ch, new URL(anchor.href).search || location.search);
   more.target = anchor.target;
@@ -145,6 +155,11 @@ document.addEventListener("click", event => {
   if (!anchor || event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
   if (anchor.closest(directRegion)) return;
   event.preventDefault();
+  if (sample) {
+    // Mouse hover stays in place. Touch and keyboard users can dismiss the same preview.
+    show(anchor, event.detail && pointerType === "mouse" ? "hover" : "modal");
+    return;
+  }
   if (anchor.closest(inlineRegion)) {
     show(anchor, "selected");
     more.focus({ preventScroll: true });
@@ -156,8 +171,8 @@ document.addEventListener("keydown", event => {
   const anchor = anchorAt(event.target);
   if (anchor && event.key === "ArrowDown" && mode !== "modal") {
     event.preventDefault();
-    show(anchor);
-    more.focus({ preventScroll: true });
+    show(anchor, sample ? "modal" : "hover");
+    more?.focus({ preventScroll: true });
   } else if (event.key === "Escape" && dialog.open) {
     event.preventDefault();
     dismiss(mode !== "hover" || overPanel(document.activeElement));
@@ -175,6 +190,8 @@ document.addEventListener("focusout", event => {
   if (activeAnchor.contains(event.target) || overPanel(event.target)) dismiss();
 });
 document.addEventListener("pointerdown", event => {
+  // WebKit may report a synthesized mouse click after a touch.
+  pointerType = event.pointerType;
   if (mode !== "modal" && !overPanel(event.target) && !activeAnchor?.contains(event.target)) dismiss();
 });
 close.addEventListener("click", () => dismiss(true));

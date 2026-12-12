@@ -94,7 +94,7 @@ export default defineConfig({
     configurePreviewServer(server) { server.middlewares.use(removedMaterials); return notFoundPage(server, true); },
   }, {
     name: "adsense-site-verification",
-    transformIndexHtml: (html, context) => adFreePaths.has(context.path) ? undefined : [{
+    transformIndexHtml: (html, context) => adFreePaths.has(context.path) || context.path.startsWith("/sample/") ? undefined : [{
       tag: "meta",
       attrs: { name: "google-adsense-account", content: "ca-pub-6751763449937427" },
       injectTo: "head",
@@ -169,7 +169,8 @@ export default defineConfig({
         if (path === studyTemplatePath || path.endsWith("/data/source/stories.json")) writeStudyPages();
         if (path === studyTemplatePath || path.endsWith("/src/jlpt-words.html") || path.endsWith("/data/jlpt-words/counts.json") ||
             /\/src\/(materials\.html|(?:entry-art-zoom|material-directory-data|study-path|reading-groups|kanji-components|media|image-sources)\.js)$/.test(path) ||
-            /\/scripts\/(material-directory|material-pages|character-pages|story-pages|html)\.mjs$/.test(path) ||
+            /\/scripts\/(material-directory|material-pages|character-pages|sample-pages|story-pages|html)\.mjs$/.test(path) ||
+            /\/previews\/starpath\/(src\/template\.html|scripts\/render\.mjs)$/.test(path) ||
             catalogDataChanged) generateMaterials();
         if (/\/previews\/starpath\/(?:data\/(?:overrides|shapes)\.json|scripts\/graph\.mjs)$/.test(path) || path.endsWith("/src/starpath-relations.js")) generateMaterials();
         if (/\/previews\/starpath\/(?:src\/template\.html|data\/(?:shapes|overrides)\.json|scripts\/(?:graph|build)\.mjs|preview\.py)$/.test(path) || path.endsWith("/src/starpath-relations.js")) {

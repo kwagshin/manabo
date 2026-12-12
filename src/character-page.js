@@ -58,7 +58,25 @@ new MutationObserver(updateStrokeImages).observe(document.documentElement, {
 });
 
 const entry = document.querySelector("[data-entry-kanji]");
-if (entry) setupEntryNavigation(entry);
+const mapButton = entry?.querySelector("[data-sample-map]");
+if (mapButton) {
+  const dialog = entry.querySelector(".entry-map-dialog");
+  const frame = dialog.querySelector("iframe");
+  mapButton.addEventListener("click", () => {
+    dialog.showModal();
+    frame.src = frame.dataset.src;
+  });
+  dialog.addEventListener("close", () => frame.removeAttribute("src"));
+  frame.addEventListener("load", () => {
+    const doc = frame.contentDocument;
+    doc?.addEventListener("keydown", event => {
+      if (event.key === "Escape" && !doc.querySelector("dialog[open]")) {
+        event.preventDefault();
+        dialog.close();
+      }
+    }, true);
+  });
+} else if (entry) setupEntryNavigation(entry);
 
 for (const toggle of document.querySelectorAll(".entry-art-switch")) {
   const figure = toggle.closest("figure");

@@ -449,6 +449,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     @media (prefers-reduced-motion: reduce) { .n, .n > span { transition: none; } }
 
 
+.star-sidebar > .board-key:first-child { padding-top: 0; margin-top: 0; border-top: 0; }
 </style>
 </head>
 <body class="standalone">
@@ -524,7 +525,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 "use strict";
 /*READING_SEARCH*/
 const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
-document.querySelector('.star-night-guide .theme-toggle').addEventListener('click', event => {
+document.querySelector('.star-night-guide .theme-toggle')?.addEventListener('click', event => {
   const root = document.documentElement;
   if (root.dataset.theme === 'dark') return;
   document.querySelector('.site-header [data-theme-toggle]')?.click();
@@ -535,10 +536,15 @@ document.querySelector('.star-night-guide .theme-toggle').addEventListener('clic
   }
   if (event.detail === 0) document.querySelector('.star-search-field button').focus({preventScroll:true});
 });
+const sample = JSON.parse(document.getElementById('sample-data')?.textContent || 'null');
 const extras = new Set(/*EXTRA_GLYPHS*/);
 const offline = /*OFFLINE_NODES*/;
 async function boot() {
   let local, readings;
+  if (sample) {
+    main(new Map([[sample.star.k, sample.star]]));
+    return;
+  }
   if (offline) {
     const stream = new Blob([bytes(offline)]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
     const data = JSON.parse(await new Response(stream).text());
@@ -549,7 +555,7 @@ async function boot() {
 }
 boot().catch(() => { document.getElementById("cv").textContent = "별길을 열지 못했어요. 페이지를 다시 열어 주세요."; });
 function main(local, offlineReadings) {
-const START = "門";
+const START = sample?.star.k ?? "門";
 const D = local || new Map();
 const mapStatus = document.getElementById("map-status");
 const statusText = mapStatus.querySelector("span"), retryNode = mapStatus.querySelector("button");
@@ -604,7 +610,7 @@ function annotate(d, pieces) {
     if (kind === "overlap") line("", glyph + " · " + note);
     if (kind === "form") line("", note);
   }
-  if (d.formCounts) {
+  if (d.formCounts && !sample) {
     const links = document.createElement("div");
     links.className = "piece-links";
     for (const [glyph, count] of Object.entries(d.formCounts)) {
@@ -629,6 +635,17 @@ function px(t){const c=document.createElement("canvas");c.width=c.height=60;cons
 function show(k){if(!extras.has(k)&&k.codePointAt(0)<=0xffff)return k;
  if(!miss.has(k)){boxes=boxes||new Set([" ","\u{10FFFD}","\u{2FFFD}","\u{3FFFD}"].map(px));miss.set(k,boxes.has(px(k)))}
  return miss.get(k)?"조각":k}
+function samplePreview(button, glyph) {
+  const known = !!sample.lookups[glyph];
+  button.setAttribute('aria-label', glyph + (known ? ' 간단 정보 보기' : ' 조각'));
+  if (!known) {
+    button.setAttribute('aria-disabled', 'true');
+    return;
+  }
+  button.dataset.studyKanji = glyph;
+  button.setAttribute('aria-haspopup', 'dialog');
+  button.setAttribute('aria-expanded', 'false');
+}
 function button(glyph, kind, x, y, size, label) {
   const b = document.createElement('button'), ink = document.createElement('span');
   const names = {current:'cur tile', related:'rel', component:'part cell'};
@@ -648,7 +665,8 @@ function button(glyph, kind, x, y, size, label) {
     b.setAttribute('aria-haspopup', 'dialog');
     b.setAttribute('aria-controls', dlg.id);
     b.onclick = () => card(glyph, b);
-  } else b.onclick = () => go(glyph, b);
+  } else if (sample) samplePreview(b, glyph);
+  else b.onclick = () => go(glyph, b);
   return b;
 }
 
@@ -747,7 +765,8 @@ function renderTouchList(needed, groups) {
      glyph.lang = text === k ? 'ja' : 'ko';
      glyph.textContent = text;
      target.append(glyph);
-     target.onclick = () => visit(k, {focus: true, fromPiece: fromPiece || !!activeNode.formCounts?.[k]});
+     if (sample) samplePreview(target, k);
+     else target.onclick = () => visit(k, {focus: true, fromPiece: fromPiece || !!activeNode.formCounts?.[k]});
      group.append(target);
    }
    choices.append(group);
@@ -887,7 +906,7 @@ function go(k, b) {
   arrivalTimer = setTimeout(arrive, 340);
 }
 
-const closeSearch = setupSearch(getSearchEntries, () => offlineReadings || loadReadingIndex(), (glyph) => visit(glyph, {focus: true}));
+const closeSearch = sample ? () => {} : setupSearch(getSearchEntries, () => offlineReadings || loadReadingIndex(), (glyph) => visit(glyph, {focus: true}));
 
 let press = null, dragged = false;
 map.addEventListener('pointerdown', e => { dragged = false; press = [e.clientX, e.clientY]; });
@@ -900,7 +919,7 @@ map.addEventListener('click', e => {
   if (dragged && e.detail) { e.stopPropagation(); e.preventDefault(); }
   dragged = false;
 }, true);
-const inStudy = /^https?:$/.test(location.protocol) && location.pathname.startsWith('/learn/game/');
+const inStudy = !!sample || /^https?:$/.test(location.protocol) && location.pathname.startsWith('/learn/game/');
 const mediaBase = inStudy ? '/media/image1/' : 'https://kanjimanabo.com/media/image1/';
 const dictionary = inStudy ? '/kanji/' : 'https://kanjimanabo.com/kanji/';
 const face = document.getElementById('card'), artwork = document.getElementById('artwork');
@@ -956,8 +975,8 @@ function card(k, trigger = null) {
   document.getElementById('back-glyph').textContent = show(k);
   document.getElementById('meaning').textContent = d.ext ? '조각' : d.h.replaceAll(' | ', ' · ');
   document.getElementById('explanation').textContent = d.ext ? '도감에 별도 카드가 없는 조각이에요.' : d.p;
-  detailsLink.hidden = !!d.ext;
-  if (d.ext) detailsLink.removeAttribute('href');
+  detailsLink.hidden = !!d.ext || !!sample;
+  if (d.ext || sample) detailsLink.removeAttribute('href');
   else detailsLink.href = dictionary + encodeURIComponent(k) + '/';
   face.toggleAttribute('data-part', !!d.ext);
   if (!dlg.open) dlg.showModal();
@@ -1026,7 +1045,7 @@ function fromHash() {
   try { glyph = decodeURIComponent(location.hash.slice(1)); } catch { /* Use the starting glyph. */ }
   visit(/^\p{Script=Han}$/u.test(glyph) ? glyph : START, {push: false, fromPiece: history.state?.starpathFromPiece === true});
 }
-addEventListener('popstate', fromHash);
+if (!sample) addEventListener('popstate', fromHash);
 function resizeMap() {
   if (moving || dlg.open || (map.clientWidth === drawnWidth && map.clientHeight === drawnHeight)) return;
   draw(false);
@@ -1034,10 +1053,11 @@ function resizeMap() {
 new ResizeObserver(resizeMap).observe(map);
 touchMap.addEventListener('change', () => draw(false));
 dlg.addEventListener('close', resizeMap);
-if (location.hash === '#test' || window.TEST) {
+if (!sample && (location.hash === '#test' || window.TEST)) {
   window.T = {D, card, dlg, draw, set(k) { return visit(k, {push: false}); }};
 }
-fromHash();
+if (sample) visit(START, {push: false});
+else fromHash();
 }
 function setupSearch(getEntries, getReadings, navigate) {
   const form = document.querySelector('.star-search');
