@@ -3,7 +3,7 @@ import "./theme.js";
 import { accessKey, hasAccess } from "./access-code.js";
 
 function updateFooterLinks() {
-  document.documentElement.toggleAttribute("data-manabo-access", hasAccess({ allowBlockedStorage: false }));
+  document.documentElement.toggleAttribute("data-manabo-access", hasAccess());
 }
 
 updateFooterLinks();

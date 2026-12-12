@@ -8,14 +8,12 @@ export const gatedPath = /^\/(?:kanji|learn|reading)(?:\/|$)/;
 
 export const accessCookie = `${accessKey}=${accessCodeHash}`;
 
-export function hasAccess({ allowBlockedStorage = true } = {}) {
+export function hasAccess() {
   try {
     if (localStorage.getItem(accessKey) === accessCodeHash) return true;
-  } catch {
-    if (allowBlockedStorage) return true;
-  }
+  } catch { /* A valid fallback cookie can still establish admission. */ }
   try {
-    return document.cookie.split("; ").includes(accessCookie);
+    return document.cookie.split(/;\s*/).includes(accessCookie);
   } catch {
     return false;
   }

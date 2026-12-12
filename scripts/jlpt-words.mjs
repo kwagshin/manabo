@@ -4,6 +4,8 @@ import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 import { createRubyResolver } from "../src/example-ruby.js";
 import { mnemonicComponents } from "../src/kanji-components.js";
+import { sideRelations } from "../src/starpath-relations.js";
+import { mergeKanji } from "./sync-sheets.mjs";
 import { mediaSourceId } from "../src/image-sources.js";
 import { examplePattern, parseReadings } from "../src/reading-groups.js";
 import { levels, normalizeKana } from "../src/jlpt-quiz.js";
@@ -19,6 +21,16 @@ export function wordLevel(word, characters) {
   const glyphs = han(word);
   if (!glyphs.length || glyphs.some(k => !characters.get(k)?.level)) return null;
   return glyphs.map(k => characters.get(k).level).sort()[0];
+}
+
+// The vocabulary export reads raw sheet columns. Reuse the catalog's exact-value
+// corrections without overriding more recent edits or the private media columns.
+export function correctedWordRows(rows) {
+  const fields = { 풀이: "풀이", 예시단어: "예시 단어" };
+  const corrections = JSON.parse(readFileSync(new URL("./data-corrections.json", import.meta.url)))
+    .filter(({ field }) => Object.hasOwn(fields, field))
+    .map(edit => ({ ...edit, field: fields[edit.field] }));
+  return mergeKanji(null, rows, corrections);
 }
 
 export function convertWords(rows, report = () => {}) {
@@ -92,11 +104,18 @@ export function spellingData(rows, spellings, catalog, overrides, shapes) {
     let parts = mnemonicComponents(row["풀이"] ?? explanations.get(k)).filter(ch => ch !== k);
     const correction = overrides.parts[k];
     if (correction && [...new Set(correction.sheet)].join("") === parts.join("")) parts = correction.game;
+    const related = new Set(han(row["마나보 제안 연관 한자"]).filter(ch => ch !== k));
+    const components = new Set(parts);
+    function connect(ch, kind) {
+      (sideRelations.has(kind) ? related : components).add(ch);
+    }
+    for (const [ch, [kind]] of Object.entries(overrides.links[k] ?? {})) connect(ch, kind);
+    for (const ch of shapes[k]?.add ?? []) connect(ch, shapes[k].relations?.[ch]);
     glyphs[k] = {
       level: /^JLPT (N[1-5])$/.exec(row["등급"])?.[1] ?? "",
       readings: characterReadings(row),
-      parts: [...new Set([...parts, ...(overrides.links[k] ?? []), ...(shapes[k]?.add ?? [])])],
-      related: han(row["마나보 제안 연관 한자"]).filter(ch => ch !== k),
+      parts: [...components],
+      related: [...related],
     };
   }
   return { glyphs, spellings };
@@ -148,9 +167,14 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   })).kanji;
   if (!rows.length || rows.some(r => !r["한자"] || !Number.isInteger(r._row) || !Object.hasOwn(r, "예시 단어"))
       || new Set(rows.map(r => r["한자"])).size !== rows.length) throw Error("도감 DB 행과 원본 행 번호를 확인하세요.");
-  const { eligible, spellings } = convertWords(rows, item => console.warn(JSON.stringify(item)));
+  const corrected = correctedWordRows(rows);
+  const { eligible, spellings } = convertWords(corrected, item => {
+    // Public CI logs only need the source row and reason, never the raw sheet text.
+    const { reason, row } = item;
+    console.warn(JSON.stringify(process.env.GITHUB_ACTIONS ? { reason, row } : item));
+  });
   const catalog = read(new URL("data/source/kanji.json", root));
-  const dictionary = spellingData(rows, spellings, catalog,
+  const dictionary = spellingData(corrected, spellings, catalog,
     read(new URL("previews/starpath/data/overrides.json", root)), read(new URL("previews/starpath/data/shapes.json", root)).shapes);
   await addVisualNeighbors(dictionary, catalog, read(new URL("data/source/media.json", root)), fileURLToPath(new URL("public/", root)));
   const directory = fileURLToPath(new URL("public/data/jlpt-words/", root));

@@ -11,7 +11,10 @@ function returnPath(next) {
 // localStorage first; a cookie when it is full. Returns whether learning pages will now let this device in.
 function remember() {
   try { localStorage.setItem(accessKey, accessCodeHash); } catch {}
-  if (!hasAccess()) document.cookie = `${accessCookie}; Max-Age=31536000; Path=/; SameSite=Lax${location.protocol === "https:" ? "; Secure" : ""}`;
+  if (hasAccess()) return true;
+  try {
+    document.cookie = `${accessCookie}; Max-Age=31536000; Path=/; SameSite=Lax${location.protocol === "https:" ? "; Secure" : ""}`;
+  } catch { return false; }
   return hasAccess();
 }
 
@@ -20,10 +23,10 @@ async function sha256(text) {
   return [...new Uint8Array(bytes)].map(byte => byte.toString(16).padStart(2, "0")).join("");
 }
 
-const hasAdmissionRecord = hasAccess({ allowBlockedStorage: false });
+const hasAdmissionRecord = hasAccess();
 
 function homeRedirect(params, target) {
-  if (params.has("next")) return hasAccess() ? target : "";
+  if (params.has("next")) return hasAdmissionRecord ? target : "";
   if (params.get("guide") === "1") {
     params.delete("guide");
     const search = params.size ? "?" + params.toString() : "";
@@ -62,8 +65,8 @@ function setupEntryForm(form) {
   const submit = form.querySelector('button[type="submit"]');
   const status = form.querySelector("[data-code-status]");
   const messages = {
-    empty: "접속코드를 입력해 주세요.",
-    invalid: "맞지 않는 접속코드예요. 책에 적힌 코드를 다시 확인해 주세요.",
+    empty: "접속 코드를 입력해 주세요.",
+    invalid: "맞지 않는 접속 코드예요. 책에 적힌 코드를 다시 확인해 주세요.",
     unsaved: "코드는 맞지만 이 브라우저에 입장 기록을 저장하지 못했어요. 브라우저 저장 공간을 비우거나 쿠키 차단을 풀고 다시 입장해 주세요.",
     success: "확인했어요. 이동합니다.",
   };

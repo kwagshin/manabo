@@ -26,7 +26,9 @@ function clearClarityCookies() {
   const domains = ["", ...parts.map((_, index) => `; domain=.${parts.slice(index).join(".")}`)];
   for (const name of ["_clck", "_clsk"]) {
     for (const domain of domains) {
-      document.cookie = `${name}=; Max-Age=0; path=/${domain}; SameSite=Lax`;
+      try {
+        document.cookie = `${name}=; Max-Age=0; path=/${domain}; SameSite=Lax`;
+      } catch { return; }
     }
   }
 }
@@ -54,7 +56,9 @@ banner.innerHTML = `
     <button type="button" data-analytics-choice="granted">동의</button>
   </div>`;
 banner.hidden = true;
-document.body.append(banner);
+// A short phone viewport needs the choice in the page flow below both entry actions.
+const host = document.querySelector(".guide-entry") ?? document.body;
+host.append(banner);
 
 let choice = readChoice();
 if (choice === "granted") startClarity();

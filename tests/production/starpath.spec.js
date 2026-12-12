@@ -23,17 +23,25 @@ test("pieces and comparison links remain navigable and cards show their original
   const entries = JSON.parse(await readFile(new URL("../../data/source/kanji.json", import.meta.url)));
   await page.goto("/learn/");
   await page.locator('[data-analytics-choice="denied"]').click();
-  for (const [part, glyph, components, sideRelation] of [
+  for (const [part, glyph, components, comparison = false] of [
     ["灬", "魚", ["⺈", "田", "灬"]],
-    ["黒", "黙", ["里", "犬", "灬"], "comparison"],
+    ["黒", "黙", ["里", "犬", "灬"], true],
     ["氵", "汁", ["十", "氵"]],
-    ["𠂉", "年", ["干"], "game"],
+    ["𠂉", "年", ["𠂉", "干"]],
+    ["幾", "機", ["木", "幾"]],
+    ["昭", "照", ["昭", "灬"]],
+    ["尚", "堂", ["口", "土"], true],
   ]) {
     await page.goto("/learn/game/#" + encodeURIComponent(part));
-    const link = sideRelation ? `#piece-notes [data-relation="${sideRelation}"]` : "#map .rel";
-    await page.locator(link + `[data-k="${glyph}"]`).click();
-    if (sideRelation) {
-      await expect(page.locator(link + `[data-k="${part}"]`)).toBeVisible();
+    const link = page.locator(`#map .rel[data-k="${glyph}"]`);
+    if (comparison) {
+      await expect(link).toHaveAttribute("data-relation", "comparison");
+    } else {
+      await expect(link).not.toHaveAttribute("data-adjacent");
+    }
+    await link.click();
+    if (comparison) {
+      await expect(page.locator(`#map .rel[data-relation="comparison"][data-k="${part}"]`)).toBeVisible();
       await expect(page.locator(`#map .part[data-k="${part}"]`)).toHaveCount(0);
     }
     for (const component of components) {

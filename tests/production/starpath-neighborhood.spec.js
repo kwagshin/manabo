@@ -24,12 +24,12 @@ for (const width of [390, 1280]) {
     await expect(notes).not.toContainText("竹 (죽관머리 𥫗)");
     await move("𥫗","part");
     await expect(heading).toHaveText("이 조각이 들어간 한자");
-    await expect(map.locator('[data-k="竹"]')).toHaveCount(0);
-    const forms = page.locator('#piece-notes [data-relation="form"]');
+    await expect(map.locator('.part[data-k="竹"]')).toHaveCount(0);
+    const forms = map.locator('.rel[data-relation="form"]');
     await forms.click();
     await expect(map.locator(".cur")).toHaveAttribute("data-k", "竹");
-    await expect(map.locator('.part[data-k="𥫗"]')).toHaveCount(1);
-    await expect(map.locator('.rel[data-k="𥫗"]')).toHaveCount(0);
+    await expect(map.locator('.part[data-k="𥫗"]')).toHaveCount(0);
+    await expect(map.locator('.rel[data-k="𥫗"]')).toHaveCount(1);
     await expect(forms).toHaveAttribute("data-k", "𥫗");
     await expect(page.getByRole("button", {name:"𥫗 꼴로 들어간 한자 24자 보기"})).toBeVisible();
     await page.goBack();
@@ -51,18 +51,18 @@ for (const width of [390, 1280]) {
     await expect(map.locator('.part[data-k="木"]')).toHaveCount(3);
     await expect(page.locator("#piece-notes")).toContainText("林 · 木 세 개 중 두 개를 함께 보면 林이에요.");
     await expect(page.locator("#piece-notes")).not.toContainText("겹쳐 보이는 조각");
-    await move("林","part");
+    await move("林","rel");
     await expect(map.locator('.part[data-k="木"]')).toHaveCount(2);
     await expect(map.locator('.rel[data-k="森"]')).toHaveCount(1);
     await page.goto("/learn/game/#晴");
     await expect(page.locator("#piece-notes")).toContainText("日 + 靑");
     await expect(page.locator("#piece-notes")).toContainText("日 + 青");
     await page.goto("/learn/game/#卵");
-    await expect(map.locator('.part[data-k="卯"]')).toHaveCount(1);
-    await expect(map.locator('.rel[data-k="卯"]')).toHaveCount(0);
-    await expect(page.locator("#piece-notes")).not.toContainText("닮은 한자");
-    await page.locator("#piece-notes").getByRole("button", {name:"닮은 한자 卯, 이 별로 이동"}).click();
-    await expect(page.locator("#piece-notes").getByRole("button",{name:"닮은 한자 卵, 이 별로 이동"})).toBeVisible();
+    await expect(map.locator('.part[data-k="卯"]')).toHaveCount(0);
+    await expect(map.locator('.rel[data-k="卯"][data-relation="comparison"]')).toBeVisible();
+    await expect(notes.locator(".piece-links")).toHaveCount(0);
+    await move("卯", "rel");
+    await expect(map.getByRole("button", {name: "모양이 닮은 한자 卵, 이 별로 이동"})).toBeVisible();
     for (const glyph of ["問", "聞", "闘"]) {
       await page.goto("/learn/game/#" + glyph);
       await expect(map.locator(".cur")).toHaveAttribute("data-k", glyph);
@@ -96,13 +96,16 @@ test("Starpath search resolves printed numbers, kana, aliases and duplicate name
   await expect(page.locator("#map-status")).toContainText("龘은 별길에 없어");
   await page.locator("#map-status button").click();
   const input = page.locator("#star-query");
-  for (const [query, glyph] of [["2174","𥫗"], ["죽관","𥫗"], ["もん","門"], ["モン","門"]]) {
+  for (const [query, glyph] of [["2174","𥫗"], ["죽관","𥫗"], ["もん","門"], ["モン","門"], ["みえる","見"], ["𠮟","叱"], ["填","塡"]]) {
     await input.fill(query);
     const entry = page.locator(`#star-matches [data-k="${glyph}"]`);
     await expect(entry).toBeVisible();
     await entry.click();
     await expect(page.locator("#map-location")).toHaveText(glyph);
   }
+  await input.fill("あげる");
+  await expect(page.getByRole("option")).toHaveCount(3);
+  await expect(page.getByRole("option").last()).toHaveAttribute("data-k", "上");
   await input.fill("대 죽");
   await expect(page.getByRole("option")).toHaveCount(2);
   await input.press("Enter");
@@ -152,21 +155,39 @@ test.describe("small touch screens", () => {
     await map.locator('.rel[data-k="簡"]').tap();
     await expect(current).toHaveAttribute("data-k", "簡");
 
-    await page.goto("/learn/game/#土");
+    await page.goto("/learn/game/#金");
+    await expect(current).toHaveAttribute("data-k", "金");
+    expect(await map.evaluate(element => {
+      const bounds = element.getBoundingClientRect();
+      return [...element.querySelectorAll(".rel")].every(star => {
+        const box = star.getBoundingClientRect();
+        return box.left >= bounds.left && box.right <= bounds.right &&
+          box.top >= bounds.top && box.bottom <= bounds.bottom;
+      });
+    })).toBe(true);
     await list.locator("summary").tap();
     const choices = list.locator(".touch-choices");
     expect(await choices.locator("button").evaluateAll(smallest)).toBeGreaterThanOrEqual(44);
     expect(await choices.evaluate(el => el.scrollHeight > el.clientHeight && el.scrollWidth === el.clientWidth)).toBe(true);
     const relatives = list.getByRole("group", {name: "이 조각이 들어간 한자"});
-    await expect(relatives.locator("button")).toHaveCount(await map.locator(".rel").count());
+    const containingStars = map.locator(".rel:not([data-adjacent])");
+    const comparisonStars = map.locator('.rel[data-relation="comparison"]');
+    const comparisons = list.getByRole("group", {name: "모양이 닮은 한자"});
+    await expect(relatives.locator("button")).toHaveCount(await containingStars.count());
+    await expect(comparisons.locator("button")).toHaveCount(await comparisonStars.count());
     const last = relatives.locator("button").last(), lastGlyph = await last.getAttribute("data-k");
     await last.tap();
     await expect(current).toHaveAttribute("data-k", lastGlyph);
     await page.goBack();
-    await expect(current).toHaveAttribute("data-k", "土");
+    await expect(current).toHaveAttribute("data-k", "金");
     await list.locator("summary").tap();
-    await list.getByRole("group", {name: "이 한자를 이루는 조각"}).getByRole("button", {name: "十, 이 별로 이동"}).tap();
-    await expect(current).toHaveAttribute("data-k", "十");
+    await comparisons.getByRole("button", {name: "釜, 이 별로 이동"}).tap();
+    await expect(current).toHaveAttribute("data-k", "釜");
+    await page.goBack();
+    await expect(current).toHaveAttribute("data-k", "金");
+    await list.locator("summary").tap();
+    await list.getByRole("group", {name: "이 한자를 이루는 조각"}).getByRole("button", {name: "人, 이 별로 이동"}).tap();
+    await expect(current).toHaveAttribute("data-k", "人");
     await expect(page.locator("#map-heading")).toHaveText("이 조각이 들어간 한자");
   });
 });

@@ -1,11 +1,14 @@
-// Inlined by Vite before paint on learning pages. A static check: it keeps casual visitors on the
-// guide, but the page HTML, data JSON and images stay reachable to anyone who requests them directly.
-// The guide keeps the code in localStorage, or in a cookie when localStorage is full. A browser that
-// blocks storage could never keep the code, so it is let through rather than locked out.
-// src/guide.js admits a device by the same rule.
+// Static navigation guard, inlined before paint. Match the storage fallback in access-code.js.
+// This guards the UI; restricting delivery of the assets themselves requires server authorization.
 (() => {
-  try { if (localStorage.getItem("__ACCESS_KEY__") === "__ACCESS_HASH__") return; } catch { return; }
-  if (document.cookie.split("; ").includes("__ACCESS_KEY__=__ACCESS_HASH__")) return;
-  document.documentElement.style.display = "none";
-  location.replace("/?next=" + encodeURIComponent(location.pathname + location.search + location.hash));
+  function checkAdmission() {
+    try { if (localStorage.getItem("__ACCESS_KEY__") === "__ACCESS_HASH__") return; } catch {}
+    try { if (document.cookie.split(/;\s*/).includes("__ACCESS_KEY__=__ACCESS_HASH__")) return; } catch {}
+    document.documentElement.style.display = "none";
+    location.replace("/?next=" + encodeURIComponent(location.pathname + location.search + location.hash));
+  }
+  checkAdmission();
+  window.addEventListener("pageshow", event => {
+    if (event.persisted) checkAdmission();
+  });
 })();

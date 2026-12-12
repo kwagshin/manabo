@@ -12,8 +12,6 @@ const grades = ["초등학교 1학년", "초등학교 2학년", "초등학교 3�
 // 0003268000 (潤), 0001134900 (簡). Graph links alone do not determine a radical.
 const radicals = { ...Object.fromEntries([..."門間開閉関閣閲閑閥闇闘"].map(k => [k, "門"])),
   問: "口", 聞: "耳", 欄: "木", 潤: "水 (삼수변 氵)", 簡: "竹 (죽관머리 𥫗)", 竹: "竹" };
-const otherForms = new Map([["𥫗竹", "죽관머리 𥫗의 본래 꼴은 竹이에요."], ["爫爪", "爫는 爪가 위에 놓일 때 쓰는 꼴이에요."]]);
-const alike = new Set(["卵卯"]);
 function fromExplanation(text, glyph) {
   const lines = text.split("\n").map(line => [...line.matchAll(/[（(]([^()（）]+)[）)]/g)]
     .flatMap(match => [...match[1]].filter(ch => /\p{Script=Han}/u.test(ch) && ch !== glyph)));
@@ -43,26 +41,28 @@ export function starGraph(rows, media) {
     for (const ch of edit.game) if (!edit.sheet.includes(ch)) d.downInfo[ch] = ["corrected", edit.why];
     if (edit.label) d.correction = { before: edit.sheet, after: edit.game, why: edit.why };
   }
+  function addRelation(d, part, kind, note) {
+    if (d.c.includes(part) || !note || (kind !== "shape" && !sideRelations.has(kind))) {
+      throw Error("별길 관계 확인 필요: " + d.k + part);
+    }
+    d.c.push(part);
+    d.downInfo[part] = [kind, note];
+  }
   for (const [k, parts] of Object.entries(overrides.links)) {
     const d = nodes.get(k);
-    if (!d) throw Error("게임 연결 대상 없음: " + k);
-    for (const part of parts) {
-      const pair = k + part;
-      d.c.push(part);
-      d.downInfo[part] = otherForms.has(pair) ? ["form", otherForms.get(pair)]
-        : alike.has(pair) ? ["similar", "모양을 비교하는 연결이에요."] : ["game", "탐색을 위해 추가한 연결이에요."];
-    }
+    if (!d) throw Error("별길 연결 대상 없음: " + k);
+    for (const [part, [kind, note]] of Object.entries(parts)) addRelation(d, part, kind, note);
   }
   for (const d of [...nodes.values()]) for (const part of d.c) if (!nodes.has(part)) nodes.set(part, blank(part));
   for (const [k, record] of Object.entries(shapes)) {
     const d = nodes.get(k);
     if (!d || !Array.isArray(record.add)) throw Error("모양 연결 대상 없음: " + k);
+    for (const part of Object.keys(record.relations ?? {})) {
+      if (!record.add.includes(part)) throw Error("모양 관계의 대상 없음: " + k + part);
+    }
     for (const part of record.add) {
-      if (!nodes.has(part) || d.c.includes(part) || !record.why?.[part]) throw Error("모양 연결 확인 필요: " + k + part);
-      d.c.push(part);
-      const reason = record.why[part];
-      d.downInfo[part] = k === "森" && part === "林" ? ["overlap", "木 세 개 중 두 개를 함께 보면 林이에요."]
-        : [reason.includes("닮은") ? "comparison" : "shape", reason];
+      if (!nodes.has(part)) throw Error("모양 연결 대상 없음: " + k + part);
+      addRelation(d, part, record.relations?.[part] ?? "shape", record.why?.[part]);
     }
   }
   for (const d of nodes.values()) for (const part of new Set(d.c)) {

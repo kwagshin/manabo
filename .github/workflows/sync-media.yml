@@ -82,12 +82,15 @@ jobs:
         with:
           path: public/media
           key: media-v1-${{ hashFiles('data/source/media.json') }}
+      - name: Refresh JLPT words and spelling from the corrected catalog and stroke media
+        if: github.event_name != 'push'
+        run: npm run data:jlpt
       - name: Detect content changes
         id: content
         env:
           FORCE_DEPLOY: ${{ inputs.force_deploy }}
         run: |
-          if [ "$GITHUB_EVENT_NAME" != 'push' ] && [ "$FORCE_DEPLOY" != 'true' ] && git diff --quiet -- data/source/kanji.json data/source/stories.json data/source/media.json; then
+          if [ "$GITHUB_EVENT_NAME" != 'push' ] && [ "$FORCE_DEPLOY" != 'true' ] && git diff --quiet -- data/source/kanji.json data/source/stories.json data/source/media.json public/data/jlpt-words/; then
             echo 'changed=false' >> "$GITHUB_OUTPUT"
           else
             echo 'changed=true' >> "$GITHUB_OUTPUT"
@@ -130,7 +133,7 @@ jobs:
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add data/source/kanji.json data/source/stories.json data/source/media.json
+          git add data/source/kanji.json data/source/stories.json data/source/media.json public/data/jlpt-words/
           if ! git diff --cached --quiet; then
             git commit -m 'data: sync Google content and optimized media'
             git push origin HEAD:master

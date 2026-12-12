@@ -29,9 +29,18 @@ const glides = { "ゃ": "や", "ゅ": "ゆ", "ょ": "よ", "や": "ゃ", "ゆ": 
 const uSound = /[うくぐすずつづぬふぶぷむゆゅるおこごそぞとどのほぼぽもよょろ]/u;
 const eSound = /[えけげせぜてでねへべぺめれ]/u;
 
+// Valid variants may be missing from the book examples. Exclude them even when
+// another word supplies the same kana as a fallback distractor.
+const acceptedReadings = new Map([
+  ["依存", ["いそん", "いぞん"]],
+  ["共存", ["きょうそん", "きょうぞん"]],
+  ["寄贈", ["きそう", "きぞう"]],
+]);
+
 export function readingDistractors(entry, peers, random = Math.random) {
   const answer = normalizeKana(entry.reading);
-  const blocked = new Set([answer, ...(entry.otherReadings ?? []).map(normalizeKana)]);
+  const blocked = new Set([answer, ...(entry.otherReadings ?? []).map(normalizeKana),
+    ...(acceptedReadings.get(entry.word) ?? [])]);
   const buckets = new Map();
   function add(trap, value) {
     if (!value || blocked.has(value)) return;
@@ -97,6 +106,26 @@ export function spellingIndex({ glyphs, spellings }) {
   return { glyphs, knownWords: new Set(spellings), byReading, byPart, related };
 }
 
+// A shared dictionary reading need not be the one used in the question.
+// Keep grouped ruby intact rather than guessing a sound for an individual kanji.
+function spellingHint(entry, glyphs, { text, trap }) {
+  if (trap !== "같은 읽기") return { text, trap };
+  const chars = Array.from(entry.word);
+  const replacement = Array.from(text);
+  const i = chars.findIndex((ch, index) => ch !== replacement[index]);
+  const original = chars[i], other = replacement[i];
+  const parts = entry.ruby ?? [{ text: entry.word, reading: entry.reading }];
+  const sounds = parts.flatMap(part => {
+    const group = Array.from(part.text);
+    return group.length === 1 && part.reading ? [normalizeKana(part.reading)] : group.map(() => null);
+  });
+  if (glyphs[other].readings.includes(sounds[i])) return { text, trap };
+
+  const common = glyphs[original].readings.find(sound => glyphs[other].readings.includes(sound));
+  return { text, trap: "공통 읽기",
+    note: `「${original}」, 「${other}」 모두 「${common}」로 읽을 수 있어요. 이번 문제의 정답은 「${entry.word}(${entry.reading})」예요.` };
+}
+
 export function spellingDistractors(entry, index, random = Math.random) {
   const { glyphs, knownWords, byPart, byReading, related } = index;
   const chars = Array.from(entry.word);
@@ -121,7 +150,7 @@ export function spellingDistractors(entry, index, random = Math.random) {
     add(glyph.similar, "비슷한 모양", 2);
   }
   return shuffled(candidates.values(), random).sort((a, b) => a.rank - b.rank).slice(0, 3)
-    .map(({ text, trap }) => ({ text, trap }));
+    .map(option => spellingHint(entry, glyphs, option));
 }
 
 export function makeSession(words, settings, spelling, random = Math.random) {

@@ -277,6 +277,7 @@ import { isHistoryReturn, trackHistoryScroll } from "./scroll-history.js";
         popoverKanji = ch;
         popoverAnchor = anchor;
         popoverAnchorRect = anchor.getBoundingClientRect();
+        popover.go.textContent = els.gameMistakesList.contains(anchor) ? "자세히 보기 (새 창) ↗" : "자세히 보기 →";
         popover.glyph.textContent = ch;
         popover.meaning.textContent = text(d["훈, 음"]);
         fillPopoverMeta(popover.meta, [text(d["학년"]), text(d["등급"])]);
@@ -537,23 +538,24 @@ import { isHistoryReturn, trackHistoryScroll } from "./scroll-history.js";
           : "보기를 만들 한자가 부족해요.";
         els.gameSetupError.hidden = true;
       }
+      function distinctAnswers(pool) {
+        const labels = [], used = new Set();
+        for (const row of pool) {
+          const label = text(row["훈, 음"]);
+          // Composite labels such as 岡 and 網 can share a valid answer.
+          const meanings = label.split("|").map(text).filter(Boolean);
+          if (!meanings.length || meanings.some(meaning => used.has(meaning))) continue;
+          labels.push(label);
+          for (const meaning of meanings) used.add(meaning);
+          if (labels.length === 4) break;
+        }
+        return labels;
+      }
       function hasFourAnswers(pool) {
-        return new Set(pool.map(row => text(row["훈, 음"]))).size >= 4;
+        return distinctAnswers(pool).length === 4;
       }
       function makeGameChoices(question) {
-        const correct = text(question["훈, 음"]),
-          labels = [correct];
-        shuffled(gameState.pool).some((d) => {
-          const label = text(d["훈, 음"]);
-          if (
-            label &&
-            text(d["한자"]) !== text(question["한자"]) &&
-            !labels.includes(label)
-          )
-            labels.push(label);
-          return labels.length === 4;
-        });
-        return shuffled(labels);
+        return shuffled(distinctAnswers([question, ...shuffled(gameState.pool)]));
       }
       function renderGameQuestion() {
         const question = gameState.questions[gameState.index];
@@ -781,8 +783,17 @@ import { isHistoryReturn, trackHistoryScroll } from "./scroll-history.js";
       els.gameSettingsButton.addEventListener("click", returnToGameSettings);
       popover.go.addEventListener("click", () => {
         if (!popoverKanji) return;
+        const url = studyDetailHref(popoverKanji, location.search);
+        if (els.gameMistakesList.contains(popoverAnchor)) {
+          // As in the word quiz, keep the result in memory in the original tab.
+          window.open(url, "_blank", "noopener,noreferrer");
+          const anchor = popoverAnchor;
+          hideKanjiPopover();
+          restoreFocus(anchor);
+          return;
+        }
         readingScroll.flush();
-        location.assign(studyDetailHref(popoverKanji, location.search));
+        location.assign(url);
       });
       popover.root.addEventListener("mouseenter", () => {
         clearTimeout(popoverHoverTimer);

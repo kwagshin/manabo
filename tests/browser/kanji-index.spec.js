@@ -116,6 +116,10 @@ test("default order searches references, multiple glyphs and Japanese readings",
     await query.fill(text);
     await expect(glyphs).toHaveText([...result]);
   }
+  for (const [alias, canonical] of [["頰", "頬"], ["𠮟", "叱"], ["剝", "剥"], ["填", "塡"]]) {
+    await query.fill(alias);
+    await expect(glyphs).toHaveText([canonical]);
+  }
   await query.fill("間簡");
   await expect(count).toHaveText("2자");
   expect((await glyphs.allTextContents()).sort()).toEqual(["間","簡"].sort());
@@ -126,6 +130,13 @@ test("default order searches references, multiple glyphs and Japanese readings",
     await query.fill(term);
     await expect(page.locator(links).filter({hasText:"문 문"})).toHaveCount(1);
   }
+  await query.fill("みえる");
+  await expect(glyphs).toHaveText(["見"]);
+  await query.fill("キコエル");
+  await expect(glyphs).toHaveText(["聞"]);
+  await query.fill("あげる");
+  await expect(glyphs).toHaveCount(3);
+  await expect(glyphs.last()).toHaveText("上");
   await query.fill("あいだ");
   await expect(glyphs.filter({hasText:"間"})).toHaveCount(1);
   expect(readingRequests).toBe(1);

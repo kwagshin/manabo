@@ -71,6 +71,38 @@ test("reading distractors use different sound traps and fall back to same-level 
   assert.ok(fallback.every(o => o.trap === "다른 단어" && ["な", "に", "む", "ね"].includes(o.text)));
 });
 
+test("accepted readings are never offered as voicing mistakes or same-level alternatives", () => {
+  for (const [word, alternate] of [["依存", "いそん"], ["共存", "きょうそん"], ["寄贈", "きそう"]]) {
+    const entry = words.N2.find(item => item.word === word);
+    const alternatives = [alternate, "ねびき", "ねぎ", "やま"].map((reading, i) =>
+      ({ word: "候補" + i, level: "N2", reading }));
+    for (let seed = 1; seed <= 40; seed++) {
+      const options = readingDistractors(entry, alternatives, seeded(seed));
+      assert.equal(options.length, 3);
+      assert.ok(!options.some(option => option.text === alternate), word + " → " + alternate);
+    }
+  }
+});
+
+test("spelling feedback distinguishes the prompt sound from another shared reading", () => {
+  const glyph = readings => ({ level: "N5", readings, parts: [], related: [] });
+  const index = spellingIndex({
+    glyphs: { 時: glyph(["じ", "とき"]), 耳: glyph(["じ"]) }, spellings: [],
+  });
+  const time = words.N5.find(entry => entry.word === "時");
+  const [ear] = spellingDistractors(time, index);
+  assert.equal(ear.text, "耳");
+  assert.equal(ear.trap, "공통 읽기");
+  assert.match(ear.note, /じ.*時[(]とき[)]/);
+
+  const entry = { word: "時間", reading: "じかん", level: "N5",
+    ruby: [{ text: "時", reading: "じ" }, { text: "間", reading: "かん" }] };
+  assert.equal(spellingDistractors(entry, index)[0].trap, "같은 읽기");
+  // No individual kana assigned to either character in a grouped ruby.
+  const grouped = { ...entry, ruby: [{ text: "時間", reading: "じかん" }] };
+  assert.equal(spellingDistractors(grouped, index)[0].trap, "공통 읽기");
+});
+
 test("every eligible word has three distinct distractors in both directions, at a suitable level", () => {
   const random = seeded(20261127), counts = data("counts"), used = new Set();
   for (const level of levels) {
@@ -96,6 +128,9 @@ test("every eligible word has three distinct distractors in both directions, at 
         assert.equal(chars.length, original.length);
         const changes = chars.filter((char, i) => char !== original[i]);
         assert.equal(changes.length, 1, text);
+        if (original.length === 1 && trap === "같은 읽기") {
+          assert.ok(dictionary.glyphs[text].readings.includes(normalizeKana(entry.reading)), entry.word + " → " + text);
+        }
         const alternativeLevel = dictionary.glyphs[changes[0]]?.level;
         assert.ok(alternativeLevel && levels.indexOf(alternativeLevel) <= levels.indexOf(level), text);
       }

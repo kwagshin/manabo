@@ -56,6 +56,9 @@ const pageNames = ["index", "404", "textbook/index", "quiz/index", "quiz/choice/
   "about/index", "guide/index", "privacy-policy/index", "copyright/index", "contact/index"];
 const accessGate = readFileSync(new URL("./src/access-gate.js", import.meta.url), "utf8")
   .replaceAll("__ACCESS_KEY__", accessKey).replaceAll("__ACCESS_HASH__", accessCodeHash);
+// Only a Playwright dev server substitutes the fixture. Static builds always use the book value.
+const testHash = process.env.MANABO_BROWSER_TEST_HASH;
+if (testHash && !/^[a-f0-9]{64}$/.test(testHash)) throw Error("Invalid browser test hash");
 const htmlPaths = new Set(pageNames.map(name => "/" + name + ".html"));
 // The Starpath publisher adds this page after Vite bundles the other HTML entries.
 htmlPaths.add("/learn/game/index.html");
@@ -120,11 +123,18 @@ export default defineConfig({
       }],
     },
   }, {
+    name: "browser-test-admission",
+    apply: "serve",
+    transform(code, id) {
+      if (testHash && id.endsWith("/src/access-code.js")) return code.replaceAll(accessCodeHash, testHash);
+    },
+  }, {
     name: "access-gate",
     transformIndexHtml: {
       order: "pre",
       handler: (html, context) => gatedPath.test(context.path) ? [{
-        tag: "script", attrs: { "data-access-gate": "" }, children: accessGate, injectTo: "head-prepend",
+        tag: "script", attrs: { "data-access-gate": "" }, children: context.server && testHash ? accessGate.replaceAll(accessCodeHash, testHash) : accessGate,
+        injectTo: "head-prepend",
       }] : undefined,
     },
   }, {

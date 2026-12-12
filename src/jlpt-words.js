@@ -186,7 +186,7 @@ function explanation(question, pick) {
   if (pick !== correct) {
     const note = element("p", null, "word-trap");
     note.append(element("b", "내가 고른 답"), " ", japanese("span", wrong.text), " · ",
-      element("strong", wrong.trap), " — " + trapNotes[wrong.trap]);
+      element("strong", wrong.trap), " — " + (wrong.note ?? trapNotes[wrong.trap]));
     fragment.append(note);
   }
   return fragment;

@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 
-const accessCode = "manabo26";
+import { testAccessCode as accessCode } from "../admission-fixture.js";
 const purchaseFormUrl = "https://docs.google.com/forms/d/e/1FAIpQLSdg95mGMGIhPD8eBTFfvzsqKIOWj8OnEGpgFCT-FYPNEVAKyw/viewform";
 const learningPaths = ["/kanji/", "/kanji/%E6%9C%A8/", "/kanji/compare/trees/", "/learn/", "/learn/choice/", "/learn/words/", "/learn/game/", "/reading/", "/reading/story-1/"];
 const openPaths = ["/about/", "/privacy-policy/", "/copyright/", "/contact/"];
@@ -673,7 +673,7 @@ test.describe("a device that has not entered the code", () => {
     await expect(page).toHaveURL(/\/\?next=%2Fkanji%2F%25E6%259C%25A8%2F$/);
 
     await enter(page).click();
-    await expect(status(page)).toHaveText("접속코드를 입력해 주세요.");
+    await expect(status(page)).toHaveText("접속 코드를 입력해 주세요.");
     await expect(codeInput(page)).toHaveAttribute("aria-invalid", "true");
     await expect(codeInput(page)).toHaveCSS("border-color", "rgb(188, 0, 45)");
     await expect(codeInput(page)).toBeFocused();
@@ -681,7 +681,7 @@ test.describe("a device that has not entered the code", () => {
 
     await codeInput(page).fill("wrong-code");
     await enter(page).click();
-    await expect(status(page)).toHaveText("맞지 않는 접속코드예요. 책에 적힌 코드를 다시 확인해 주세요.");
+    await expect(status(page)).toHaveText("맞지 않는 접속 코드예요. 책에 적힌 코드를 다시 확인해 주세요.");
     const [messageBox, submitBox] = await Promise.all([status(page).boundingBox(), enter(page).boundingBox()]);
     expect(messageBox.y).toBeGreaterThan(submitBox.y + submitBox.height);
     if (width > 600) expect((await purchase(page).boundingBox()).y).toBeCloseTo(submitBox.y, 0);
@@ -719,12 +719,37 @@ test.describe("a device that has not entered the code", () => {
     }
   });
 
-  test("a browser that blocks storage is let into learning pages instead of being locked out", async ({ page }) => {
+  test("blocked local storage requires the code and can fall back to a valid cookie", async ({ page }) => {
     await page.addInitScript(() => Object.defineProperty(window, "localStorage", { get() { throw new DOMException("blocked", "SecurityError"); } }));
     await prepare(page, { consent: false });
     await page.goto("/kanji/%E6%9C%A8/");
+    await expect(page).toHaveURL("/?next=%2Fkanji%2F%25E6%259C%25A8%2F");
+    await expect(footerLinks(page)).toBeHidden();
+    await codeInput(page).fill(accessCode);
+    await enter(page).click();
     await expect(page).toHaveURL(/\/kanji\/%E6%9C%A8\/$/);
     await expect(page.getByRole("heading", { level: 1 })).toContainText("木");
+    await page.reload();
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("木");
+  });
+
+  test("storage and cookie exceptions do not grant admission or break the entry page", async ({ page }) => {
+    const errors = [];
+    page.on("pageerror", error => errors.push(error.message));
+    await page.addInitScript(() => {
+      function blocked() { throw new DOMException("blocked", "SecurityError"); }
+      Object.defineProperty(window, "localStorage", { get: blocked });
+      Object.defineProperty(Document.prototype, "cookie", { get: blocked, set: blocked });
+    });
+    await prepare(page, { consent: false });
+    await page.goto("/learn/game/");
+    await expect(page).toHaveURL("/?next=%2Flearn%2Fgame%2F");
+    await codeInput(page).fill(accessCode);
+    await enter(page).click();
+    await expect(status(page)).toContainText("입장 기록을 저장하지 못했어요");
+    await expect(enter(page)).toBeEnabled();
+    await expect(footerLinks(page)).toBeHidden();
+    expect(errors).toEqual([]);
   });
 
   // Fills this origin's localStorage to its real quota: reads still work, every write throws QuotaExceededError.
@@ -765,21 +790,18 @@ test.describe("a device that has not entered the code", () => {
     await expect(enter(page)).toBeEnabled();
   });
 
-  // The existing analytics banner is kept as is. The code entry sits above it on a first visit;
-  // the secondary purchase button does too except on a 320x568 screen, where it shows once the banner closes.
-  for (const [width, height, purchaseAboveBanner] of [[320, 568, false], [360, 740, true], [375, 667, true], [390, 844, true], [412, 915, true]]) test(`a first-time phone visitor from a PDF link reaches the code entry without scrolling at ${width}x${height}`, async ({ page }, testInfo) => {
+  for (const [width, height] of [[320, 568], [360, 740], [375, 667], [390, 844], [412, 915]]) test(`a first-time phone visitor from a PDF link reaches the code entry without scrolling at ${width}x${height}`, async ({ page }, testInfo) => {
     await prepare(page, { consent: false });
     await page.setViewportSize({ width, height });
     await page.goto("/kanji/%E6%9C%A8/");
     const banner = page.getByRole("region", { name: "방문 분석 선택" });
     await expect(banner).toBeVisible();
     await expect(banner.getByRole("link", { name: "자세히 보기" })).toHaveAttribute("href", "/privacy-policy/#clarity");
-    const targets = [codeInput(page), enter(page)];
-    if (purchaseAboveBanner) targets.push(purchase(page));
+    const targets = [codeInput(page), enter(page), purchase(page)];
     const bannerTop = (await banner.boundingBox()).y;
     for (const target of targets) {
       const box = await target.boundingBox();
-      expect(box.y + box.height).toBeLessThanOrEqual(bannerTop);
+      expect(box.y + box.height).toBeLessThanOrEqual(Math.min(height, bannerTop));
     }
     expect(await page.evaluate(() => scrollY)).toBe(0);
     await page.screenshot({ path: testInfo.outputPath(`guide-first-screen-${width}x${height}.png`) });

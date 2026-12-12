@@ -47,6 +47,14 @@ test("keyboard focus follows quiz questions, results and settings", async ({ pag
   await expect(page.getByRole("dialog", { name: "한자 간단 정보" })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(missed).toBeFocused();
+  await missed.press("Enter");
+  const opened = page.waitForEvent("popup");
+  await page.getByRole("button", { name: "자세히 보기 (새 창) ↗" }).click();
+  const detail = await opened;
+  await expect(detail.locator("[data-entry-kanji]")).toHaveAttribute("data-entry-kanji", missedGlyph);
+  await detail.close();
+  await expect(missed).toBeFocused();
+  await expect(page.locator("#gameResultScore")).toHaveText("3 / 4");
   await page.locator("#gameRetryMissed").click();
   await expect(page.locator("#gameProgress")).toHaveText("1 / 1");
   await expect(page.locator("#gameGlyph")).toHaveText(missedGlyph);
@@ -75,4 +83,25 @@ test("keyboard focus follows quiz questions, results and settings", async ({ pag
   await expect(validGrade).toBeFocused();
   await page.locator("#gameStart").press("Enter");
   await expect(page.locator("#gameProgress")).toHaveText("1 / 4");
+});
+
+test("a composite answer cannot compete with one of its own meanings", async ({ page }) => {
+  const subset = rows.filter(row => "岡網時耳山".includes(row["한자"]));
+  await page.addInitScript(() => localStorage.setItem("manabo-analytics-consent-v1", JSON.stringify({ choice: "denied", at: Date.now() })));
+  await page.route("**/data/study-kanji.json", route => route.fulfill({ json: subset }));
+  await page.goto("/learn/choice/");
+  await page.locator("#gameStart").click();
+  for (let i = 0; i < subset.length; i++) {
+    const labels = await page.locator(".game-choice .answer-text").allTextContents();
+    const meanings = labels.flatMap(label => label.split("|").map(m => m.trim()));
+    expect(labels).toHaveLength(4);
+    expect(new Set(meanings).size).toBe(meanings.length);
+    await page.keyboard.press("1");
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Enter");
+  }
+  await expect(page.locator("#gameResult")).toBeVisible();
+  await page.reload();
+  await expect(page.locator("#gameStart")).toBeVisible();
+  await expect(page.locator("#gameResult")).toBeHidden();
 });

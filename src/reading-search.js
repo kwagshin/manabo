@@ -6,6 +6,21 @@ export function readingQuery(value) {
   return /^[ぁ-ゖー]+$/u.test(kana) ? kana : "";
 }
 
+// Search only. Keep the printed glyph and its book number as the canonical entry.
+const searchVariants = new Map([["頰", "頬"], ["𠮟", "叱"], ["剝", "剥"], ["填", "塡"]]);
+export function normalizeSearchGlyphs(value) {
+  return Array.from(value, glyph => searchVariants.get(glyph) ?? glyph).join("");
+}
+
+export function readingRanks(index, kana) {
+  const matches = new Map();
+  for (const glyph of index[kana] || "") matches.set(glyph, 0);
+  for (const glyph of index.examples?.[kana] || "") {
+    if (!matches.has(glyph)) matches.set(glyph, 1);
+  }
+  return matches;
+}
+
 export function bookNumberQuery(value) {
   const match = (value || "").trim().normalize("NFKC").match(/^#?(\d+)(?:\s*번)?$/);
   return match ? Number(match[1]) : null;

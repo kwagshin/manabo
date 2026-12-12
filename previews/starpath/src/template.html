@@ -264,6 +264,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 .star-suggestions .star-empty { margin: 6px; color: var(--muted); }
 .board-key { margin-top: 15px; border-top: 1px solid var(--line); padding-top: 13px; color: var(--muted); }
 .board-key .location, .board-key li { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.board-key li[hidden] { display: none; }
 .board-key .location { color: var(--ink); font-weight: 600; }
 .board-key h2 { margin: 0; color: var(--ink); font: inherit; font-weight: 600; }
 .board-key ul { list-style: none; padding: 0; margin: 9px 0 0; display: grid; gap: 8px; }
@@ -317,6 +318,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 }
 .board-key .key-current { border-radius:50%; box-shadow:0 1px 3px rgb(0 0 0 / .14),0 0 5px var(--current-halo); }
 .board-key .key-cell { width:12px; height:12px; border:0; border-radius:50%; box-shadow:0 1px 4px rgb(0 0 0 / .14); }
+.board-key .key-adjacent { width:12px; height:12px; border:1px dashed var(--muted); border-radius:50%; }
 :root[data-theme="dark"] .board-key .key-cell { background:var(--line); }
 .stage { perspective: 900px; touch-action: pan-y pinch-zoom; }
 #card {
@@ -385,6 +387,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     .n.tile[data-lit] { box-shadow: 0 2px 6px rgb(0 0 0 / .07), 0 0 0 1px var(--glow-edge), 0 0 12px 3px var(--glow-halo); }
     .n.cell[data-lit] { box-shadow:0 2px 6px rgb(0 0 0 / .07),0 0 12px 3px var(--glow-halo); }
     .rel { border: 0; background: transparent; border-radius: 50%; }
+    .rel[data-adjacent] { border: 1px dashed var(--muted); }
     .rel.many > span { background: var(--bg); font-size: 67cqi; }
     .board[data-compact] .rel.many > span { font-size: 83cqi; }
     .rel > span { font: 500 54cqi/1 var(--ja); }
@@ -469,6 +472,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           <span class="location"><i class="key-current" aria-hidden="true"></i><span>현재 별: <span id="map-location" lang="ja" aria-live="polite">門</span></span></span>
           <ul aria-label="지도 범례">
             <li><i class="key-cell" aria-hidden="true"></i><h2 id="map-heading">이 한자를 이루는 조각</h2></li>
+            <li id="map-comparison-key" data-map-relation-key="comparison" hidden><i class="key-adjacent" aria-hidden="true"></i>모양이 닮은 한자</li>
+            <li data-map-relation-key="form" hidden><i class="key-adjacent" aria-hidden="true"></i>다른 글자꼴</li>
+            <li data-map-relation-key="overlap" hidden><i class="key-adjacent" aria-hidden="true"></i>겹쳐 보이는 조각</li>
           </ul>
         </div>
         <div id="piece-notes" class="piece-notes"></div>
@@ -581,7 +587,9 @@ function getSearchEntries() {
   return searchIndex;
 }
 /*STARPATH_RELATIONS*/
-function annotate(d) {
+const adjacentKeys = [...document.querySelectorAll("[data-map-relation-key]")];
+const containingTitle = "이 조각이 들어간 한자";
+function annotate(d, pieces) {
   const box = document.getElementById("piece-notes");
   box.replaceChildren();
   function line(label, value) {
@@ -591,34 +599,23 @@ function annotate(d) {
     box.append(row);
   }
   if (d.k === "問" || d.k === "聞") line("門", "이 글자에서는 소리를 나타내는 조각이에요.");
-  const parts = d.c.filter(k => !sideRelations.has(d.downInfo[k]?.[0]) && d.downInfo[k]?.[0] !== "overlap");
-  if (parts.length) line("한자의 조각", parts.join(" + "));
+  if (pieces.length) line("한자의 조각", pieces.join(" + "));
   for (const [glyph, [kind, note]] of Object.entries(d.downInfo)) {
-    if (kind === "corrected" || sideRelations.has(kind)) continue;
     if (kind === "overlap") line("", glyph + " · " + note);
+    if (kind === "form") line("", note);
   }
-  const links = document.createElement("div");
-  links.className = "piece-links";
-  for (const [glyph, [kind, note]] of Object.entries({ ...d.downInfo, ...d.upInfo })) {
-    if (!sideRelations.has(kind)) continue;
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.dataset.k = glyph;
-    btn.dataset.relation = kind;
-    btn.append(glyph);
-    btn.setAttribute("aria-label", relationLabels[kind] + " " + glyph + ", 이 별로 이동");
-    btn.onclick = () => visit(glyph, {focus: true, fromPiece: !!d.formCounts?.[glyph]});
-    links.append(btn);
-    if (kind === "form" && d.downInfo[glyph]) line("", note);
-    if (d.formCounts?.[glyph]) {
+  if (d.formCounts) {
+    const links = document.createElement("div");
+    links.className = "piece-links";
+    for (const [glyph, count] of Object.entries(d.formCounts)) {
       const shortcut = document.createElement("button");
       shortcut.type = "button";
-      shortcut.textContent = glyph + " 꼴로 들어간 한자 " + d.formCounts[glyph] + "자 보기";
-      shortcut.onclick = btn.onclick;
+      shortcut.textContent = glyph + " 꼴로 들어간 한자 " + count + "자 보기";
+      shortcut.onclick = () => visit(glyph, {focus: true, fromPiece: true});
       links.append(shortcut);
     }
+    box.append(links);
   }
-  if (links.childElementCount) box.append(links);
   if (d.correction) line("글자꼴", "풀이에는 " + d.correction.before.join(" + ") + ", 별길에는 " + d.correction.after.join(" + ") + "을 써요. " + d.correction.why);
 }
 const map=document.getElementById("map"),dlg=document.getElementById("reveal");
@@ -724,7 +721,7 @@ function fitMap(width, height, count, hasParts) {
 }
 
 const touchList = document.querySelector('.star-touch-list');
-function renderTouchList(needed, related, pieces) {
+function renderTouchList(needed, groups) {
  const sameStar = touchList.dataset.k === cur;
  // Showing the list can resize the map. Keep it available for this star across redraws.
  const alreadyVisible = sameStar && !touchList.hidden;
@@ -736,7 +733,7 @@ function renderTouchList(needed, related, pieces) {
  const choices = touchList.querySelector('.touch-choices');
  choices.replaceChildren();
  if (hidden) return;
- for (const [title, glyphs, fromPiece] of [['이 한자를 이루는 조각', pieces, true], ['이 조각이 들어간 한자', related, false]]) {
+ for (const [title, glyphs, fromPiece] of groups) {
    if (!glyphs.length) continue;
    const group = document.createElement('fieldset'), legend = document.createElement('legend');
    legend.textContent = title;
@@ -750,7 +747,7 @@ function renderTouchList(needed, related, pieces) {
      glyph.lang = text === k ? 'ja' : 'ko';
      glyph.textContent = text;
      target.append(glyph);
-     target.onclick = () => visit(k, {focus: true, fromPiece});
+     target.onclick = () => visit(k, {focus: true, fromPiece: fromPiece || !!activeNode.formCounts?.[k]});
      group.append(target);
    }
    choices.append(group);
@@ -759,34 +756,57 @@ function renderTouchList(needed, related, pieces) {
 
 let drawnWidth = 0, drawnHeight = 0;
 function draw(fade = true, focus = false) {
+ if (!activeNode) return;
+ const d = activeNode, info = {...d.downInfo, ...d.upInfo};
+ const {pieces, containing, adjacent} = starMapRelations(d);
+ const adjacentGroups = Object.entries(adjacent);
+ const list = [...containing, ...adjacentGroups.flatMap(([, glyphs]) => glyphs)];
+ document.getElementById('map-location').textContent = show(cur);
+ annotate(d, pieces);
+ const mapLabel = [cur + ' · ' + piecesTitle + '과 ' + containingTitle];
+ for (const key of adjacentKeys) {
+   const kind = key.dataset.mapRelationKey;
+   key.hidden = adjacent[kind].length === 0;
+   if (!key.hidden) mapLabel.push(relationLabels[kind]);
+ }
+ map.setAttribute('aria-label', mapLabel.join(', '));
+
  const W = map.clientWidth, H = map.clientHeight;
- if (!activeNode || W < 40 || H < 40) return;
- drawnWidth = W;
- drawnHeight = H;
- const d = activeNode, info = {...d.downInfo, ...d.upInfo}, list = d.up.filter(k => !sideRelations.has(d.upInfo[k]?.[0])),
-   pieces = d.c.filter(k => !sideRelations.has(d.downInfo[k]?.[0]));
- // A star with nothing else on the map shows its sidebar candidates in the piece row.
- const ps = list.length || pieces.length ? pieces : Object.keys(info).filter(k => sideRelations.has(info[k][0]));
- const n = list.length, np = ps.length, cx = W / 2, cy = H / 2;
+ if (W < 40 || H < 40) return;
+ const n = list.length, np = pieces.length, cx = W / 2, cy = H / 2;
  const {center:cs, size:rs, points:pos} = fitMap(W, H, n, np > 0);
  board.toggleAttribute('data-compact', rs <= 28);
  const gapP = np > 1 ? Math.min(150, (W - 12) / np) : 0;
  const partSlot = Math.min(92, H * .16, np > 1 ? gapP - 6 : 92);
  const partSize = touchMap.matches ? Math.min(partSlot, Math.max(touchSize, partSlot * .90)) : partSlot * .90;
- renderTouchList((n > 0 && rs < touchSize) || (np > 0 && partSize < touchSize), list, ps);
+ renderTouchList((n > 0 && rs < touchSize) || (np > 0 && partSize < touchSize), [
+   [piecesTitle, pieces, true],
+   [containingTitle, containing, false],
+   ...adjacentGroups.map(([kind, glyphs]) => [relationLabels[kind], glyphs, false]),
+ ]);
+ // The touch list can take space from the map on the same frame.
+ if (W !== map.clientWidth || H !== map.clientHeight) return draw(fade, focus);
+ drawnWidth = W;
+ drawnHeight = H;
  const py = Math.min(cy - partSlot / 2 - 6, cs / 2 + partSlot / 2 + Math.min(100, H * .13));
 
  const cv = document.getElementById('cv');
  cv.classList.toggle('arriving', fade);
  const relatives = list.map((k, i) => {
    const [x,y] = pos[i];
-   const b = button(k, 'related', cx+x, cy+y, rs, (relationLabels[d.upInfo[k]?.[0]] || '이 조각이 들어간 한자') + ' ' + k + ', 이 별로 이동');
-   b.dataset.relation = d.upInfo[k]?.[0] || 'contains';
+   const kind = info[k]?.[0] || 'contains';
+   const label = relationLabels[kind] || containingTitle;
+   const b = button(k, 'related', cx+x, cy+y, rs, label + ' ' + k + ', 이 별로 이동');
+   b.dataset.relation = kind;
+   if (sideRelations.has(kind)) {
+     b.toggleAttribute('data-adjacent', true);
+     b.title = info[k][1];
+   }
    if (n > 9) b.classList.add('many');
    return b;
  });
- const components = ps.map((k, i) => {
-   const b = button(k, 'component', cx+(i-(np-1)/2)*gapP, cy+py, partSize, (relationLabels[info[k]?.[0]] || '이 한자를 이루는 조각') + ' ' + k + ', 이 별로 이동');
+ const components = pieces.map((k, i) => {
+   const b = button(k, 'component', cx+(i-(np-1)/2)*gapP, cy+py, partSize, piecesTitle + ' ' + k + ', 이 별로 이동');
    b.dataset.relation = info[k]?.[0] || 'piece';
    return b;
  });
@@ -794,9 +814,6 @@ function draw(fade = true, focus = false) {
  cv.replaceChildren(...relatives, ...components, center);
  board.removeAttribute('data-moving');
  setTrails(center, relatives, components);
- document.getElementById('map-location').textContent = show(cur);
- annotate(d);
- map.setAttribute('aria-label', cur + ' · 이 한자를 이루는 조각과 이 조각이 들어간 한자');
  if (focus) center.focus({preventScroll:true});
  document.title = cur + ' · 한자 별길';
 }
@@ -804,7 +821,7 @@ function draw(fade = true, focus = false) {
 const mapHeading = document.getElementById("map-heading");
 const piecesTitle = mapHeading.textContent;
 function showMapHeading(fromPiece) {
-  mapHeading.textContent = fromPiece ? "이 조각이 들어간 한자" : piecesTitle;
+  mapHeading.textContent = fromPiece ? containingTitle : piecesTitle;
   mapHeading.previousElementSibling.className = fromPiece ? "key-relation" : "key-cell";
 }
 function remember(k, fromPiece) {
@@ -858,7 +875,8 @@ async function visit(k, {focus = false, push = true, fromPiece = false, missing 
 function go(k, b) {
   if (moving || k === cur) return;
   const keyboard = b.matches(':focus-visible');
-  const arrive = () => visit(k, {focus: keyboard, fromPiece: b.dataset.kind === 'component'});
+  const fromPiece = b.dataset.kind === 'component' || !!activeNode.formCounts?.[k];
+  const arrive = () => visit(k, {focus: keyboard, fromPiece});
   if (still.matches) { arrive(); return; }
   moving = true;
   board.setAttribute('data-moving', '');
@@ -1049,7 +1067,7 @@ function setupSearch(getEntries, getReadings, navigate) {
     panel.hidden = true;
     input.setAttribute('aria-expanded', 'false');
     input.removeAttribute('aria-activedescendant');
-    const raw = input.value.trim(), query = compact(raw);
+    const raw = normalizeSearchGlyphs(input.value.trim()), query = compact(raw);
     if (!query) { close(); return; }
     let entries, readings;
     const kana = readingQuery(raw), number = bookNumberQuery(raw);
@@ -1068,12 +1086,13 @@ function setupSearch(getEntries, getReadings, navigate) {
       if (entry.k === '𥫗') names.push('죽관머리');
       return {entry, names};
     });
+    const ranks = kana ? readingRanks(readings, kana) : null;
     if (entries.has(raw)) matches.push({entry:entries.get(raw), rank:0});
     else {
       for (const {entry, names} of words) {
         let rank = Infinity;
         if (number !== null) rank = entry.n === number ? 0 : Infinity;
-        else if (kana) rank = readings[kana]?.includes(entry.k) ? 0 : Infinity;
+        else if (ranks) rank = ranks.get(entry.k) ?? Infinity;
         else for (const name of names) {
           if (name === query) rank = 0;
           else if (name.startsWith(query)) rank = Math.min(rank, 1);

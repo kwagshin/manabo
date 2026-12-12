@@ -7,6 +7,7 @@ import { createRubyResolver } from "../src/example-ruby.js";
 import { mnemonicComponents } from "../src/kanji-components.js";
 import { examplePattern, parseExamples, parseReadings } from "../src/reading-groups.js";
 import { readingQuery } from "../src/reading-search.js";
+import { reviewedKanaExamples } from "./reviewed-kana-examples.mjs";
 import { writeGeneratedFile } from "./generated-file.mjs";
 
 const fields = ["암기순", "문부성", "한자", "훈, 음", "훈", "음", "학년", "등급", "획"];
@@ -37,10 +38,24 @@ export function readBookNumbers() {
 
 export function makeReadingIndex(rows) {
   const index = Object.create(null);
+  // Keep the original lookup keys intact. Both search screens rank example hits
+  // below primary readings without disturbing the order within each group.
+  index.examples = Object.create(null);
   for (const row of rows) {
+    const glyph = row["한자"];
     const readings = parseReadings(row["발음"]).flatMap(group => group.value.split(/[、,\s]+/));
     for (const kana of new Set(readings.map(readingQuery).filter(Boolean))) {
-      index[kana] = (index[kana] || "") + row["한자"];
+      index[kana] = (index[kana] || "") + glyph;
+    }
+    for (const group of parseExamples(row["예시단어"])) {
+      for (const line of group.items) {
+        const match = line.match(examplePattern);
+        if (!match || !match[1].startsWith(glyph) || !/^\p{Script=Han}[ぁ-ゖ]+$/u.test(match[1])) continue;
+        const kana = readingQuery(match[2]);
+        if (reviewedKanaExamples.get(match[1]) !== kana || index[kana]?.includes(glyph)) continue;
+        const current = index.examples[kana] || "";
+        if (!current.includes(glyph)) index.examples[kana] = current + glyph;
+      }
     }
   }
   return index;

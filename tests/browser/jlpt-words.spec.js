@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { test, expect } from "@playwright/test";
+import { testAccessCode } from "../admission-fixture.js";
 import { normalizeKana } from "../../src/jlpt-quiz.js";
 
 const words = JSON.parse(readFileSync(new URL("../../public/data/jlpt-words/N5.json", import.meta.url)));
@@ -25,7 +26,7 @@ test("the words card opens a local quiz, remembers settings, and requests only t
   });
   await page.goto("/learn/");
   await expect(page.locator("#quizOptions .quiz-guide .learning-action")).toHaveText("여러 방식");
-  await expect(page.locator("#choose-reading")).toHaveAccessibleDescription("급수 한자를 모두 담은 한 문장. 막힘없이 읽으면 그 급수는 정복");
+  await expect(page.locator("#choose-reading")).toHaveAccessibleDescription("급수별 한자를 담은 독해 지문. 막힘없이 읽으면 그 급수는 정복");
   const card = page.locator(".quiz-shelf").getByRole("link", { name: "단어", exact: true });
   await expect(card).toHaveAccessibleDescription("JLPT 시험지 그대로, 동그라미 치며 읽기와 표기를 익히는 실전 연습");
   await card.click();
@@ -85,6 +86,9 @@ test("a failed word download can be retried and storage is optional", async ({ p
   let attempts = 0;
   await page.route("**/jlpt-words/N5.json", route => ++attempts === 1 ? route.fulfill({ status: 503, body: "" }) : route.continue());
   await page.goto(path);
+  await page.locator("#access-code").fill(testAccessCode);
+  await page.getByRole("button", { name: "입장하기" }).click();
+  await expect(page).toHaveURL(path);
   await page.locator("#vocab-start").click();
   await expect(page.locator("#vocab-status")).toContainText("다시 눌러");
   await expect(page.locator("#vocab-start")).toBeEnabled();

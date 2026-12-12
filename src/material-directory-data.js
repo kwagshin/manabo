@@ -1,5 +1,5 @@
 import { studyDetailHref } from "./study-path.js";
-import { bookNumberQuery, readingQuery } from "./reading-search.js";
+import { bookNumberQuery, normalizeSearchGlyphs, readingQuery, readingRanks } from "./reading-search.js";
 
 export const directoryPageSize = 96;
 export const directoryFields = ["q", "jlpt", "grade", "strokes", "sort"];
@@ -54,7 +54,7 @@ function matchesFilters(row, filters) {
 }
 
 export function filterDirectory(rows, filters, orders = new Map(), readings = {}) {
-  const query = (filters.q || "").trim().normalize("NFC").toLowerCase();
+  const query = normalizeSearchGlyphs((filters.q || "").trim().normalize("NFC").toLowerCase());
   const number = bookNumberQuery(query);
   if (number !== null) {
     // A printed number identifies one entry, including reference characters outside the ministry list.
@@ -67,16 +67,20 @@ export function filterDirectory(rows, filters, orders = new Map(), readings = {}
   const strokeQuery = query.normalize("NFKC").match(/^(\d+)\s*획$/);
   const kana = readingQuery(query);
   const compact = query.replace(/\s+/g, "");
-  let exactGlyphs;
-  if (kana) exactGlyphs = new Set(readings[kana] || "");
-  else if (/^\p{Script=Han}{2,}$/u.test(compact)) exactGlyphs = new Set(compact);
-  const expand = sort === "memory" && query && !strokeQuery && !exactGlyphs;
+  const ranks = kana ? readingRanks(readings, kana) : null;
+  const exactGlyphs = /^\p{Script=Han}{2,}$/u.test(compact) ? new Set(compact) : null;
+  const expand = sort === "memory" && query && !strokeQuery && !exactGlyphs && !ranks;
   const matchedCharacters = new Set();
   const direct = [];
   const related = [];
 
   // In memory order a component can lead only to later entries in the learning sequence.
   for (const row of orders.get(orderKey)) {
+    if (ranks) {
+      const rank = ranks.get(row["한자"]);
+      if (rank !== undefined && matchesFilters(row, filters)) (rank === 0 ? direct : related).push(row);
+      continue;
+    }
     const matches = exactGlyphs ? exactGlyphs.has(row["한자"]) : !query || (strokeQuery
       ? Number(row["획"]) === Number(strokeQuery[1])
       : matchesText(row, query, compact));
