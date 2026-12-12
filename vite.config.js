@@ -1,11 +1,12 @@
 import { defineConfig } from "vite";
 import { fileURLToPath } from "node:url";
-import { readFileSync, writeFileSync, rmSync } from "node:fs";
+import { readFileSync, rmSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { studyPages, studyTemplatePath, writeStudyPages } from "./scripts/study-pages.mjs";
 import { writeKanjiListData } from "./scripts/kanji-list-data.mjs";
+import { renderTip, tipLinks, tips } from "./scripts/study-tips.mjs";
 import { renderGuideSamples } from "./scripts/guide-samples.mjs";
 import { escapeHtml } from "./scripts/html.mjs";
 import { accessCodeHash, accessKey, gatedPath } from "./src/access-code.js";
@@ -52,6 +53,7 @@ writeStudyPages();
 writeKanjiListData();
 const materials = generateMaterials();
 const pageNames = ["index", "404", "textbook/index", "quiz/index", "quiz/choice/index",
+  ...tips.map(tip => tip.path + "/index"),
   ...studyPages.map(page => page.path + "/index"), ...materials.map(page => page.path + "/index"),
   "about/index", "guide/index", "privacy-policy/index", "copyright/index", "contact/index"];
 const accessGate = readFileSync(new URL("./src/access-gate.js", import.meta.url), "utf8")
@@ -94,7 +96,7 @@ export default defineConfig({
     configurePreviewServer(server) { server.middlewares.use(removedMaterials); return notFoundPage(server, true); },
   }, {
     name: "adsense-site-verification",
-    transformIndexHtml: (html, context) => adFreePaths.has(context.path) || context.path.startsWith("/sample/") ? undefined : [{
+    transformIndexHtml: (html, context) => adFreePaths.has(context.path) || context.path.startsWith("/tips/") || context.path.startsWith("/sample/") ? undefined : [{
       tag: "meta",
       attrs: { name: "google-adsense-account", content: "ca-pub-6751763449937427" },
       injectTo: "head",
@@ -104,10 +106,12 @@ export default defineConfig({
     transformIndexHtml: {
       order: "pre",
       handler(html, { path }) {
+        if (html.includes("<!-- study-tip -->")) return renderTip(html, path);
         const marker = "<!-- guide-content -->";
         if (!html.includes(marker)) return;
         const copy = path === "/" || path === "/index.html" ? guideCopy.home : guideCopy.guide;
         const content = readFileSync(guideContent, "utf8").trim()
+          .replace("<!-- study-links -->", () => copy === guideCopy.home ? tipLinks() : "")
           .replace(/\{\{(\w+)\}\}/g, (_, key) => escapeHtml(copy[key]));
         return renderGuideSamples(html.replace(marker, () => content));
       },
@@ -177,15 +181,6 @@ export default defineConfig({
           server.ws.send({ type: "full-reload" });
         }
       });
-    },
-  }, {
-    name: "material-sitemap",
-    apply: "build",
-    closeBundle() {
-      const base = readFileSync(new URL("./public/sitemap.xml", import.meta.url), "utf8");
-      const additional = materials.filter(page => page.index && page.path !== "kanji")
-        .map(page => `  <url><loc>https://kanjimanabo.com/${page.path}/</loc></url>`).join("\n");
-      writeFileSync(new URL("./dist/sitemap.xml", import.meta.url), base.replace("</urlset>", `${additional}\n</urlset>`));
     },
   }],
   build: {

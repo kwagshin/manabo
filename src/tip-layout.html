@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{{TITLE}} | 마나보</title>
+  <link rel="canonical" href="{{URL}}" />
+  <meta name="robots" content="index, follow, max-image-preview:large" />
+  <meta name="description" content="{{DESCRIPTION}}" />
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="{{TITLE}} | 마나보" />
+  <meta property="og:description" content="{{DESCRIPTION}}" />
+  <meta property="og:url" content="{{URL}}" />
+  <meta property="og:site_name" content="마나보" />
+  <meta property="og:image" content="https://kanjimanabo.com/og-manabo.png?v=577dc230fb" />
+  <meta property="og:image:alt" content="그림으로 배우는 일본어 한자, 마나보" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="theme-color" content="#bc002d" />
+  <link rel="icon" href="/favicon.svg?v=stick-accent-20261007" type="image/svg+xml" />
+  <link rel="stylesheet" href="/src/styles.css" />
+  <link rel="stylesheet" href="/src/site-info.css" />
+  <link rel="stylesheet" href="/src/tips.css" />
+</head>
+<body>
+  <div class="wrap info-wrap">
+    <header class="site-header">
+      <a class="brand-link" href="/">
+        <img class="brand-icon" src="/favicon.svg?v=stick-accent-20261007" alt="" width="36" height="36" />
+        <span class="brand-text">
+          <span class="brand-name">마나보</span>
+          <span class="brand-subtitle">그림으로 배우는 일본어 한자</span>
+        </span>
+      </a>
+      <button class="theme-toggle" type="button" data-theme-toggle>다크모드로 전환</button>
+    </header>
+    <main class="info-page tip-page">
+      <article>
+        {{CONTENT}}
+      </article>
+      <aside aria-label="더 공부하기">
+        {{LINKS}}
+        <a class="tip-sample" href="/#free-sample">마나보 PDF 무료 샘플과 교재 보기</a>
+      </aside>
+    </main>
+    <footer class="site-footer">
+      <nav class="footer-links" aria-label="사이트 안내">
+        <a href="/">홈</a>
+        <span class="footer-separator" aria-hidden="true">|</span>
+        <a href="/guide/">이용 가이드</a>
+        <span class="footer-separator" aria-hidden="true">|</span>
+        <a href="/about/">사이트 소개</a>
+        <span class="footer-separator" aria-hidden="true">|</span>
+        <a href="/privacy-policy/">개인정보처리방침</a>
+        <span class="footer-separator" aria-hidden="true">|</span>
+        <a href="/copyright/">저작권 및 이용 안내</a>
+        <span class="footer-separator" aria-hidden="true">|</span>
+        <a href="/contact/">문의하기</a>
+        <span class="footer-separator" aria-hidden="true">|</span>
+        <a href="https://litt.ly/no.type.shin" target="_blank" rel="noopener noreferrer">후원하기</a>
+      </nav>
+      <p class="footer-meta"><span>© <span data-copyright-year>2026</span> 마나보. 자체 제작 콘텐츠의 무단 전재 및 재배포 금지.</span>
+        <button class="analytics-settings" type="button" data-analytics-settings>방문 분석 설정</button></p>
+    </footer>
+  </div>
+  <script type="module" src="/src/site-info.js"></script>
+</body>
+</html>

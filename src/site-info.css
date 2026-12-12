@@ -157,3 +157,38 @@
   .site-footer { margin-top: 36px; }
   .footer-links { gap: 10px 8px; }
 }
+
+.study-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 26px;
+  justify-content: center;
+  margin-inline: auto;
+  font-size: 15px;
+}
+.guide-main > .study-links { margin-top: 22px; padding-inline: var(--guide-inset); }
+.study-links a, .info-page .study-links a {
+  display: inline-flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+.study-links a::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border: solid var(--accent);
+  border-width: 1.5px 1.5px 0 0;
+  transform: rotate(45deg);
+}
+:root[data-theme="dark"] .study-links a::after { border-color: #ff5666; }
+.study-links a:hover { text-decoration: underline; text-underline-offset: 4px; }
+@media (max-width: 600px) {
+  .study-links { flex-direction: column; }
+  .study-links a { padding-inline: 4px; }
+  .study-links a + a { border-top: 1px solid var(--line); }
+}

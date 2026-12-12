@@ -45,6 +45,7 @@ function startClarity() {
 
 const banner = document.createElement("section");
 banner.className = "analytics-banner";
+banner.setAttribute("data-nosnippet", "");
 banner.setAttribute("aria-label", "방문 분석 선택");
 banner.innerHTML = `
   <div class="analytics-banner-copy">

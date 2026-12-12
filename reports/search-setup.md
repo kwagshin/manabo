@@ -1,21 +1,30 @@
 # 마나보 검색 노출 설정
 
-학습 페이지의 검색 제목과 설명은 `src/seo.js`에서 관리합니다. 빌드 시 생성되는 HTML과 브라우저에서 전환한 페이지가 같은 정보를 사용합니다.
+## 공개 글과 구매자 전용 콘텐츠
 
-- 도감: 일본어 한자, 그림으로 한자 외우기, 부수별·학년별·JLPT 한자 공부
-- 독해: 일본어 한자 독해, 학년·JLPT별 읽기 연습
-- 문제: 일본어 한자 테스트, 뜻과 음 복습
+홈에서 그림 예시와 PDF 미리보기 사이에 공개 글 세 편을 연결합니다. 각 글에는 읽기 연습과 정답이 HTML로 들어 있어 자바스크립트 없이도 읽을 수 있습니다. 아래 경로는 로그인이나 접속 코드가 필요 없습니다.
 
-`/`는 별도 소개 홈이고 `/kanji/`는 한자 목록입니다. 도감의 canonical은 `https://kanjimanabo.com/kanji/`이며, 필터 쿼리가 붙은 도감도 이 대표 주소를 사용합니다. 홈·독해·문제·안내 페이지는 각자의 대표 주소를 사용합니다. 학습 HTML 원본은 `src/study.html`이고 `scripts/study-pages.mjs`가 세 학습 페이지를 생성합니다.
+- `/` 마나보 홈과 PDF 샘플 안내
+- `/tips/` 그림으로 일본어 한자 외우기
+- `/tips/onyomi-kunyomi/` 음독과 훈독 구별하기
+- `/tips/jlpt-n5/` 숫자와 날짜 읽기
 
-`public/robots.txt`는 크롤링을 허용하고 사이트맵을 안내합니다. `public/sitemap.xml`에는 `/`, `/kanji/`, `/reading/`, `/quiz/`, `/about/`, `/privacy-policy/`, `/copyright/`, `/contact/`의 대표 주소 8개가 있습니다. 루트 HTML에는 WebSite 구조화 데이터가 있습니다. `npm run build`는 `dist/`를 생성하며 `npm run preview`로 로컬 산출물을 확인합니다.
+`public/sitemap.xml`에는 위 네 페이지와 사이트 소개, 개인정보처리방침, 저작권 안내, 문의 페이지를 넣었습니다. `public/robots.txt`는 같은 사이트맵 주소를 안내합니다.
 
-## 배포 후 할 일
+`/kanji/`, `/learn/`, `/reading/` 아래의 페이지는 접속 코드 확인 전에는 입장 화면으로 이동하므로 사이트맵에 넣지 않습니다. 이 변경은 기존 링크와 입장 절차를 그대로 유지합니다. 사이트맵에서 제외해도 주소가 삭제되거나 검색 색인에서 강제로 제거되지는 않습니다. PDF 체험용 `/sample/`은 별도 경로와 기존 noindex 설정을 유지합니다.
 
-1. Google Search Console에서 `kanjimanabo.com` 도메인 속성을 등록하고 DNS로 소유권을 확인합니다.
-2. 사이트맵 메뉴에서 `https://kanjimanabo.com/sitemap.xml`을 제출합니다.
-3. 홈·독해·문제의 URL 검사에서 실제 URL 테스트를 실행하고 렌더링된 본문을 확인합니다. 필요하면 색인 생성을 요청합니다.
+## 글을 추가할 때
 
-Search Console 등록 및 제출은 이번 코드 변경에 포함되지 않습니다. 설정은 검색 노출과 순위를 보장하지 않습니다. 개별 한자와 독해 글은 아직 독립 URL이 없으며, 본문은 JavaScript로 불러옵니다. 개별 콘텐츠 검색 유입을 넓히려면 고유 URL과 빌드 시 본문 HTML을 제공하는 작업이 필요합니다.
+1. `tips/` 아래에 글을 작성하고 `scripts/study-tips.mjs`의 목록에 제목과 설명을 등록합니다. 레이아웃은 `src/tip-layout.html`을 사용합니다.
+2. 공개할 글의 대표 주소를 `public/sitemap.xml`과 `tests/production/search.spec.js`에 추가합니다. 새 경로는 공개 글이나 홈에서 실제 링크를 통해 방문할 수 있어야 합니다.
+3. `npm run build` 실행 후 `npm run test:browser:production -- tests/production/search.spec.js tests/production/admission.spec.js`로 대표 주소, 페이지 접근, 정답 열기와 입장 동작을 확인합니다.
 
-공식 참고: https://developers.google.com/search/docs/fundamentals/get-started-developers
+## 성과 확인
+
+[Google Search Console](https://search.google.com/search-console/performance/search-analytics?resource_id=sc-domain%3Akanjimanabo.com) 검색 실적에서 검색 유형을 웹으로 선택하고 페이지에 `/tips/`를 포함한 결과를 봅니다. 검색어별 노출수와 클릭수를 함께 보고, 홈은 브랜드명 검색과 일반 검색을 구분해서 비교합니다. 처음 28일 동안은 새 글의 색인 상태와 검색어를 점검하고 이후 이전 28일과 비교합니다. 검색어 보고서에는 일부 검색어가 생략될 수 있습니다.
+
+배포 확인과 검색 색인 확인은 별도입니다. URL 검사에서 Google이 선택한 대표 주소와 색인 상태를 확인합니다. 사이트맵 처리 성공만으로 검색 순위 상승을 판단할 수 없습니다.
+
+- [Google의 사이트맵 안내](https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap?hl=ko)
+- [검색결과 설명 작성 방법](https://developers.google.com/search/docs/appearance/snippet?hl=ko)
+- [내부 링크 권장사항](https://developers.google.com/search/docs/crawling-indexing/links-crawlable?hl=ko)
