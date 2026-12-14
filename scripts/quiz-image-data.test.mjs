@@ -4,11 +4,12 @@ import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "n
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { writeKanjiListData } from "./kanji-list-data.mjs";
+import { quizImageKey, quizImagePath } from "../src/quiz-image.js";
 
 test("quiz image lookups follow media updates, include supplementary glyphs and drop removed rows", t => {
   const dir = mkdtempSync(join(tmpdir(), "manabo-quiz-images-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
-  const rows = ["共", "𠮷", "森"].map((glyph, index) => ({
+  const rows = ["共", "𠮷", "森", "儱"].map((glyph, index) => ({
     한자: glyph, "이미지 1": `https://drive.google.com/file/d/source-${index}/view`,
   }));
   const first = `/media/image1/${"a".repeat(64)}.webp`;
@@ -19,16 +20,25 @@ test("quiz image lookups follow media updates, include supplementary glyphs and 
     writeFileSync(join(dir, "media.json"), JSON.stringify({ schema: 1, items: { image1: images } }));
     writeKanjiListData(dir);
   }
-  const lookup = filename => JSON.parse(readFileSync(join(dir, "quiz-image", filename), "utf8"));
+  const lookup = glyph => JSON.parse(readFileSync(join(dir, quizImagePath(glyph).replace("/data/", "")), "utf8"))[quizImageKey(glyph)];
+  // Legacy per-glyph products are removed during the next generation.
   generate();
-  assert.equal(lookup("5171.json"), first);
-  assert.equal(lookup("20bb7.json"), null);
-  assert.equal(lookup("68ee.json"), null);
+  writeFileSync(join(dir, "quiz-image", "5171.json"), JSON.stringify(first));
+  generate();
+  assert.equal(lookup("共"), first);
+  assert.equal(lookup("𠮷"), null);
+  assert.equal(lookup("森"), null);
+  assert.equal(lookup("儱"), null);
+  assert.equal(quizImagePath("共"), quizImagePath("儱"));
+  assert.equal(readdirSync(join(dir, "quiz-image")).length, 3);
   images["source-0"].detail.url = next;
   images["source-1"] = { detail: { url: first } };
   rows.pop();
+  rows.pop();
   generate();
-  assert.equal(lookup("5171.json"), next);
-  assert.equal(lookup("20bb7.json"), first);
-  assert.deepEqual(readdirSync(join(dir, "quiz-image")).sort(), ["20bb7.json", "5171.json"]);
+  assert.equal(lookup("共"), next);
+  assert.equal(lookup("𠮷"), first);
+  assert.deepEqual(readdirSync(join(dir, "quiz-image")).sort(), ["31.json", "37.json"]);
+  const shared = JSON.parse(readFileSync(join(dir, "quiz-image", "31.json"), "utf8"));
+  assert.equal(Object.hasOwn(shared, quizImageKey("儱")), false);
 });

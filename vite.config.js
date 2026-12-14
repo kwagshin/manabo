@@ -1,6 +1,6 @@
 import { defineConfig } from "vite";
 import { fileURLToPath } from "node:url";
-import { readFileSync, rmSync } from "node:fs";
+import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -52,6 +52,12 @@ function generateMaterials() {
 writeStudyPages();
 writeKanjiListData();
 const materials = generateMaterials();
+const dictionary = materials.filter(page => page.path.startsWith("dictionary/"));
+if (dictionary.length !== 2136) throw Error("상용한자 검색 페이지 수 오류: " + dictionary.length);
+const entries = dictionary.map(({ path }) =>
+  `  <url><loc>https://kanjimanabo.com/${encodeURI(path)}/</loc></url>`);
+const sitemap = readFileSync(new URL("./public/sitemap.xml", import.meta.url), "utf8")
+  .replace("</urlset>", () => entries.join("\n") + "\n</urlset>");
 const pageNames = ["index", "404", "textbook/index", "quiz/index", "quiz/choice/index",
   ...tips.map(tip => tip.path + "/index"),
   ...studyPages.map(page => page.path + "/index"), ...materials.map(page => page.path + "/index"),
@@ -91,12 +97,21 @@ function removedMaterials(req, res, next) {
 export default defineConfig({
   appType: "mpa",
   plugins: [{
+    name: "dictionary-sitemap",
+    configureServer(server) {
+      server.middlewares.use("/sitemap.xml", (_req, res) => {
+        res.setHeader("Content-Type", "application/xml; charset=utf-8");
+        res.end(sitemap);
+      });
+    },
+    writeBundle({ dir }) { writeFileSync(join(dir, "sitemap.xml"), sitemap); },
+  }, {
     name: "removed-materials",
     configureServer(server) { server.middlewares.use(removedMaterials); return notFoundPage(server, false); },
     configurePreviewServer(server) { server.middlewares.use(removedMaterials); return notFoundPage(server, true); },
   }, {
     name: "adsense-site-verification",
-    transformIndexHtml: (html, context) => adFreePaths.has(context.path) || context.path.startsWith("/tips/") || context.path.startsWith("/sample/") ? undefined : [{
+    transformIndexHtml: (html, context) => adFreePaths.has(context.path) || context.path.startsWith("/tips/") || context.path.startsWith("/sample/") || context.path.startsWith("/dictionary/") ? undefined : [{
       tag: "meta",
       attrs: { name: "google-adsense-account", content: "ca-pub-6751763449937427" },
       injectTo: "head",

@@ -96,6 +96,16 @@ export function writeMaterialPages() {
     .replace('<a class="brand-link" href="/">', '<a class="brand-link">')
     .replace(/<nav class="footer-links"[\s\S]*?<\/nav>/, "")
     .replace('<div class="info-back">{{BACK}}</div>', '<div class="sample-label">한자 상세보기 · 무료 체험</div>');
+  const dictionaryTemplate = sampleTemplate
+    .replace('<div class="sample-label">한자 상세보기 · 무료 체험</div>', "")
+    .replace("</main>", `</main>
+      <dialog id="offer" aria-labelledby="offer-title">
+        <h2 id="offer-title">더 많은 한자를 만나 보세요</h2>
+        <p>마나보 학습 패키지를 구매하시면<br>모든 한자와 학습 콘텐츠를<br>자유롭게 이용할 수 있어요.</p>
+        <a href="https://kanjimanabo.com/">학습 패키지 살펴보기</a>
+        <form method="dialog"><button>닫기</button></form>
+      </dialog>`)
+    .replace('src="/src/character-page.js"', 'src="/src/dictionary.js"');
   const entryDetailTemplate = detailTemplate
     .replace('<main class="info-page material-page">',
       () => `${catalogReturn}\n<main class="info-page material-page entry-detail">`);
@@ -109,14 +119,15 @@ export function writeMaterialPages() {
     .replace('<div class="info-back">{{BACK}}</div>', "");
   for (const page of pages) {
     let pageTemplate = template;
-    if (page.sample) pageTemplate = sampleTemplate;
+    if (page.dictionary) pageTemplate = dictionaryTemplate;
+    else if (page.sample) pageTemplate = sampleTemplate;
     else if (page.path === "kanji") pageTemplate = directoryTemplate;
     else if (page.path === wordQuiz.path) pageTemplate = wordTemplate;
     else if (page.path === textbook.path) pageTemplate = textbookTemplate;
     else if (page.path === comparisonPath) pageTemplate = entryTemplate;
     else if (page.path.startsWith("kanji/")) pageTemplate = entryDetailTemplate;
     const values = { TITLE: e(`${page.title} | 마나보`), DESCRIPTION: e(page.description), URL: `${origin}/${page.path}/`, BODY: page.body,
-      BACK: page.back ?? "", ROBOTS: page.sample ? "noindex, nofollow" : "noindex, follow",
+      BACK: page.back ?? "", ROBOTS: page.dictionary ? "index, follow, max-image-preview:large" : page.sample ? "noindex, nofollow" : "noindex, follow",
     };
     const html = page.html ?? pageTemplate.replace(/\{\{(TITLE|DESCRIPTION|URL|BODY|BACK|ROBOTS)\}\}/g, (_, key) => values[key]);
     const directory = new URL(`${page.path}/`, root);

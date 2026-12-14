@@ -1,0 +1,29 @@
+.entry-book-number .sample-label { margin: 0 0 0 10px; line-height: inherit; }
+.study-lookup .popover-go { cursor: pointer; font-family: inherit; }
+#offer {
+  width: min(380px, 92vw);
+  padding: 30px 24px 20px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  text-align: center;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--site-ui-font);
+}
+#offer::backdrop { background: #0009; }
+#offer h2 { font-size: 21px; margin: 0; }
+#offer p { line-height: 1.65; color: var(--muted); font-size: 15px; margin: 12px auto 22px; }
+#offer a, #offer button {
+  display: block;
+  width: 100%;
+  cursor: pointer;
+  padding: 13px 0;
+  font: 600 16px var(--site-ui-font);
+  border-radius: 10px;
+  text-decoration: none;
+  color: white;
+  background: #bc002d;
+  border: 0;
+}
+#offer button { color: var(--muted); background: transparent; margin-top: 6px; font-size: 14px; }
+#offer a:hover { background: #a00027; }

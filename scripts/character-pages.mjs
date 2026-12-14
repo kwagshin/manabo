@@ -29,12 +29,13 @@ function stroke(row, media) {
   return `<picture data-entry-stroke="${e(url)}"><source media="(prefers-reduced-motion: reduce)" srcset="${e(url)}?view=light-still#light-still"><img class="entry-stroke" data-media-fallbacks="${e(JSON.stringify(fallbacks))}" src="${e(url)}#light" alt="${ch} ${e(row["획"])}획의 번호와 쓰는 순서" width="192" height="192"></picture>`;
 }
 
-function art(row, media, compact) {
+function art(row, media, compact, dictionary = false) {
   const [card] = mediaCandidates(row, "image1", "card", media);
   const tcg = mediaCandidates(row, "image1", "detail", media);
   if (![card, tcg[0]].every(url => url?.startsWith("/media/image1/"))) throw Error("암기 그림 누락: " + row["한자"]);
   if (compact) return `<img class="entry-art" data-media-fallbacks="${e(JSON.stringify(tcg.filter(url => url !== card)))}" width="480" height="480" src="${e(card)}" alt="${e(row["한자"])}의 모양과 뜻을 연결한 암기 그림">`;
   const ml = mediaCandidates(row, "image2", "detail", media);
+  if (dictionary && !ml.length) throw Error("검색용 심플 그림 누락: " + row["한자"]);
   const selected = ml.length ? ml : tcg;
   function srcset(kind, field) {
     const entry = media?.items?.[kind]?.[mediaSourceId(row[field])];
@@ -48,7 +49,9 @@ function art(row, media, compact) {
   const tcgSrcset = srcset("image1", "이미지 1");
   const selectedSrcset = ml.length ? mlSrcset : tcgSrcset;
   const img = `<img class="entry-art" data-art-candidates="${e(JSON.stringify(selected))}" width="960" height="960" src="${e(selected[0])}"${selectedSrcset ? ` srcset="${e(selectedSrcset)}" sizes="(max-width: 640px) calc((100vw - 96px) / 2), 255px"` : ""} alt="${e(row["한자"])}의 모양과 뜻을 연결한 암기 그림">`;
-  const toggle = ml.length ? `<button class="entry-art-switch" type="button" role="switch" aria-label="애니 그림 보기" aria-checked="false" data-ml="${e(JSON.stringify(ml))}" data-tcg="${e(JSON.stringify(tcg))}" data-ml-srcset="${e(mlSrcset)}" data-tcg-srcset="${e(tcgSrcset)}"><span class="entry-art-label-a">심플</span><span class="entry-art-switch-track" aria-hidden="true"><span></span></span><span class="entry-art-label-b">애니</span></button>` : "";
+  const action = dictionary ? 'data-offer aria-haspopup="dialog"' :
+    `data-tcg="${e(JSON.stringify(tcg))}" data-ml-srcset="${e(mlSrcset)}" data-tcg-srcset="${e(tcgSrcset)}"`;
+  const toggle = ml.length ? `<button class="entry-art-switch" type="button" role="switch" aria-label="애니 그림 보기" aria-checked="false" data-ml="${e(JSON.stringify(ml))}" ${action}><span class="entry-art-label-a">심플</span><span class="entry-art-switch-track" aria-hidden="true"><span></span></span><span class="entry-art-label-b">애니</span></button>` : "";
   return `<a class="entry-zoom" data-entry-zoom href="${e(selected[0])}" aria-label="${e(row["한자"])} 암기 이미지 크게 보기">${img}</a><figcaption class="entry-art-caption">${toggle}</figcaption>`;
 }
 
@@ -65,9 +68,15 @@ function linkedText(text, known, current = "", previews) {
   }).join("");
 }
 
-function words(row, block, linkText) {
-  return parseExamples(row["예시단어"]).map(group => {
-    const items = group.items.map(line => {
+function words(row, block, linkText, dictionary) {
+  let remaining = dictionary ? 2 : Infinity;
+  let hidden = 0;
+  const html = parseExamples(row["예시단어"]).map(group => {
+    const visible = group.items.slice(0, remaining);
+    remaining -= visible.length;
+    hidden += group.items.length - visible.length;
+    if (!visible.length) return "";
+    const items = visible.map(line => {
       // The source also uses placeholders in readings, e.g. ○○郡(○○ぐん).
       const match = line.match(examplePattern) || line.match(/^([^()（）]+)[(（]([～○]+[ぁ-ゖァ-ヶー]+)[)）](.*)$/u);
       if (!match) return `<li>${linkText(line)}</li>`;
@@ -80,9 +89,14 @@ function words(row, block, linkText) {
     }).join("");
     return `<section><h3>${e(group.label)}</h3><ul class="entry-words">${items}</ul></section>`;
   }).join("");
+  return { html, hidden };
 }
 
-function starpathSection(ch, sample) {
+function starpathSection(ch, sample, dictionary) {
+  if (dictionary) return `<section class="entry-section entry-related"><h2>관련 한자</h2>
+    <button class="entry-starpath-link" type="button" data-offer aria-haspopup="dialog"><span><span lang="ja">${e(ch)}</span>의 한자 별길 펼쳐보기</span></button>
+    <p><span lang="ja">${e(ch)}</span>에서 시작해 이 한자를 이루는 조각과 그 조각이 들어간 다른 한자를 따라가 보세요.</p>
+  </section>`;
   if (sample) return `<section class="entry-section entry-related"><h2>관련 한자</h2>
     <button class="entry-starpath-link" type="button" data-sample-map aria-haspopup="dialog"><span><span lang="ja">${e(ch)}</span>의 한자 별길 펼쳐보기</span></button>
     <p>가운데 별을 눌러 카드를 펼쳐 보세요. 주변 한자에 마우스를 올리거나 손가락으로 터치하면 뜻을 볼 수 있어요.</p>
@@ -115,30 +129,35 @@ function categoryLinks(row, sample) {
   }).join("");
 }
 
-function characterEntry(row, media, block, known, bookNumber, previews) {
+function characterEntry(row, media, block, known, bookNumber, previews, dictionary = false) {
   const ch = row["한자"];
   const ko = row["훈, 음"];
   const linkText = text => linkedText(text, known, ch, previews);
   const readings = parseReadings(row["발음"]).map(part =>
     `<dt>${e(part.label)}</dt><dd lang="ja">${linkText(part.value)}</dd>`).join("");
-  const exampleGroups = words(row, block, linkText);
+  const { html: exampleGroups, hidden } = words(row, block, linkText, dictionary);
+  const more = hidden ? `<button class="entry-starpath-link" type="button" data-offer aria-haspopup="dialog">예시 단어 ${hidden}개 더 보기</button>` : "";
+  const badge = dictionary ? '<span class="sample-label">무료 체험</span>' : "";
   const title = `${ch} · ${ko}`;
-  const bookLabel = bookNumber ? `<p class="entry-book-number">교재 번호 ${bookNumber}</p>` : "";
+  const bookLabel = bookNumber ? `<p class="entry-book-number">교재 번호 ${bookNumber}${badge}</p>` : "";
   const topics = ["암기 풀이", readings && "일본어 읽기", exampleGroups && "예시 단어"].filter(Boolean);
   const note = ch === "機" ? `<p>${linkText("機会와 機械는 둘 다 ")}<span lang="ja">きかい</span>${linkText("로 읽습니다. 기회를 뜻할 때는 会, 기계를 뜻할 때는 械를 씁니다.")}</p>` : "";
   return {
-    path: previews ? `sample/${ch}` : characterPath(ch).slice(1,-1),
-    title: previews ? `${title} 한자 상세보기 · 무료 체험` : title, description: `${title}의 ${row["획"]}획 획순을 따라 쓰고 ${topics.join(" · ")}를 확인하세요.`,
+    path: dictionary ? `dictionary/${ch}` : previews ? `sample/${ch}` : characterPath(ch).slice(1,-1),
+    dictionary,
+    title: dictionary ? `${ch} ${ko} | 일본어 읽기·획순·그림 암기법` : previews ? `${title} 한자 상세보기 · 무료 체험` : title, description: dictionary
+      ? `${ch} ${ko}(${row["등급"]})의 일본어 읽기와 ${row["획"]}획 획순을 확인해 보세요. ${row["풀이"]}`
+      : `${title}의 ${row["획"]}획 획순을 따라 쓰고 ${topics.join(" · ")}를 확인하세요.`,
     back: previews ? '' : '<a data-previous-kanji hidden>← 이전 한자</a>',
     body: `<article class="entry-page" data-entry-kanji="${e(ch)}">${bookLabel}<div class="entry-header"><h1><strong lang="ja">${e(ch)}</strong> <span class="entry-meaning">${e(ko)}</span></h1><nav class="entry-meta" aria-label="학습 범위">${categoryLinks(row, previews)}</nav></div>
-      <div class="entry-pair"><figure>${art(row, media, false)}</figure><figure>${stroke(row, media)}<figcaption>획순 · ${e(row["획"])}획</figcaption></figure></div>
+      <div class="entry-pair"><figure>${art(row, media, false, dictionary)}</figure><figure>${stroke(row, media)}<figcaption>획순 · ${e(row["획"])}획</figcaption></figure></div>
       <section class="entry-section"><h2>암기 풀이</h2><p class="entry-explanation">${linkText(row["풀이"])}</p></section>
       ${readings && `<section class="entry-section"><h2>일본어 읽기</h2><dl class="entry-readings">${readings}</dl></section>`}
       ${exampleGroups && `<section class="entry-section">
         <div class="entry-word-header"><h2>예시 단어</h2><p class="study-link-hint">${previews ? "모르는 한자에 마우스를 올리거나 터치해 보세요." : "모르는 한자는 눌러 뜻을 확인하세요."}</p></div>
-        <div class="entry-word-groups">${exampleGroups}</div>${note}
+        <div class="entry-word-groups">${exampleGroups}</div>${more}${note}
       </section>`}
-      ${starpathSection(ch, previews)}</article>`,
+      ${starpathSection(ch, previews, dictionary)}</article>`,
   };
 }
 
@@ -175,6 +194,14 @@ export function characterPages(kanji, media, index) {
       const neighborhood = JSON.stringify(nodes.get(ch)).replaceAll("<", "\\u003c");
       page.body += `<script type="application/json" id="star-neighborhood">${neighborhood}</script>`;
       pages.push(page);
+      // The PDF sample allowlist is independent of the official Jōyō list.
+      const source = known.get(ch);
+      if (source["문부성"] > 0) {
+        const previews = new Set();
+        const entry = characterEntry(source, media, block, known, bookNumbers.get(ch), previews, true);
+        entry.body += sampleData(previews, known);
+        pages.push(entry);
+      }
       if (sampleCharacters.has(ch)) {
         const previews = new Set();
         const sample = characterEntry(known.get(ch), media, block, known, bookNumbers.get(ch), previews);

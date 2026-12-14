@@ -2,6 +2,7 @@ import { test, expect } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import sharp from "sharp";
 import { mediaSourceId } from "../../src/image-sources.js";
+import { quizImageKey, quizImagePath } from "../../src/quiz-image.js";
 
 const rows = JSON.parse(await readFile(new URL("../../data/source/kanji.json", import.meta.url)));
 const media = JSON.parse(await readFile(new URL("../../data/source/media.json", import.meta.url)));
@@ -17,7 +18,7 @@ function sources(glyph) {
   const row = pool.find(row => row.한자 === glyph);
   const id = mediaSourceId(row["이미지 1"]);
   return {
-    lookup: `/data/quiz-image/${glyph.codePointAt(0).toString(16)}.json`,
+    lookup: quizImagePath(glyph),
     detail: media.items.image1[id].detail.url,
   };
 }
@@ -64,7 +65,7 @@ async function expectDecoded(page, url) {
     .toBe(new URL(url, page.url()).href);
 }
 
-const reply = url => ({ contentType: "application/json", body: JSON.stringify(url) });
+const reply = (glyph, url) => ({ contentType: "application/json", body: JSON.stringify({ [quizImageKey(glyph)]: url }) });
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("manabo-analytics-consent-v1", JSON.stringify({ choice: "denied", at: Date.now() })));
@@ -103,7 +104,7 @@ test("the picture is requested only when opened from the answer feedback", async
   await openPicture(page, glyph);
   const address = await addressResponse;
   expect(address.status()).toBe(200);
-  expect(await address.json()).toBe(detail);
+  expect((await address.json())[quizImageKey(glyph)]).toBe(detail);
   const webp = await webpResponse;
   expect(webp.status()).toBe(200);
   expect(await webp.headerValue("content-type")).toContain("image/webp");
@@ -193,10 +194,10 @@ for (const mode of ["close", "same glyph", "next glyph"]) {
     if (mode !== "close") await openPicture(page, current);
     if (mode === "next glyph") {
       await expect.poll(() => pending.has(currentImage.lookup)).toBe(true);
-      await pending.get(currentImage.lookup).fulfill(reply(currentImage.detail));
+      await pending.get(currentImage.lookup).fulfill(reply(current, currentImage.detail));
       await expectDecoded(page, currentImage.detail);
     }
-    await pending.get(firstImage.lookup).fulfill(reply(firstImage.detail));
+    await pending.get(firstImage.lookup).fulfill(reply(first, firstImage.detail));
     await page.waitForLoadState("networkidle");
     if (mode === "close") {
       await expect(page.locator("#gameArt")).toBeHidden();
@@ -214,7 +215,7 @@ for (const mode of ["close", "same glyph", "next glyph"]) {
 for (const [kind, response] of [
   ["unavailable", { status: 503, body: "" }],
   ["invalid JSON", { contentType: "application/json", body: "{" }],
-  ["unexpected address", reply("/media/stroke/not-an-image.svg")],
+  ["unexpected address", glyph => reply(glyph, "/media/stroke/not-an-image.svg")],
   ["timed out", null],
 ]) {
   test(`a lookup that is ${kind} shows a recoverable error and retries the same glyph on reopening`, async ({ page }) => {
@@ -226,8 +227,8 @@ for (const [kind, response] of [
     const { lookup, detail } = sources(glyph);
     let count = 0;
     await page.route(lookupPattern, route => {
-      if (++count > 1) return route.fulfill(reply(detail));
-      if (response) return route.fulfill(response);
+      if (++count > 1) return route.fulfill(reply(glyph, detail));
+      if (response) return route.fulfill(typeof response === "function" ? response(glyph) : response);
     });
     await openPicture(page, glyph);
     await expect.poll(() => count).toBe(1);
@@ -247,7 +248,7 @@ test("a glyph without a display image never requests an original", async ({ page
   const glyph = await startQuiz(page);
   await gradeQuestion(page);
   const { lookup } = sources(glyph);
-  await page.route(lookupPattern, route => route.fulfill(reply(null)));
+  await page.route(lookupPattern, route => route.fulfill(reply(glyph, null)));
   await openPicture(page, glyph);
   await expect(page.locator("#gameArtStatus")).toContainText("불러오지 못했어요");
   expect(requests).toEqual({ catalogs: [], lookups: [lookup], images: [] });

@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { basename, resolve } from "node:path";
 import { mediaSourceId } from "../src/image-sources.js";
-import { isQuizImageUrl, quizImagePath } from "../src/quiz-image.js";
+import { isQuizImageUrl, quizImageKey, quizImagePath } from "../src/quiz-image.js";
 import { createRubyResolver } from "../src/example-ruby.js";
 import { mnemonicComponents } from "../src/kanji-components.js";
 import { examplePattern, parseExamples, parseReadings } from "../src/reading-groups.js";
@@ -65,12 +65,17 @@ function writeQuizImageLinks(directory, rows, media) {
   const dir = resolve(directory, "quiz-image");
   mkdirSync(dir, { recursive: true });
   const oldFiles = new Set(readdirSync(dir).filter(name => /^[0-9a-f]+\.json$/.test(name)));
+  const buckets = new Map();
   for (const row of rows) {
     const path = quizImagePath(row["한자"]);
     if (!path) continue;
     const name = basename(path);
     const url = media.items.image1?.[mediaSourceId(row["이미지 1"])]?.detail?.url;
-    writeGeneratedFile(resolve(dir, name), JSON.stringify(isQuizImageUrl(url) ? url : null));
+    if (!buckets.has(name)) buckets.set(name, {});
+    buckets.get(name)[quizImageKey(row["한자"])] = isQuizImageUrl(url) ? url : null;
+  }
+  for (const [name, urls] of buckets) {
+    writeGeneratedFile(resolve(dir, name), JSON.stringify(urls));
     oldFiles.delete(name);
   }
   for (const name of oldFiles) rmSync(resolve(dir, name), { force: true });
