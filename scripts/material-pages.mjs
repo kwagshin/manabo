@@ -116,7 +116,7 @@ export function writeMaterialPages() {
     else if (page.path === comparisonPath) pageTemplate = entryTemplate;
     else if (page.path.startsWith("kanji/")) pageTemplate = entryDetailTemplate;
     const values = { TITLE: e(`${page.title} | 마나보`), DESCRIPTION: e(page.description), URL: `${origin}/${page.path}/`, BODY: page.body,
-      BACK: page.back ?? "", ROBOTS: page.sample ? "noindex, nofollow" : page.index === false ? "noindex, follow" : "index, follow, max-image-preview:large",
+      BACK: page.back ?? "", ROBOTS: page.sample ? "noindex, nofollow" : "noindex, follow",
     };
     const html = page.html ?? pageTemplate.replace(/\{\{(TITLE|DESCRIPTION|URL|BODY|BACK|ROBOTS)\}\}/g, (_, key) => values[key]);
     const directory = new URL(`${page.path}/`, root);

@@ -60,6 +60,7 @@ def game_page(dev=False):
     study = (SITE / "learn/choice/index.html").read_text(encoding="utf-8")
     game_path = Path(os.environ["MANABO_STARPATH_DEV_GAME"]) if dev else GAME
     game = game_path.read_text(encoding="utf-8")
+    game = game.replace("</head>", '<meta name="robots" content="noindex, follow">\n</head>', 1)
     # Use just the study shell and its shared stylesheet and controls.
     # The choice and reading apps do not need to run on the map.
     theme = "" if dev else fragment(study, r"<script>[^<]*manabo-theme-v1[^<]*</script>")

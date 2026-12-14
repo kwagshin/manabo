@@ -5,3 +5,12 @@
 
 /data/*
   Cache-Control: public, max-age=0, must-revalidate
+
+/kanji/*
+  X-Robots-Tag: noindex
+
+/learn/*
+  X-Robots-Tag: noindex
+
+/reading/*
+  X-Robots-Tag: noindex

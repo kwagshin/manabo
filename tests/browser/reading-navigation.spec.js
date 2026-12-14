@@ -269,7 +269,7 @@ test("the unfinished textbook page stays reachable but is neither linked nor ind
   await expect(page.locator(".site-tab[aria-current]")).toHaveCount(0);
   for (const path of ["/kanji/", "/kanji/木/", "/learn/words/"]) {
     await page.goto(path);
-    await expect(page.locator('meta[name="robots"]'), path).toHaveAttribute("content", "index, follow, max-image-preview:large");
+    await expect(page.locator('meta[name="robots"]'), path).toHaveAttribute("content", "noindex, follow");
   }
 });
 

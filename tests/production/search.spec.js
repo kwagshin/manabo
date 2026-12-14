@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { readFileSync, readdirSync } from "node:fs";
 import { XMLParser } from "fast-xml-parser";
 import { gatedPath } from "../../src/access-code.js";
 
@@ -12,7 +13,8 @@ test("the sitemap contains public, self-canonical pages with unique titles", asy
   const xml = new XMLParser().parse(await sitemap.text());
   const urls = xml.urlset.url.map(row => row.loc);
   const titles = new Set();
-  for (const path of ["/", ...lessons]) expect(urls).toContain(site + path);
+  const allowed = ["/", ...lessons, "/about/", "/privacy-policy/", "/copyright/", "/contact/"];
+  expect(urls.slice().sort()).toEqual(allowed.map(path => site + path).sort());
   expect(new Set(urls).size).toBe(urls.length);
   await page.route("**/*", route => new URL(route.request().url()).hostname === "127.0.0.1" ? route.continue() : route.abort());
   for (const url of urls) {
@@ -22,6 +24,7 @@ test("the sitemap contains public, self-canonical pages with unique titles", asy
     expect(pathname).not.toMatch(/^\/sample\//);
     const response = await page.goto(pathname);
     expect(response.status(), url).toBe(200);
+    expect(response.headers()["x-robots-tag"] ?? "", url).not.toMatch(/noindex|none/i);
     expect(response.request().redirectedFrom(), url).toBeNull();
     await expect(page.locator("script[data-access-gate]")).toHaveCount(0);
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", url);
@@ -58,4 +61,20 @@ test("free articles are readable and connected even without JavaScript", async (
   } finally {
     await page.close();
   }
+});
+
+test("every built HTML page outside the sitemap explicitly excludes indexing", () => {
+  const sitemap = new XMLParser().parse(readFileSync("dist/sitemap.xml", "utf8"));
+  const listed = new Set(sitemap.urlset.url.map(row => new URL(row.loc).pathname));
+  const failures = [];
+  for (const file of readdirSync("dist", { recursive: true })) {
+    if (!file.endsWith(".html")) continue;
+    const path = "/" + file.replace(/\\/g, "/").replace(/(^|\/)index\.html$/, "$1");
+    if (listed.has(path)) continue;
+    const html = readFileSync("dist/" + file, "utf8");
+    const directives = html.match(/<meta name="robots"[^>]*>/gi) ?? [];
+    if (directives.length !== 1 || !/\bnoindex\b/i.test(directives[0])) failures.push(path);
+    if (gatedPath.test(path) && !html.includes("data-access-gate")) failures.push("missing gate " + path);
+  }
+  expect(failures).toEqual([]);
 });
