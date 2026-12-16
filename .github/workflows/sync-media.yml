@@ -137,7 +137,15 @@ jobs:
           git fetch origin master
           test "$(git rev-parse HEAD)" = "$(git rev-parse origin/master)"
       - if: steps.content.outputs.changed == 'true'
-        run: npx wrangler deploy
+        name: Deploy with the isolated reviewer pass
+        env:
+          MANABO_REVIEW_PASS: ${{ secrets.MANABO_REVIEW_PASS }}
+        run: |
+          umask 077
+          secret_file=$(mktemp --suffix=.json)
+          trap 'rm -f "$secret_file"' EXIT
+          node -e 'process.stdout.write(JSON.stringify({ MANABO_REVIEW_PASS: process.env.MANABO_REVIEW_PASS || "disabled" }))' > "$secret_file"
+          npx wrangler deploy --secrets-file "$secret_file"
       - name: Save published data and asset hashes (binaries stay outside Git)
         if: steps.content.outputs.changed == 'true'
         run: |

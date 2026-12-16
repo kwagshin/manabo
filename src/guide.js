@@ -24,6 +24,10 @@ async function sha256(text) {
 }
 
 const hasAdmissionRecord = hasAccess();
+function hasReviewMarker() {
+  try { return document.cookie.split(/;\s*/).includes("manabo-review=1"); }
+  catch { return false; }
+}
 
 function homeRedirect(params, target) {
   if (params.has("next")) return hasAdmissionRecord ? target : "";
@@ -61,11 +65,19 @@ function setupEntryForm(form) {
     return;
   }
 
+  // The marker is only a hint. Protected pages always verify the HttpOnly session.
+  if (hasReviewMarker()) {
+    fetch("/api/reviewer", { cache: "no-store" }).then(async response => {
+      if (response.ok && (await response.json()).expiresAt) location.replace(target);
+      else document.cookie = "manabo-review=; Max-Age=0; Path=/";
+    }).catch(() => {});
+  }
   const input = form.querySelector("#access-code");
   const submit = form.querySelector('button[type="submit"]');
   const status = form.querySelector("[data-code-status]");
   const messages = {
     empty: "접속 코드를 입력해 주세요.",
+    offline: "리뷰 권한을 확인하지 못했어요. 다시 시도해 주세요.",
     invalid: "맞지 않는 접속 코드예요. 책에 적힌 코드를 다시 확인해 주세요.",
     unsaved: "코드는 맞지만 이 브라우저에 입장 기록을 저장하지 못했어요. 브라우저 저장 공간을 비우거나 쿠키 차단을 풀고 다시 입장해 주세요.",
     success: "확인했어요. 이동합니다.",
@@ -85,6 +97,21 @@ function setupEntryForm(form) {
     event.preventDefault();
     const code = input.value.trim().toLowerCase();
     if (!code) return show("empty");
+    if (/^review-[a-z0-9]{4}$/.test(code)) {
+      try {
+        const response = await fetch("/api/reviewer", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ code }), signal: AbortSignal.timeout(10000)
+        });
+        if (!response.ok) return show(response.status === 403 ? "invalid" : "offline");
+        const { expiresAt } = await response.json();
+        if (!Number.isFinite(expiresAt)) return show("invalid");
+        document.cookie = "manabo-review=1; Path=/; SameSite=Lax; Expires=" + new Date(expiresAt).toUTCString();
+        if (!document.cookie.split(/;\s*/).includes("manabo-review=1")) return show("unsaved");
+        show("success");
+        return location.assign(target);
+      } catch { return show("offline"); }
+    }
     if (await sha256(code) !== accessCodeHash) return show("invalid");
     if (!remember()) return show("unsaved");
     show("success");

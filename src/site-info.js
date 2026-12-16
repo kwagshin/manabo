@@ -3,7 +3,7 @@ import "./theme.js";
 import { accessKey, hasAccess } from "./access-code.js";
 
 function updateFooterLinks() {
-  document.documentElement.toggleAttribute("data-manabo-access", hasAccess());
+  document.documentElement.toggleAttribute("data-manabo-access", hasAccess() || document.documentElement.hasAttribute("data-review-verified"));
 }
 
 updateFooterLinks();
