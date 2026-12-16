@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { generateKeyPairSync } from "node:crypto";
 import { readAuthenticatedSheets, sheetValuesToPayload } from "./sheets-source.mjs";
 
-const headers = ["이미지 번호","암기순","문부성","한자","훈, 음","훈","음","학년","등급","획","획순","마나보 제안 연관 한자","풀이","수정 내용","이미지(TCG)","이미지(ML)","획(인쇄용)","획(모션)","획(g2)","음, 훈","예시 단어"];
+const headers = ["이미지 번호","암기순","문부성","한자","훈, 음","훈","음","학년","등급","획","획순","마나보 제안 연관 한자","풀이","수정 내용","이미지(TCG)","이미지(ML)","획(인쇄용)","획(모션)","획(g2)", "영상","음, 훈","예시 단어"];
 const stories = [
   [...Array(9).fill("JLPT"), ...Array(10).fill("학년 별")],
   Array.from({ length: 19 }, (_, i) => `level ${i}`),
@@ -31,10 +31,10 @@ test("word conversion reads only the kanji sheet and keeps physical row numbers"
     const endpoint = new URL(url);
     if (endpoint.pathname === "/token") return Response.json({ access_token: "local-test-only" });
     if (endpoint.pathname.endsWith("batchGet")) {
-      assert.deepEqual(endpoint.searchParams.getAll("ranges"), ["'한자: 도감 DB'!A1:U3"]);
+      assert.deepEqual(endpoint.searchParams.getAll("ranges"), ["'한자: 도감 DB'!A1:V3"]);
       return Response.json({ valueRanges: [{ values: [headers, [], [1, 2, 3, "学"]] }] });
     }
-    return Response.json({ sheets: [{ properties: { title: "한자: 도감 DB", gridProperties: { rowCount: 3, columnCount: 21 } } }] });
+    return Response.json({ sheets: [{ properties: { title: "한자: 도감 DB", gridProperties: { rowCount: 3, columnCount: 23 } } }] });
   };
   const result = await readAuthenticatedSheets({ credentials, spreadsheetId: "fixture", request, kanjiOnly: true });
   assert.equal(result.kanji[0]._row, 3);

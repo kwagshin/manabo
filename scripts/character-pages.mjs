@@ -137,6 +137,9 @@ function characterEntry(row, media, block, known, bookNumber, previews, dictiona
     `<dt>${e(part.label)}</dt><dd lang="ja">${linkText(part.value)}</dd>`).join("");
   const { html: exampleGroups, hidden } = words(row, block, linkText, dictionary);
   const more = hidden ? `<button class="entry-starpath-link" type="button" data-offer aria-haspopup="dialog">예시 단어 ${hidden}개 더 보기</button>` : "";
+  const video = !previews && !dictionary && /^https:\/\/(?:www\.)?youtube\.com\/shorts\/[\w-]{11}$/.test(row["영상"])
+    ? `<a class="entry-video" href="${e(row["영상"])}" target="_blank" rel="noopener noreferrer" aria-label="${e(ch)} 암기 영상 보기 (YouTube 새 탭)"><svg width="17" height="12" viewBox="0 0 20 14" aria-hidden="true"><rect width="20" height="14" rx="4" fill="currentColor"/><path d="M8 3.5v7L14 7Z" fill="var(--paper)"/></svg>암기 영상 보기</a>`
+    : "";
   const badge = dictionary ? '<span class="sample-label">무료 체험</span>' : "";
   const title = `${ch} · ${ko}`;
   const bookLabel = bookNumber ? `<p class="entry-book-number">교재 번호 ${bookNumber}${badge}</p>` : "";
@@ -150,7 +153,7 @@ function characterEntry(row, media, block, known, bookNumber, previews, dictiona
       : `${title}의 ${row["획"]}획 획순을 따라 쓰고 ${topics.join(" · ")}를 확인하세요.`,
     back: previews ? '' : '<a data-previous-kanji hidden>← 이전 한자</a>',
     body: `<article class="entry-page" data-entry-kanji="${e(ch)}">${bookLabel}<div class="entry-header"><h1><strong lang="ja">${e(ch)}</strong> <span class="entry-meaning">${e(ko)}</span></h1><nav class="entry-meta" aria-label="학습 범위">${categoryLinks(row, previews)}</nav></div>
-      <div class="entry-pair"><figure>${art(row, media, false, dictionary)}</figure><figure>${stroke(row, media)}<figcaption>획순 · ${e(row["획"])}획</figcaption></figure></div>
+      <div class="entry-pair"><figure>${video}${art(row, media, false, dictionary)}</figure><figure>${stroke(row, media)}<figcaption>획순 · ${e(row["획"])}획</figcaption></figure></div>
       <section class="entry-section"><h2>암기 풀이</h2><p class="entry-explanation">${linkText(row["풀이"])}</p></section>
       ${readings && `<section class="entry-section"><h2>일본어 읽기</h2><dl class="entry-readings">${readings}</dl></section>`}
       ${exampleGroups && `<section class="entry-section">

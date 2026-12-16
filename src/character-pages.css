@@ -46,7 +46,29 @@
 .entry-pair figure:has(.entry-art-switch[aria-checked="false"]) .entry-art { transform: scale(var(--entry-line-scale, 1)); }
 .entry-stroke { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: contain; }
 .entry-pair { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: clamp(8px, 3vw, 26px); max-width: 600px; margin: 21px auto; }
-.entry-pair figure { display: grid; grid-template-rows: 1fr auto; align-items: center; justify-items: center; padding: clamp(6px, 2vw, 15px); border: 1px solid var(--line); border-radius: 12px; }
+.entry-pair figure { --entry-padding: clamp(6px, 2vw, 15px); display: grid; grid-template-rows: 1fr auto; align-items: center; justify-items: center; padding: var(--entry-padding); border: 1px solid var(--line); border-radius: 12px; }
+.entry-pair figure:has(.entry-video) { grid-template-rows: auto auto 1fr; }
+.entry-pair figure:has(.entry-video) figcaption { align-self: end; }
+.entry-pair .entry-video {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 10px;
+  margin-bottom: var(--entry-padding);
+  border: 1px solid currentColor;
+  border-radius: 8px;
+  color: var(--accent);
+  background: var(--paper);
+  font-size: clamp(.75rem, 2vw, .875rem);
+  font-weight: 600;
+  text-decoration: none;
+}
+:root[data-theme="dark"] .entry-video { color: color-mix(in srgb, var(--accent) 60%, white); }
+.entry-video:is(:hover, :focus-visible) {
+  background: color-mix(in srgb, var(--accent) 9%, var(--paper));
+}
 .entry-pair picture { width: 82%; }
 .entry-pair figcaption { margin-top: 6px; }
 .entry-pair .entry-art-caption { display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; }

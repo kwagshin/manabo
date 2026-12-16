@@ -4,7 +4,7 @@ const SHEETS_SCOPE = "https://www.googleapis.com/auth/spreadsheets.readonly";
 const expectedHeaders = [
   "이미지 번호", "암기순", "문부성", "한자", "훈, 음", "훈", "음", "학년", "등급", "획", "획순",
   "마나보 제안 연관 한자", "풀이", "수정 내용", "이미지(TCG)", "이미지(ML)", "획(인쇄용)",
-  "획(모션)", "획(g2)", "음, 훈", "예시 단어",
+  "획(모션)", "획(g2)", "영상", "음, 훈", "예시 단어",
 ];
 const text = value => typeof value === "string" ? value.trim() : value ?? "";
 
@@ -78,11 +78,11 @@ export async function readAuthenticatedSheets({ credentials, spreadsheetId, requ
   const kanjiGrid = dimensions.get("한자: 도감 DB");
   const storyGrid = dimensions.get("한자: 독해 DB");
   const validGrid = (grid, columns) => grid?.columnCount === columns && Number.isSafeInteger(grid.rowCount);
-  if (!validGrid(kanjiGrid, 21) || (!kanjiOnly && !validGrid(storyGrid, 19))) {
+  if (!validGrid(kanjiGrid, 23) || (!kanjiOnly && !validGrid(storyGrid, 19))) {
     throw Error("시트의 이름 또는 열 구조가 변경되어 동기화를 중단했습니다.");
   }
   const url = new URL(`https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values:batchGet`);
-  url.searchParams.append("ranges", `'한자: 도감 DB'!A1:U${kanjiGrid.rowCount}`);
+  url.searchParams.append("ranges", `'한자: 도감 DB'!A1:V${kanjiGrid.rowCount}`);
   if (!kanjiOnly) url.searchParams.append("ranges", `'한자: 독해 DB'!A1:S${storyGrid.rowCount}`);
   url.searchParams.set("valueRenderOption", "UNFORMATTED_VALUE");
   const response = await request(url, {

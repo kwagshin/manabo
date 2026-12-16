@@ -192,7 +192,10 @@ export function prepareKanji(rows, previousCount = 0) {
     if ((!isReference && !examples.length) || examples.some((line) => !/^\S+[（(][^()（）]+[)）]\s*\S+/.test(line))) {
       throw new Error(`${label}의 예시단어: 단어(읽기) 뜻 형식이 필요합니다.`);
     }
-    return pick(row, KANJI_FIELDS);
+    const result = pick(row, KANJI_FIELDS);
+    const video = row["영상"]?.trim();
+    if (video) result["영상"] = video;
+    return result;
   });
 }
 
