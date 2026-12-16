@@ -1,0 +1,75 @@
+<div class="review">
+  <form id="review-settings" data-counts="[[WORD_COUNTS]]">
+    <div class="vocab-heading">
+      <h1 tabindex="-1">회독</h1>
+      <p>헷갈리는 것만 다시 보고, 모두 기억하면 1회독이 끝나요.</p>
+    </div>
+    <fieldset>
+      <legend>학습 모드</legend>
+      <div class="vocab-modes">
+        <label class="mode-option">
+          <input type="radio" name="mode" value="han" checked>
+          <strong>한자 회독</strong>
+          <span class="mode-note">한 글자씩 떠올리고 그림과 풀이로 확인해요.</span>
+        </label>
+        <label class="mode-option">
+          <input type="radio" name="mode" value="words">
+          <strong>단어 회독</strong>
+          <span class="mode-note">마나보 예시 단어를 보고 읽기와 뜻을 떠올려요.</span>
+        </label>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>JLPT 급수<small>(여러 개 고를 수 있어요)</small></legend>
+      <div class="vocab-levels" id="review-levels"></div>
+    </fieldset>
+    <div class="vocab-setup-footer">
+      <fieldset><legend>한 세트 분량</legend><div class="vocab-counts" id="review-sizes"></div></fieldset>
+      <div class="vocab-start-actions">
+        <p class="vocab-note" id="review-summary"></p>
+        <button id="review-start" class="vocab-primary" disabled>회독 시작하기</button>
+      </div>
+    </div>
+    <p class="vocab-status" role="status" id="review-status">학습 자료를 불러오고 있어요.</p>
+  </form>
+  <section id="review-session" hidden>
+    <div class="review-head">
+      <h1 id="review-title"></h1><span class="level-stamp" id="review-range"></span>
+      <strong id="review-round"></strong><button class="choice-exit" id="review-exit">설정으로</button>
+    </div>
+    <div class="exam-heading">
+      <span id="review-known"></span><span class="exam-counter" id="review-again"></span>
+      <progress id="review-progress" aria-label="기억한 항목"></progress>
+    </div>
+    <div id="review-play">
+      <div class="review-face">
+        <div id="review-glyph" lang="ja" tabindex="-1"></div>
+        <div id="review-art" hidden>
+          <img alt="암기 그림" width="480" height="480">
+          <button class="entry-art-switch" type="button" role="switch" aria-label="애니 그림 보기" aria-checked="false">
+            <span class="entry-art-label-a">심플</span><span class="entry-art-switch-track" aria-hidden="true"><span></span></span><span class="entry-art-label-b">애니</span>
+          </button>
+        </div>
+      </div>
+      <button class="vocab-primary" id="review-reveal">뜻과 읽기 확인하기</button>
+      <div id="review-answer" hidden>
+        <div id="review-info" aria-live="polite"></div>
+        <div class="review-buttons">
+          <button class="vocab-secondary" id="review-retry">↻ 다시 볼게요</button>
+          <button class="vocab-primary" id="review-yes">✓ 알아요</button>
+        </div>
+      </div>
+    </div>
+    <div id="review-done" hidden>
+      <h2 tabindex="-1"></h2><p></p>
+      <div class="review-buttons">
+        <button class="vocab-secondary" id="review-repeat">같은 세트 한 번 더</button>
+        <button class="vocab-primary" id="review-next">다음 세트</button>
+      </div>
+    </div>
+    <div class="review-foot">
+      <button class="choice-exit" id="review-undo"></button>
+      <span class="exam-shortcuts" id="review-keys"></span>
+    </div>
+  </section>
+</div>

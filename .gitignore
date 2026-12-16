@@ -16,6 +16,8 @@ dist-ssr
 /learn/index.html
 /learn/choice/index.html
 /learn/words/index.html
+/learn/review/index.html
+/public/data/review.json
 # Generated from src/materials.html and public/data by the Vite config.
 /materials/
 /kanji/

@@ -185,7 +185,7 @@ export default defineConfig({
         const catalogDataChanged = /\/data\/source\/(kanji|media|stories)\.json$/.test(path) || path.endsWith("/data/textbook-kanji.md");
         if (catalogDataChanged) writeKanjiListData();
         if (path === studyTemplatePath || path.endsWith("/data/source/stories.json")) writeStudyPages();
-        if (path === studyTemplatePath || path.endsWith("/src/jlpt-words.html") || path.endsWith("/data/jlpt-words/counts.json") ||
+        if (path === studyTemplatePath || path.endsWith("/src/jlpt-words.html") || path.endsWith("/src/review.html") || path.endsWith("/data/jlpt-words/counts.json") ||
             /\/src\/(materials\.html|(?:entry-art-zoom|material-directory-data|study-path|reading-groups|kanji-components|media|image-sources)\.js)$/.test(path) ||
             /\/scripts\/(material-directory|material-pages|character-pages|sample-pages|story-pages|html)\.mjs$/.test(path) ||
             /\/previews\/starpath\/(src\/template\.html|scripts\/render\.mjs)$/.test(path) ||

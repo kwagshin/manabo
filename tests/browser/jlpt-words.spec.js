@@ -399,6 +399,6 @@ test.describe("mobile JLPT word practice", () => {
     await expect(setting(page, "mode", "spelling").locator("input")).toBeChecked();
     await expect(setting(page, "count", "10").locator("input")).toBeChecked();
     await page.getByRole("link", { name: "한자 학습으로" }).tap();
-    await expect(page.locator(".quiz-shelf a")).toHaveCount(4);
+    await expect(page.locator(".quiz-shelf a")).toHaveCount(5);
   });
 });

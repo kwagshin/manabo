@@ -52,7 +52,7 @@ test("retired collection routes are missing and stories still open in the reader
 
 test("only the theme switch sits beside the brand and the site information remains in the footer", async ({ page }) => {
   await page.route("**/*", route => new URL(route.request().url()).hostname === "127.0.0.1" ? route.continue() : route.abort());
-  for (const path of ["/", "/kanji/", "/kanji/木/", "/learn/", "/learn/words/", "/learn/game/", "/about/", "/copyright/", "/contact/", "/privacy-policy/"]) {
+  for (const path of ["/", "/kanji/", "/kanji/木/", "/learn/", "/learn/words/", "/learn/review/", "/learn/game/", "/about/", "/copyright/", "/contact/", "/privacy-policy/"]) {
     await page.goto(path);
     const header = page.locator(".site-header");
     await expect(header.getByRole("button", { name: "라이트모드로 전환", exact: true })).toBeVisible();

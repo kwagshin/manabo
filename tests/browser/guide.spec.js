@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 
 import { testAccessCode as accessCode } from "../admission-fixture.js";
 const purchaseFormUrl = "https://docs.google.com/forms/d/e/1FAIpQLSdg95mGMGIhPD8eBTFfvzsqKIOWj8OnEGpgFCT-FYPNEVAKyw/viewform";
-const learningPaths = ["/kanji/", "/kanji/%E6%9C%A8/", "/kanji/compare/trees/", "/learn/", "/learn/choice/", "/learn/words/", "/learn/game/", "/reading/", "/reading/story-1/"];
+const learningPaths = ["/kanji/", "/kanji/%E6%9C%A8/", "/kanji/compare/trees/", "/learn/", "/learn/choice/", "/learn/words/", "/learn/review/", "/learn/game/", "/reading/", "/reading/story-1/"];
 const openPaths = ["/about/", "/privacy-policy/", "/copyright/", "/contact/"];
 
 async function prepare(page, { consent = true } = {}) {

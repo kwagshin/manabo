@@ -2,6 +2,7 @@ import { readFileSync, mkdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { writeGeneratedFile } from "./generated-file.mjs";
 import { studyNavigation } from "./study-nav.mjs";
+import { mediaCandidates } from "../src/media.js";
 import { escapeHtml as e } from "./html.mjs";
 import { readStories, storyPages } from "./story-pages.mjs";
 export { escapeHtml } from "./html.mjs";
@@ -73,8 +74,21 @@ export function writeMaterialPages() {
       .replace("[[WORD_DIRECTIONS]]", () => e(JSON.stringify(wordQuizDirections(kanji))))
       .replace(/\[\[(N[1-5])\]\]/g, (_, level) => wordCounts[level].toLocaleString("ko-KR")),
   };
+  const bookNumbers = new Map(index.rows.map(row => [row["한자"], row.bookNumber]));
+  const reviewRows = kanji.filter(row => row["등급"]).map(row => ({
+    ch: row["한자"], name: row["훈, 음"], level: row["등급"].slice(-2),
+    number: bookNumbers.get(row["한자"]), help: row["풀이"], readings: row["발음"],
+    art: ["image2", "image1"].map(kind => mediaCandidates(row, kind, "card", media)[0]),
+  }));
+  writeGeneratedFile(new URL("public/data/review.json", root), JSON.stringify(reviewRows));
+  const review = {
+    path: "learn/review", title: "회독", index: false,
+    description: "급수별 한자와 단어를 떠올리고, 헷갈리는 것만 다시 보며 익혀요.",
+    body: readFileSync(new URL("src/review.html", root), "utf8")
+      .replace("[[WORD_COUNTS]]", () => e(JSON.stringify(wordCounts))),
+  };
   const textbook = { path: "book", title: "한자 교재", description: "준비중", body: "<h1>준비중</h1>", index: false };
-  const pages = [materialDirectory(index.rows, levels, grades), textbook, wordQuiz, ...characterPages(kanji, media, index), ...storyPages(readStories())];
+  const pages = [materialDirectory(index.rows, levels, grades), textbook, wordQuiz, review, ...characterPages(kanji, media, index), ...storyPages(readStories())];
   const zoomScript = readFileSync(new URL("src/entry-art-zoom.js", root), "utf8");
   const entryTemplate = template.replace("</head>", '<link rel="stylesheet" href="/src/character-pages.css">\n</head>')
     .replace("</body>", '<script type="module" src="/src/character-page.js"></script>\n</body>');
@@ -115,6 +129,7 @@ export function writeMaterialPages() {
     .replace('<div class="info-back">{{BACK}}</div>', "")
     .replace("</head>", '<link rel="stylesheet" href="/src/study-quiz.css">\n</head>')
     .replace("</body>", '<script type="module" src="/src/jlpt-words.js"></script>\n</body>');
+  const reviewTemplate = wordTemplate.replace("/src/jlpt-words.js", "/src/review.js");
   const textbookTemplate = template.replace("</header>", "</header>\n" + studyNavigation())
     .replace('<div class="info-back">{{BACK}}</div>', "");
   for (const page of pages) {
@@ -122,6 +137,7 @@ export function writeMaterialPages() {
     if (page.dictionary) pageTemplate = dictionaryTemplate;
     else if (page.sample) pageTemplate = sampleTemplate;
     else if (page.path === "kanji") pageTemplate = directoryTemplate;
+    else if (page.path === review.path) pageTemplate = reviewTemplate;
     else if (page.path === wordQuiz.path) pageTemplate = wordTemplate;
     else if (page.path === textbook.path) pageTemplate = textbookTemplate;
     else if (page.path === comparisonPath) pageTemplate = entryTemplate;

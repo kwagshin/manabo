@@ -159,12 +159,12 @@ test("exiting a bookmarked story at either end restores the reader link in the h
   }
 });
 
-test("the study gallery orders choice, words, reading and Starpath", async ({ page }) => {
+test("the study gallery orders choice, words, reading, Starpath and review", async ({ page }) => {
   await page.goto("/learn/");
   const shelf = page.locator(".quiz-shelf");
   const choice = shelf.getByRole("link", { name: "사지선다", exact: true });
   const reading = shelf.getByRole("link", { name: "독해", exact: true });
-  await expect(shelf.locator(".quiz-tile-caption strong")).toHaveText(["사지선다", "단어", "독해", "한자 별길"]);
+  await expect(shelf.locator(".quiz-tile-caption strong")).toHaveText(["사지선다", "단어", "독해", "한자 별길", "회독"]);
   await expect(shelf.getByRole("link", { name: "단어", exact: true })).toHaveAttribute("href", "/learn/words/");
   await expect(choice).toHaveAttribute("href", "/learn/choice/");
   await expect(choice).toHaveAccessibleDescription("보는 순간 뜻과 음이 떠오를 때까지, 기억을 꺼내는 훈련");
@@ -243,7 +243,7 @@ test.describe("mobile quiz selector", () => {
     await expect(nav.getByRole("link")).toHaveText(["한자 도감", "한자 학습"]);
     await expect(nav.locator('[aria-current="page"]')).toHaveText("한자 학습");
     const shelf = page.locator(".quiz-shelf");
-    await expect(shelf.getByRole("link")).toHaveCount(4);
+    await expect(shelf.getByRole("link")).toHaveCount(5);
     await expect(shelf.getByRole("link", { name: "한자 별길", exact: true })).toHaveAttribute("href", "/learn/game/");
     await expect(page.locator("#gameStart")).toBeHidden();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
@@ -267,7 +267,7 @@ test("the unfinished textbook page stays reachable but is neither linked nor ind
     await expect(page.locator(meta)).toHaveAttribute("content", "준비중");
   }
   await expect(page.locator(".site-tab[aria-current]")).toHaveCount(0);
-  for (const path of ["/kanji/", "/kanji/木/", "/learn/words/"]) {
+  for (const path of ["/kanji/", "/kanji/木/", "/learn/words/", "/learn/review/"]) {
     await page.goto(path);
     await expect(page.locator('meta[name="robots"]'), path).toHaveAttribute("content", "noindex, follow");
   }
