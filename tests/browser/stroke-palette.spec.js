@@ -8,15 +8,19 @@ async function colors(image) {
   const png = await image.screenshot({ animations: "allow" });
   const { data, info } = await sharp(png).removeAlpha().raw().toBuffer({ resolveWithObject: true });
   // Isolated interiors of 車's first horizontal and final vertical strokes, away from arrows.
-  function pixel(x, y) {
+  function pixels(x, y, dx, dy) {
     const col = Math.round(x * info.width / 708.66);
     const row = Math.round(y * info.height / 708.66);
-    const offset = (row * info.width + col) * info.channels;
-    return data.toString("hex", offset, offset + 3);
+    // The still SVG overlays a thin direction line along each stroke.
+    // Sample across its width so fractional image placement cannot hide the ink.
+    return [-1, 0, 1].map(i => {
+      const offset = ((row + i * dy) * info.width + col + i * dx) * info.channels;
+      return data.toString("hex", offset, offset + 3);
+    });
   }
   const redNumbers = data.some((r, i) =>
     i % info.channels === 0 && r === 188 && data[i + 1] === 0 && data[i + 2] === 45);
-  return { first: pixel(433, 235), last: pixel(344, 495), redNumbers };
+  return { first: pixels(433, 235, 0, 1), last: pixels(350, 495, 1, 0), redNumbers };
 }
 
 function closeColor(actual, expected) {
@@ -25,7 +29,7 @@ function closeColor(actual, expected) {
 
 async function colorsMatch(image, first, last) {
   const result = await colors(image);
-  return result.redNumbers && closeColor(result.first, first) && closeColor(result.last, last);
+  return result.redNumbers && result.first.some(c => closeColor(c, first)) && result.last.some(c => closeColor(c, last));
 }
 
 test("車 keeps the page's ink and guide colors when an embedded SVG prefers the opposite scheme", async ({ page }) => {

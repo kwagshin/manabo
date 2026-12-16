@@ -159,14 +159,15 @@ test("exiting a bookmarked story at either end restores the reader link in the h
   }
 });
 
-test("the study gallery orders choice, words, reading, Starpath and review", async ({ page }) => {
+test("the study gallery orders choice, words, reading, review, Starpath and cinema", async ({ page }) => {
   await page.goto("/learn/");
   const shelf = page.locator(".quiz-shelf");
   const choice = shelf.getByRole("link", { name: "사지선다", exact: true });
   const reading = shelf.getByRole("link", { name: "독해", exact: true });
-  await expect(shelf.locator(".quiz-tile-caption strong")).toHaveText(["사지선다", "단어", "독해", "한자 별길", "회독"]);
+  await expect(shelf.locator(".quiz-tile-caption strong")).toHaveText(["사지선다", "단어", "독해", "회독", "한자 별길", "한자 극장"]);
   await expect(shelf.getByRole("link", { name: "단어", exact: true })).toHaveAttribute("href", "/learn/words/");
   await expect(choice).toHaveAttribute("href", "/learn/choice/");
+  await expect(shelf.getByRole("link", { name: "한자 극장" })).toHaveAttribute("href", "/learn/cinema/");
   await expect(choice).toHaveAccessibleDescription("보는 순간 뜻과 음이 떠오를 때까지, 기억을 꺼내는 훈련");
   await expect(reading).toHaveAttribute("href", "/reading/");
   await expect(choice.locator("picture img")).toBeVisible();
@@ -243,7 +244,7 @@ test.describe("mobile quiz selector", () => {
     await expect(nav.getByRole("link")).toHaveText(["한자 도감", "한자 학습"]);
     await expect(nav.locator('[aria-current="page"]')).toHaveText("한자 학습");
     const shelf = page.locator(".quiz-shelf");
-    await expect(shelf.getByRole("link")).toHaveCount(5);
+    await expect(shelf.getByRole("link")).toHaveCount(6);
     await expect(shelf.getByRole("link", { name: "한자 별길", exact: true })).toHaveAttribute("href", "/learn/game/");
     await expect(page.locator("#gameStart")).toBeHidden();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
@@ -326,4 +327,23 @@ test("history moves back and forward between selected passages", async ({page}) 
   await expect(title).toHaveText(stories.find(s => s.id === "story-12").title);
   await page.goForward();
   await expect(title).toHaveText(selected);
+});
+
+test("cinema lists linked videos by textbook number and restores search results", async ({ page }) => {
+  const rows = JSON.parse(await readFile(new URL("../../data/source/kanji.json", import.meta.url), "utf8"));
+  const videos = rows.filter(row => row.영상);
+  await page.goto("/learn/cinema/");
+  const films = await page.locator(".cinema").evaluate(el => JSON.parse(el.dataset.films));
+  expect(films.map(f => [f.ch, f.id]).sort()).toEqual(videos.map(r => [r.한자, r.영상.split("/").pop()]).sort());
+  const buttons = page.locator("#film-list button:visible");
+  await expect(buttons).toHaveCount(videos.length);
+  const numbers = (await buttons.locator("small:first-child").allTextContents()).map(Number);
+  expect(numbers).toEqual([...numbers].sort((a, b) => a - b));
+  await page.locator("#film-query").fill(films[0].ch);
+  await expect(buttons).toHaveCount(1);
+  await expect(buttons.first()).toContainText(films[0].ch);
+  await page.locator("#film-clear").click();
+  await expect(buttons).toHaveCount(videos.length);
+  await page.locator("#film-order").selectOption("memory");
+  await expect(buttons.first()).toContainText(films[0].ch);
 });

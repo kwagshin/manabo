@@ -62,3 +62,4 @@ dist-ssr
 
 # Local verify-manabo instances and evidence (.claude/skills/verify-manabo).
 /.verify-manabo/
+/learn/cinema/index.html

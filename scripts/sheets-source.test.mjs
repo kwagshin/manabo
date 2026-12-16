@@ -41,3 +41,84 @@ test("word conversion reads only the kanji sheet and keeps physical row numbers"
   assert.equal(result.kanji[0]["한자"], "学");
   assert.equal(result.stories, undefined);
 });
+
+const { privateKey: retryKey } = generateKeyPairSync("rsa", { modulusLength: 1024 });
+const retryCredentials = JSON.stringify({ client_email: "retry@example.invalid", private_key: retryKey.export({ type: "pkcs8", format: "pem" }) });
+function retryFixture(override) {
+  const counts = { token: 0, metadata: 0, values: 0 };
+  const waits = [];
+  const signals = [];
+  const request = async (url, options) => {
+    const path = new URL(url).pathname;
+    const stage = path === "/token" ? "token" : path.endsWith("batchGet") ? "values" : "metadata";
+    counts[stage]++;
+    signals.push(options.signal);
+    const replacement = override(stage, counts[stage]);
+    if (replacement !== undefined) return replacement;
+    if (stage === "token") return Response.json({ access_token: "local-test-only" });
+    if (stage === "metadata") return Response.json({ sheets: [{ properties: { title: "한자: 도감 DB", gridProperties: { rowCount: 2, columnCount: 23 } } }] });
+    return Response.json({ valueRanges: [{ values: [headers, [1, 2, 3, "学"]] }] });
+  };
+  return { counts, waits, signals, run: () => readAuthenticatedSheets({ credentials: retryCredentials, spreadsheetId: "fixture", kanjiOnly: true, request, wait: async ms => { waits.push(ms); } }) };
+}
+
+for (const stage of ["metadata", "values"]) {
+  for (const status of [429, 500, 502, 503, 504]) {
+    test(`${stage} retries HTTP ${status} and preserves the successful result`, async () => {
+      const fixture = retryFixture((current, attempt) => current === stage && attempt === 1 ? Response.json({}, { status }) : undefined);
+      const result = await fixture.run();
+      assert.equal(result.kanji[0]["한자"], "学");
+      assert.equal(fixture.counts[stage], 2);
+      assert.equal(fixture.counts.token, 1);
+      assert.deepEqual(fixture.waits, [1000]);
+      assert.equal(new Set(fixture.signals).size, fixture.signals.length);
+    });
+  }
+  test(`${stage} stops after four transient HTTP failures with the original error`, async () => {
+    const fixture = retryFixture(current => current === stage ? Response.json({ error: { status: "UNAVAILABLE" } }, { status: 503 }) : undefined);
+    await assert.rejects(fixture.run, stage === "metadata" ? /메타데이터 읽기 실패: HTTP 503, UNAVAILABLE/ : /Sheets 읽기 실패: HTTP 503/);
+    assert.equal(fixture.counts[stage], 4);
+    assert.deepEqual(fixture.waits, [1000, 2000, 4000]);
+  });
+  test(`${stage} retries transient fetch failures but stops at the bound`, async () => {
+    const failure = new TypeError("fetch failed", { cause: { code: "ECONNRESET" } });
+    const fixture = retryFixture(current => { if (current === stage) throw failure; });
+    await assert.rejects(fixture.run, error => error === failure);
+    assert.equal(fixture.counts[stage], 4);
+    assert.deepEqual(fixture.waits, [1000, 2000, 4000]);
+  });
+  for (const status of [400, 401, 403, 404]) {
+    test(`${stage} does not retry HTTP ${status}`, async () => {
+      const fixture = retryFixture(current => current === stage ? Response.json({}, { status }) : undefined);
+      await assert.rejects(fixture.run, new RegExp(`HTTP ${status}`));
+      assert.equal(fixture.counts[stage], 1);
+      assert.deepEqual(fixture.waits, []);
+    });
+  }
+}
+
+test("temporary network failures and timeouts recover", async () => {
+  for (const failure of [new TypeError("fetch failed"), new DOMException("timeout", "TimeoutError"), Object.assign(new Error("temporary DNS"), { code: "EAI_AGAIN" })]) {
+    const fixture = retryFixture((stage, attempt) => { if (stage === "values" && attempt === 1) throw failure; });
+    assert.equal((await fixture.run()).kanji[0]["한자"], "学");
+    assert.deepEqual(fixture.waits, [1000]);
+  }
+});
+
+test("authentication, programming errors, and response validation are not retried", async () => {
+  const scenarios = [
+    (stage) => stage === "token" ? Response.json({}, { status: 503 }) : undefined,
+    (stage) => { if (stage === "token") throw new TypeError("fetch failed"); },
+    (stage) => { if (stage === "metadata") throw new TypeError("Invalid URL"); },
+    (stage) => stage === "metadata" ? Response.json({ sheets: [] }) : undefined,
+    (stage) => stage === "values" ? Response.json({ valueRanges: [] }) : undefined,
+    (stage) => stage === "values" ? Response.json({ valueRanges: [{ values: [["changed headers"]] }] }) : undefined,
+    (stage) => stage === "values" ? new Response("invalid json") : undefined,
+  ];
+  for (const scenario of scenarios) {
+    const fixture = retryFixture(scenario);
+    await assert.rejects(fixture.run);
+    assert.deepEqual(fixture.waits, []);
+    assert.ok(Object.values(fixture.counts).every(count => count <= 1));
+  }
+});

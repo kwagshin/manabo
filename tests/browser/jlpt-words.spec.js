@@ -36,7 +36,7 @@ test("the words card opens a local quiz, remembers settings, and requests only t
   const start = page.locator("#vocab-start");
   const summary = page.locator("#vocab-summary");
   await expect(start).toBeEnabled();
-  await expect(summary).toHaveText("254단어 중 20문제");
+  await expect(summary).toHaveText("256단어 중 20문제");
   for (const [name, value] of [["mode", "reading"], ["level", "N5"], ["count", "20"]]) {
     await expect(setting(page, name, value).locator("input")).toBeChecked();
   }
@@ -48,17 +48,17 @@ test("the words card opens a local quiz, remembers settings, and requests only t
   await expect(start).toBeDisabled();
   await expect(summary).toHaveText("모드와 급수를 하나 이상 골라 주세요");
   await setting(page, "level", "N4").click();
-  await expect(summary).toHaveText("670단어 중 20문제");
+  await expect(summary).toHaveText("675단어 중 20문제");
   await setting(page, "level", "N3").click();
-  await expect(summary).toHaveText("2,205단어 중 20문제");
+  await expect(summary).toHaveText("2,213단어 중 20문제");
   await setting(page, "count", "10").click();
-  await expect(summary).toHaveText("2,205단어 중 10문제");
+  await expect(summary).toHaveText("2,213단어 중 10문제");
   await page.reload();
   await expect(setting(page, "level", "N5").locator("input")).not.toBeChecked();
   await expect(setting(page, "level", "N4").locator("input")).toBeChecked();
   await expect(setting(page, "level", "N3").locator("input")).toBeChecked();
   await expect(setting(page, "count", "10").locator("input")).toBeChecked();
-  await expect(summary).toHaveText("2,205단어 중 10문제");
+  await expect(summary).toHaveText("2,213단어 중 10문제");
   expect(requests).toEqual([]);
   await page.evaluate(() => {
     let seed = 12345;
@@ -95,6 +95,36 @@ test("a failed word download can be retried and storage is optional", async ({ p
   await page.locator("#vocab-start").click();
   await expect(page.locator("#exam-counter")).toHaveText("1/20");
   expect(attempts).toBe(2);
+});
+
+test("two meanings of 本 get separate prompts and only the missed meaning is retried", async ({ page }) => {
+  const pool = words.filter(w => w.word === "本");
+  expect(pool).toHaveLength(2);
+  await page.route("**/jlpt-words/N5.json", route => route.fulfill({ json: pool }));
+  await page.goto(path);
+  await page.locator("#vocab-start").click();
+  const cues = new Set();
+  for (let i = 0; i < 2; i++) {
+    await expect(page.locator("#exam-word")).toHaveText("本");
+    const cue = await page.locator("#exam-meaning").innerText();
+    cues.add(cue);
+    const choices = await page.locator(".answer-text").allTextContents();
+    const correct = choices.indexOf(cue === "책" ? "ほん" : "もと");
+    expect(correct).toBeGreaterThanOrEqual(0);
+    expect(choices).not.toContain(cue === "책" ? "もと" : "ほん");
+    await page.locator(".exam-answer").nth(cue === "책" ? correct : (correct + 1) % 4).click();
+    await page.locator("#exam-submit").click();
+    await expect(page.locator("#exam-feedback")).toContainText(cue);
+    await page.locator("#exam-submit").click();
+  }
+  expect(cues).toEqual(new Set(["책", "근본·바탕"]));
+  await expect(page.locator("#result-score")).toHaveText("1 / 2");
+  await page.locator("#retry-missed").click();
+  await expect(page.locator("#exam-counter")).toHaveText("1/1");
+  await expect(page.locator("#exam-meaning")).toHaveText("근본·바탕");
+  await page.locator(".exam-answer").filter({ has: page.getByText("もと", { exact: true }) }).click();
+  await page.locator("#exam-submit").click();
+  await expect(page.locator("#exam-feedback > strong")).toContainText("정답 ·");
 });
 
 test("a short pool caps the session and restarts with the same settings", async ({ page }) => {
@@ -189,7 +219,8 @@ test.describe("result copy at 375px", () => {
       await expect(choices).toHaveCount(4);
       for (let i = 0; i < 10; i++) {
         const word = await page.locator("#exam-word").innerText();
-        const entry = words.find(w => w.word === word);
+        const cue = await page.locator("#exam-meaning").textContent();
+        const entry = words.find(w => w.word === word && (w.cue ?? "") === cue);
         const options = await page.locator(".answer-text").allTextContents();
         const reading = normalizeKana(entry.reading);
         const index = options.indexOf(reading);
@@ -310,7 +341,7 @@ test.describe("mobile JLPT word practice", () => {
     await setting(page, "count", "10").tap();
     await page.locator("#vocab-start").tap();
     const submit = page.locator("#exam-submit");
-    let firstWord, firstTrap, firstCharacter;
+    let firstEntry, firstTrap, firstCharacter;
     for (let i = 0; i < 10; i++) {
       const reading = i < 5;
       await expect(page.locator("#exam-counter")).toHaveText((i + 1) + "/10");
@@ -322,13 +353,13 @@ test.describe("mobile JLPT word practice", () => {
       const choices = await page.locator(".answer-text").allTextContents();
       expect(new Set(choices).size).toBe(4);
       const meaning = await page.locator("#exam-meaning").textContent();
-      const entry = reading ? words.find(w => w.word === prompt) :
-        words.find(w => normalizeKana(w.reading) === prompt && w.meaning === meaning && choices.includes(w.word));
+      const entry = reading ? words.find(w => w.word === prompt && (w.cue ?? "") === meaning) :
+        words.find(w => normalizeKana(w.reading) === prompt && (w.cue ?? w.meaning) === meaning && choices.includes(w.word));
       expect(entry).toBeTruthy();
       const right = choices.indexOf(reading ? normalizeKana(entry.reading) : entry.word);
       expect(right).toBeGreaterThanOrEqual(0);
       if (i === 0) {
-        firstWord = entry.word;
+        firstEntry = entry;
         expect(await optionRows(page)).toBe(2);
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
         await page.keyboard.press("Enter");
@@ -388,8 +419,9 @@ test.describe("mobile JLPT word practice", () => {
     await page.locator("#retry-missed").tap();
     await expect(page.locator("#exam-counter")).toHaveText("1/1");
     await expect(page.locator("#exam-section")).toHaveText("もんだい1");
-    await expect(page.locator("#exam-word")).toHaveText(firstWord);
-    const kana = normalizeKana(words.find(w => w.word === firstWord).reading);
+    await expect(page.locator("#exam-word")).toHaveText(firstEntry.word);
+    await expect(page.locator("#exam-meaning")).toHaveText(firstEntry.cue ?? "");
+    const kana = normalizeKana(firstEntry.reading);
     await page.locator(".exam-answer").filter({ has: page.getByText(kana, { exact: true }) }).tap();
     await submit.tap();
     await submit.tap();
@@ -399,6 +431,6 @@ test.describe("mobile JLPT word practice", () => {
     await expect(setting(page, "mode", "spelling").locator("input")).toBeChecked();
     await expect(setting(page, "count", "10").locator("input")).toBeChecked();
     await page.getByRole("link", { name: "한자 학습으로" }).tap();
-    await expect(page.locator(".quiz-shelf a")).toHaveCount(5);
+    await expect(page.locator(".quiz-shelf a")).toHaveCount(6);
   });
 });

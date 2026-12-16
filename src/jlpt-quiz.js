@@ -35,6 +35,9 @@ const acceptedReadings = new Map([
   ["依存", ["いそん", "いぞん"]],
   ["共存", ["きょうそん", "きょうぞん"]],
   ["寄贈", ["きそう", "きぞう"]],
+  ["餌箱", ["えさばこ", "えばこ"]],
+  ["芋焼酎", ["いもじょうちゅう", "いもしょうちゅう"]],
+  ["還俗", ["げんぞく", "かんぞく"]],
 ]);
 
 export function readingDistractors(entry, peers, random = Math.random) {
@@ -164,14 +167,15 @@ export function makeSession(words, settings, spelling, random = Math.random) {
     const block = [];
     for (const entry of pool) {
       if (block.length >= limit) break;
-      if (used.has(entry.word)) continue;
+      const key = entry.cue ? entry.word + ":" + normalizeKana(entry.reading) : entry.word;
+      if (used.has(key)) continue;
       const reading = mode === "reading";
       const distractors = reading ? readingDistractors(entry, pool, random) : spellingDistractors(entry, spelling, random);
       if (distractors.length !== 3) continue;
       const answer = reading ? normalizeKana(entry.reading) : entry.word;
       const options = shuffled([{ text: answer, trap: null }, ...distractors], random);
       block.push({ entry, mode, options, correct: options.findIndex(option => option.trap === null) });
-      used.add(entry.word);
+      used.add(key);
     }
     return block;
   }

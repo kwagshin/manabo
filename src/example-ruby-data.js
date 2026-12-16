@@ -268,6 +268,8 @@ export const dictionaryRuby = [
 
 // Individually reviewed additions/corrections; never distribute kana by length.
 export const reviewedRuby = [
+  ["還俗", "げんぞく", [["還", "げん"], ["俗", "ぞく"]]],
+  ["銀杏", "いちょう", [["銀杏", "いちょう"]]],
   ["百合", "ゆり", [["百合", "ゆり"]]],
   ["天皇", "てんのう", [["天", "てん"], ["皇", "のう"]]],
   ["絵具", "えのぐ", [["絵具", "えのぐ"]]],

@@ -122,7 +122,7 @@ function showQuestion() {
   id("exam-section").textContent = sectionLabel + number;
   instruction.textContent = directions[entry.level][mode];
   id("exam-word").textContent = mode === "reading" ? entry.word : normalizeKana(entry.reading);
-  id("exam-meaning").textContent = mode === "spelling" ? entry.meaning : "";
+  id("exam-meaning").textContent = entry.cue ?? (mode === "spelling" ? entry.meaning : "");
   const field = id("exam-options");
   field.disabled = false;
   field.querySelectorAll("label").forEach(label => label.remove());

@@ -128,7 +128,7 @@ test("quiz screenshots follow the selected site theme", async ({ page }) => {
     if (index > 0) {
       await page.locator(".site-header [data-theme-toggle]").click();
     }
-    for (const [mode, label] of [["choice", "사지선다"], ["words", "단어"], ["reading", "독해"], ["starpath", "한자 별길"]]) {
+    for (const [mode, label] of [["choice", "사지선다"], ["words", "단어"], ["reading", "독해"], ["review", "회독"], ["starpath", "한자 별길"], ["cinema", "한자 극장"]]) {
       const image = page.locator(".quiz-shelf").getByRole("link", { name: label, exact: true }).locator("picture img");
       await expect(image).toBeVisible();
       await expect.poll(() => image.evaluate(img =>

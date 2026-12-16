@@ -19,7 +19,7 @@ const studyFallback = {
 <p>아래 독해 글 목록에서 읽을 글을 골라 보세요.</p>`,
   game: `<p class="quiz-guide">같은 한자도 <strong class="learning-action">여러 방식</strong>으로 만나면 더 오래 기억에 남아요.</p>
 <h1>한자 학습</h1>
-<ul><li><a href="/learn/choice/">사지선다</a> · 보는 순간 뜻과 음이 떠오를 때까지, 기억을 꺼내는 훈련</li><li><a href="/learn/words/">단어</a> · JLPT 시험지 그대로, 동그라미 치며 읽기와 표기를 익히는 실전 연습</li><li><a href="/reading/">독해</a> · 급수별 한자를 담은 독해 지문. 막힘없이 읽으면 그&nbsp;급수는 정복</li><li>한자 게임 · 준비 중</li><li><a href="/learn/review/">회독</a> · 헷갈리는 한자와 단어를 반복해서 익혀요.</li></ul>`,
+<ul><li><a href="/learn/choice/">사지선다</a> · 보는 순간 뜻과 음이 떠오를 때까지, 기억을 꺼내는 훈련</li><li><a href="/learn/words/">단어</a> · JLPT 시험지 그대로, 동그라미 치며 읽기와 표기를 익히는 실전 연습</li><li><a href="/reading/">독해</a> · 급수별 한자를 담은 독해 지문. 막힘없이 읽으면 그&nbsp;급수는 정복</li><li><a href="/learn/review/">회독</a> · 아는 것은 넘기고 헷갈린 것만 다시 돌아, 남은 수를 0으로 만드는 반복</li><li>한자 게임 · 준비 중</li><li><a href="/learn/cinema/">한자 극장</a> · 광고에서 스쳐 보던 한자 쇼츠를, 급수별로 모아 이어 보는 시간</li></ul>`,
   choice: `<a href="/learn/">← 한자 학습으로</a>
 <h1>사지선다</h1>
 <p>‘나무 목’과 ‘눈 목’ 가운데 <span lang="ja">目</span>의 훈음은 어느 쪽일까요?</p>

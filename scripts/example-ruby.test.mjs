@@ -31,6 +31,11 @@ test("example ruby aligns individual kanji, okurigana and compound sound changes
 
 test("reviewed readings cover missing dictionary rows without changing the supplied kana", () => {
   for (const [word, reading, expected] of [
+    ["餌箱", "えさばこ", ["餌:えさ", "箱:ばこ"]],
+    ["芋焼酎", "いもじょうちゅう", ["芋:いも", "焼:じょう", "酎:ちゅう"]],
+    ["還俗", "げんぞく", ["還:げん", "俗:ぞく"]],
+    ["銀杏", "いちょう", ["銀杏:いちょう"]],
+    ["銀杏", "ぎんなん", ["銀:ぎん", "杏:なん"]],
     ["口腔", "こうくう", ["口:こう", "腔:くう"]],
     ["林檎", "りんご", ["林:りん", "檎:ご"]],
     ["橋梁", "きょうりょう", ["橋:きょう", "梁:りょう"]],

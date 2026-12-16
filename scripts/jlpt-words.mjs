@@ -17,8 +17,14 @@ const markers = { "㉧": "음", "㉭": "훈", "㉫": "특수" };
 const characterReadings = row => [...new Set(parseReadings(row["음, 훈"]).flatMap(group => group.value.split(/[、,\s]+/))
   .filter(r => /^[ぁ-ゖァ-ヶー]+$/u.test(r)).map(normalizeKana))];
 
+// 銀杏 is taught on the 銀 card. Keep the full spelling in both quiz modes,
+// but use only 銀 for its study level and lookup while 杏 has no card.
+function quizGlyphs(word, characters) {
+  return word === "銀杏" && !characters.has("杏") ? ["銀"] : han(word);
+}
+
 export function wordLevel(word, characters) {
-  const glyphs = han(word);
+  const glyphs = quizGlyphs(word, characters);
   if (!glyphs.length || glyphs.some(k => !characters.get(k)?.level)) return null;
   return glyphs.map(k => characters.get(k).level).sort()[0];
 }
@@ -32,6 +38,28 @@ export function correctedWordRows(rows) {
     .map(edit => ({ ...edit, field: fields[edit.field] }));
   return mergeKanji(null, rows, corrections);
 }
+
+// Only split readings with a reviewed, distinct sense in the book. Short cues
+// disambiguate overlapping glosses without rewriting the catalog definitions.
+const senseCues = new Map([
+  ["本", { ほん: "책", もと: "근본·바탕" }],
+  ["今日", { こんにち: "오늘날", きょう: "오늘" }],
+  ["銀杏", { いちょう: "은행나무", ぎんなん: "은행 열매" }],
+  ["風車", { ふうしゃ: "동력을 얻는 풍차", かざぐるま: "장난감 바람개비" }],
+  ["開く", { あく: "뚜껑이 열리다", ひらく: "책을 펼치다" }],
+  ["度", { ど: "온도 단위 ‘도’", たび: "번·차례" }],
+  ["角", { かど: "모서리", つの: "동물의 뿔" }],
+  ["札", { さつ: "지폐", ふだ: "표찰·패" }],
+  ["節", { せつ: "글을 나누는 단위 ‘절’", ふし: "대나무의 마디" }],
+  ["辛い", { からい: "맵다", つらい: "괴롭다·힘들다" }],
+  ["博士", { はくし: "박사 학위(공식 명칭)", はかせ: "한 분야에 밝은 사람" }],
+  ["氏", { し: "이름 뒤에 붙이는 ‘씨’", うじ: "성씨·씨족" }],
+  ["訳", { やく: "번역", わけ: "이유·사정" }],
+  ["弾く", { ひく: "악기를 연주하다", はじく: "손가락으로 튕기다" }],
+  ["柄", { がら: "옷감의 무늬", え: "우산 자루", つか: "칼자루" }],
+  ["脅かす", { おびやかす: "평화를 위협하다", おどかす: "갑자기 놀라게 하다" }],
+  ["臭い", { におい: "냄새", くさい: "냄새가 나다" }],
+]);
 
 export function convertWords(rows, report = () => {}) {
   const resolveRuby = createRubyResolver(rows.map(row => ({
@@ -59,35 +87,49 @@ export function convertWords(rows, report = () => {}) {
       const match = /^(\S+?)[(（]([～○ぁ-ゖァ-ヶー]+)[)）]\s*(\S.*)$/u.exec(line);
       if (!match || !type) { log("예시 형식 확인", row, rawLine); continue; }
       const [, word, reading, meaning] = match;
-      let entry = words.get(word);
-      if (!entry) {
+      if (!words.has(word)) {
         const level = wordLevel(word, characters);
-        entry = { word, reading, meaning, type, level, kanji: han(word).map(k => characters.get(k)),
-          sourceKanji: [], sentence: null };
-        words.set(word, entry);
-        if (level) {
-          if (examplePattern.test(line)) {
-            const parts = resolveRuby(word, reading);
-            if (parts.length > 1) entry.ruby = parts;
-          }
-          eligible[level].push(entry);
-        } else log(han(word).some(k => !characters.has(k)) ? "미등록 한자 포함" : "급수 없음", row, rawLine);
-      } else if (reading !== entry.reading) {
-        entry.otherReadings ??= [];
-        if (!entry.otherReadings.includes(reading)) entry.otherReadings.push(reading);
+        words.set(word, { level, examples: new Map(), sources: new Set() });
+        if (!level) log(han(word).some(k => !characters.has(k)) ? "미등록 한자 포함" : "급수 없음", row, rawLine);
       }
-      if (!entry.sourceKanji.includes(row["한자"])) entry.sourceKanji.push(row["한자"]);
-      if (entry.level === "N5") sourcesWithOwnN5.add(row["한자"]);
+      const { level, examples, sources } = words.get(word);
+      sources.add(row["한자"]);
+      if (!level) continue;
+      const kana = normalizeKana(reading);
+      if (!examples.has(kana)) {
+        examples.set(kana, { reading, meaning, type, sourceKanji: new Set(), hasRuby: examplePattern.test(line) });
+      }
+      examples.get(kana).sourceKanji.add(row["한자"]);
+      if (level === "N5") sourcesWithOwnN5.add(row["한자"]);
+    }
+  }
+  const byKanji = new Map(rows.map(row => [row["한자"], row]));
+  for (const [word, { level, examples, sources }] of words) {
+    if (!level) continue;
+    const cues = senseCues.get(word);
+    const reviewed = cues ? [...examples.keys()].filter(kana => Object.hasOwn(cues, kana)) : [];
+    const split = reviewed.length > 1;
+    // Keep all valid readings out of distractors, including standalone readings
+    // that occur only in the character's reading column.
+    const readings = new Set(examples.keys());
+    if (byKanji.has(word)) {
+      for (const reading of characterReadings(byKanji.get(word))) readings.add(reading);
+    }
+    for (const kana of split ? reviewed : [examples.keys().next().value]) {
+      const { reading, meaning, type, sourceKanji, hasRuby } = examples.get(kana);
+      const entry = { word, reading, meaning, type, level, kanji: quizGlyphs(word, characters).map(k => characters.get(k)),
+        sourceKanji: [...(split ? sourceKanji : sources)], sentence: null };
+      if (split) entry.cue = cues[kana];
+      if (hasRuby) {
+        const parts = resolveRuby(word, reading);
+        if (parts.length > 1) entry.ruby = parts;
+      }
+      const others = [...readings].filter(sound => sound !== kana);
+      if (others.length) entry.otherReadings = others;
+      eligible[level].push(entry);
     }
   }
   for (const row of rows) {
-    // A standalone glyph can also have a valid reading only recorded in column T.
-    const single = words.get(row["한자"]);
-    if (single) {
-      const others = new Set([...(single.otherReadings ?? []).map(normalizeKana), ...characterReadings(row)]);
-      others.delete(normalizeKana(single.reading));
-      if (others.size) single.otherReadings = [...others];
-    }
     if (characters.get(row["한자"]).level === "N5" && !sourcesWithOwnN5.has(row["한자"])) {
       log("순수 N5 예시 없음", row, row["예시 단어"]);
     }

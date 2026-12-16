@@ -18,7 +18,7 @@ if (new Set(characters).size !== characters.length || characters.some(ch => !/^\
 writeGeneratedFile(new URL("src/catalog-characters.json", root), JSON.stringify(characters.join("")) + "\n");
 const { characterPages, comparisonPath } = await import("./character-pages.mjs");
 const { directoryPageTemplate, materialDirectory } = await import("./material-directory.mjs");
-const { directoryFields } = await import("../src/material-directory-data.js");
+const { directoryFields, directoryRows } = await import("../src/material-directory-data.js");
 
 const grades = [
   ["primary-1", "초등학교 1학년"], ["primary-2", "초등학교 2학년"],
@@ -88,7 +88,17 @@ export function writeMaterialPages() {
       .replace("[[WORD_COUNTS]]", () => e(JSON.stringify(wordCounts))),
   };
   const textbook = { path: "book", title: "한자 교재", description: "준비중", body: "<h1>준비중</h1>", index: false };
-  const pages = [materialDirectory(index.rows, levels, grades), textbook, wordQuiz, review, ...characterPages(kanji, media, index), ...storyPages(readStories())];
+  const films = directoryRows(kanji, "memory").flatMap(row => {
+    const match = row["영상"]?.match(/^https:\/\/(?:www\.)?youtube\.com\/shorts\/([\w-]{11})$/);
+    return match ? [{ id: match[1], ch: row["한자"], name: row["훈, 음"], level: row["등급"].slice(-2), number: bookNumbers.get(row["한자"]) }] : [];
+  });
+  const cinema = {
+    path: "learn/cinema", title: "한자 극장", index: false,
+    description: "급수별로 한자 암기 영상을 이어 봐요.",
+    body: readFileSync(new URL("src/cinema.html", root), "utf8")
+      .replace("[[FILMS]]", () => e(JSON.stringify(films))),
+  };
+  const pages = [cinema, materialDirectory(index.rows, levels, grades), textbook, wordQuiz, review, ...characterPages(kanji, media, index), ...storyPages(readStories())];
   const zoomScript = readFileSync(new URL("src/entry-art-zoom.js", root), "utf8");
   const entryTemplate = template.replace("</head>", '<link rel="stylesheet" href="/src/character-pages.css">\n</head>')
     .replace("</body>", '<script type="module" src="/src/character-page.js"></script>\n</body>');
@@ -137,6 +147,7 @@ export function writeMaterialPages() {
     if (page.dictionary) pageTemplate = dictionaryTemplate;
     else if (page.sample) pageTemplate = sampleTemplate;
     else if (page.path === "kanji") pageTemplate = directoryTemplate;
+    else if (page.path === cinema.path) pageTemplate = wordTemplate.replace("/src/jlpt-words.js", "/src/cinema.js");
     else if (page.path === review.path) pageTemplate = reviewTemplate;
     else if (page.path === wordQuiz.path) pageTemplate = wordTemplate;
     else if (page.path === textbook.path) pageTemplate = textbookTemplate;

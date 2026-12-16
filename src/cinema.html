@@ -1,0 +1,42 @@
+<div class="cinema" data-films="[[FILMS]]">
+  <div class="vocab-heading">
+    <h1>한자 극장</h1>
+    <p>보고 싶은 급수를 골라 보세요. 한 편이 끝나면 다음 한자가 이어져요.</p>
+  </div>
+  <div class="film-grid">
+    <div class="screen">
+      <div class="projector"><div id="film-player"></div></div>
+      <div class="film-caption" aria-live="polite">
+        <strong lang="ja" id="film-kanji"></strong>
+        <span><b id="film-name"></b><small id="film-number"></small></span>
+        <span class="level-stamp" id="film-grade"></span>
+      </div>
+      <div class="transport">
+        <button id="prev-film" class="vocab-secondary">이전</button>
+        <button id="play-film" class="vocab-primary" disabled>상영 시작하기</button>
+        <button id="next-film" class="vocab-secondary">다음</button>
+      </div>
+      <p role="status" id="film-status"></p>
+    </div>
+    <div class="program">
+      <div class="directory-controls film-search" role="search" aria-label="상영 목록 검색">
+        <label class="directory-query" for="film-query">한자 검색
+          <input type="search" id="film-query" placeholder="교재에 기재된 한자 번호, 한자·뜻·음·일본어 읽기" autocomplete="off" enterkeyhint="search" aria-controls="film-list">
+        </label>
+        <button type="button" id="film-clear" aria-label="검색어 지우기" hidden>
+          <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4l12 12M16 4 4 16" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <fieldset>
+        <legend>JLPT 급수<small>여러 개 선택 가능</small></legend>
+        <div class="vocab-levels" id="film-levels"></div>
+      </fieldset>
+      <div class="ordering">
+        <strong aria-live="polite"><span id="film-heading">상영 목록</span> <span id="film-position"></span></strong>
+        <select id="film-order" aria-label="상영 순서"><option value="book">교재 번호 순</option><option value="memory">마나보 추천순 🔥</option><option value="mix">무작위</option></select>
+      </div>
+      <progress id="film-progress" aria-label="상영 순서"></progress>
+      <div id="film-list" role="group" aria-label="상영 목록"><p id="film-empty" role="status" hidden></p></div>
+    </div>
+  </div>
+</div>

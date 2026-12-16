@@ -1,5 +1,30 @@
 import { createSign } from "node:crypto";
 
+const RETRYABLE_STATUSES = new Set([429, 500, 502, 503, 504]);
+const RETRYABLE_NETWORK_CODES = new Set(["ECONNRESET", "ECONNREFUSED", "ETIMEDOUT", "EAI_AGAIN", "ENETUNREACH", "UND_ERR_CONNECT_TIMEOUT", "UND_ERR_HEADERS_TIMEOUT", "UND_ERR_BODY_TIMEOUT", "UND_ERR_SOCKET"]);
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+async function readWithRetries(request, url, token, wait) {
+  for (let attempt = 0; attempt < 4; attempt++) {
+    let response;
+    try {
+      response = await request(url, {
+        headers: { authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(60000),
+      });
+    } catch (error) {
+      const transient = error?.name === "TimeoutError"
+        || RETRYABLE_NETWORK_CODES.has(error?.cause?.code || error?.code)
+        || (error instanceof TypeError && /^(fetch failed|failed to fetch|networkerror)/i.test(error.message));
+      if (!transient || attempt === 3) throw error;
+    }
+    if (response) {
+      if (!RETRYABLE_STATUSES.has(response.status) || attempt === 3) return response;
+      await response.body?.cancel().catch(() => {});
+    }
+    await wait(1000 * 2 ** attempt);
+  }
+}
+
 const SHEETS_SCOPE = "https://www.googleapis.com/auth/spreadsheets.readonly";
 const expectedHeaders = [
   "이미지 번호", "암기순", "문부성", "한자", "훈, 음", "훈", "음", "학년", "등급", "획", "획순",
@@ -44,7 +69,7 @@ export function sheetValuesToPayload(kanjiValues, storyValues) {
   return { ok: true, kanji, stories };
 }
 
-export async function readAuthenticatedSheets({ credentials, spreadsheetId, request = fetch, kanjiOnly = false }) {
+export async function readAuthenticatedSheets({ credentials, spreadsheetId, request = fetch, kanjiOnly = false, wait = sleep }) {
   if (!credentials || !/^[\w-]+$/.test(spreadsheetId || "")) throw Error("시트 인증 설정이 필요합니다.");
   let account;
   try { account = JSON.parse(credentials); } catch { throw Error("서비스 계정 JSON 형식 오류"); }
@@ -65,9 +90,7 @@ export async function readAuthenticatedSheets({ credentials, spreadsheetId, requ
   if (!token) throw Error("Google 인증 응답 오류");
   const metadataUrl = new URL(`https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}`);
   metadataUrl.searchParams.set("fields", "sheets(properties(title,gridProperties(rowCount,columnCount)))");
-  const metadataResponse = await request(metadataUrl, {
-    headers: { authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(60000),
-  });
+  const metadataResponse = await readWithRetries(request, metadataUrl, token, wait);
   if (!metadataResponse.ok) {
     const error = await metadataResponse.json().catch(() => ({}));
     const reason = error.error?.details?.find(detail => detail.reason)?.reason || error.error?.status || "UNKNOWN";
@@ -85,9 +108,7 @@ export async function readAuthenticatedSheets({ credentials, spreadsheetId, requ
   url.searchParams.append("ranges", `'한자: 도감 DB'!A1:V${kanjiGrid.rowCount}`);
   if (!kanjiOnly) url.searchParams.append("ranges", `'한자: 독해 DB'!A1:S${storyGrid.rowCount}`);
   url.searchParams.set("valueRenderOption", "UNFORMATTED_VALUE");
-  const response = await request(url, {
-    headers: { authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(60000),
-  });
+  const response = await readWithRetries(request, url, token, wait);
   if (!response.ok) throw Error(`Sheets 읽기 실패: HTTP ${response.status}`);
   const data = await response.json();
   if (data.valueRanges?.length !== (kanjiOnly ? 1 : 2)) throw Error("시트 범위 응답 오류");
