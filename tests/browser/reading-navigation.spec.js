@@ -346,4 +346,13 @@ test("cinema lists linked videos by textbook number and restores search results"
   await expect(buttons).toHaveCount(videos.length);
   await page.locator("#film-order").selectOption("memory");
   await expect(buttons.first()).toContainText(films[0].ch);
+  const references = videos.filter(r => !r.등급);
+  if (references.length) {
+    for (const label of await page.locator('#film-levels label').all()) {
+      if (await label.locator('b').innerText() !== '참고') await label.click();
+    }
+    await expect(buttons).toHaveCount(references.length);
+    await expect(page.locator('#film-grade')).toHaveText('참고');
+    await expect(page.locator('#film-list button:visible b')).toHaveText(films.filter(f => f.level === '참고').map(f => f.ch));
+  }
 });

@@ -90,7 +90,7 @@ export function writeMaterialPages() {
   const textbook = { path: "book", title: "한자 교재", description: "준비중", body: "<h1>준비중</h1>", index: false };
   const films = directoryRows(kanji, "memory").flatMap(row => {
     const match = row["영상"]?.match(/^https:\/\/(?:www\.)?youtube\.com\/shorts\/([\w-]{11})$/);
-    return match ? [{ id: match[1], ch: row["한자"], name: row["훈, 음"], level: row["등급"].slice(-2), number: bookNumbers.get(row["한자"]) }] : [];
+    return match ? [{ id: match[1], ch: row["한자"], name: row["훈, 음"], level: row["등급"].slice(-2) || "참고", number: bookNumbers.get(row["한자"]) }] : [];
   });
   const cinema = {
     path: "learn/cinema", title: "한자 극장", index: false,

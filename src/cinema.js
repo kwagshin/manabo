@@ -73,7 +73,7 @@ function draw() {
   byId("film-kanji").textContent = film.ch;
   byId("film-name").textContent = film.name;
   byId("film-number").textContent = "교재 번호 " + film.number;
-  byId("film-grade").textContent = "JLPT " + film.level;
+  byId("film-grade").textContent = film.level === "참고" ? film.level : "JLPT " + film.level;
   if (!query.value.trim()) byId("film-position").textContent = (index + 1) + " / " + queue.length;
   Object.assign(byId("film-progress"), { max: queue.length, value: index + 1 });
   list.querySelector("[aria-current]")?.removeAttribute("aria-current");
@@ -130,7 +130,7 @@ function schedule() {
   if (query.value) searchList();
 }
 
-for (const level of ["N5","N4","N3","N2","N1"]) {
+for (const level of ["N5","N4","N3","N2","N1","참고"]) {
   const count = films.filter(f => f.level === level).length;
   if (!count) continue;
   const label = make("label");
